@@ -27,6 +27,7 @@ const fakePrisma = {
     deleteMany: async () => ({ count: 0 }),
   },
   rolePermission: { findMany: async () => [] },
+  userCache: { findUnique: async () => null },
 };
 
 /** The service is replaced: these tests are about who may call, not about the write-off itself. */

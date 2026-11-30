@@ -26,6 +26,7 @@ const fakeTransaction = {
 };
 const fakePrisma = {
   rolePermission: { findMany: async () => [] },
+  userCache: { findUnique: async () => null },
   $transaction: async (work: (client: unknown) => unknown) => work(fakeTransaction),
 };
 /** The categories service is replaced: these tests are about who may call, not about categories. */

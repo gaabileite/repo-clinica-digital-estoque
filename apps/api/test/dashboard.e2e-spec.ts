@@ -20,7 +20,7 @@ type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
 /** A database that stores nothing: enough for the permission matrix to load its defaults. */
-const fakePrisma = { rolePermission: { findMany: async () => [] } };
+const fakePrisma = { rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } };
 
 /** The service is replaced: these tests are about who may call, not about the numbers. */
 const fakeService = {

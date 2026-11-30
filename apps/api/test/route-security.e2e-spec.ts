@@ -91,7 +91,7 @@ describe('route security (e2e, no database needed)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule, DiscoveryModule] })
       .overrideProvider(PrismaService)
-      .useValue({ rolePermission: { findMany: async () => [] } })
+      .useValue({ rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } })
       .compile();
     routes = collectRoutes(moduleRef.get(DiscoveryService, { strict: false }).getControllers());
     close = () => moduleRef.close();

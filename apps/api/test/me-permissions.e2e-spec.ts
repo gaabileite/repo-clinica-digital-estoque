@@ -23,7 +23,7 @@ describe('GET /me/permissions (e2e)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({ rolePermission: { findMany: async () => [] } })
+      .useValue({ rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } })
       .overrideProvider(TokenVerifier)
       .useValue(fakeVerifier)
       .compile();

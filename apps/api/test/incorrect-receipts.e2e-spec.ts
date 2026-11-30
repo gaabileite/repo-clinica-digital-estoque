@@ -24,6 +24,7 @@ const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 const fakePrisma = {
   idempotencyRecord: { findUnique: async () => null, create: async () => ({}), deleteMany: async () => ({ count: 0 }) },
   rolePermission: { findMany: async () => [] },
+  userCache: { findUnique: async () => null },
 };
 
 /** The service is replaced: these tests are about who may call and what the pipe accepts, not about the rules. */

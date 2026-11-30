@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { APP_CONFIG, type AppConfig } from '../config/app.config';
@@ -6,6 +6,7 @@ import { IS_PUBLIC_KEY } from './access.decorators';
 import type { AuthContext } from './auth-context';
 import { isProfile } from './profile';
 import { TokenVerifier } from './token-verifier';
+import { UserCacheService } from './user-cache.service';
 
 /**
  * Identifies the caller (E0-H4).
@@ -13,6 +14,8 @@ import { TokenVerifier } from './token-verifier';
  *    the answer is 401, even when the development headers are also there.
  * 2. Otherwise, the development headers (x-dev-*), only when DEV_AUTH_ENABLED=true (never in production).
  * 3. Otherwise, 401.
+ * A user that the IAM deactivated (`user_cache.active = false`) gets 403 `USER_INACTIVE`, even with a valid token:
+ * the history stays, but they no longer operate the module. A user not yet in the cache is let through.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -20,6 +23,7 @@ export class AuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly tokenVerifier: TokenVerifier,
+    private readonly users: UserCacheService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -35,6 +39,7 @@ export class AuthGuard implements CanActivate {
     if (token !== undefined) {
       const auth = await this.tokenVerifier.verify(token);
       if (!auth) throw new UnauthorizedException({ code: 'UNAUTHORIZED', detail: 'Token inválido ou expirado.' });
+      await this.assertActive(auth.userId);
       request.auth = auth;
       return true;
     }
@@ -43,8 +48,16 @@ export class AuthGuard implements CanActivate {
     if (!auth) {
       throw new UnauthorizedException({ code: 'UNAUTHORIZED', detail: 'Autenticação necessária.' });
     }
+    await this.assertActive(auth.userId);
     request.auth = auth;
     return true;
+  }
+
+  private async assertActive(userId: string): Promise<void> {
+    const cached = await this.users.find(userId);
+    if (cached && !cached.active) {
+      throw new ForbiddenException({ code: 'USER_INACTIVE', detail: 'Usuário inativado no IAM: ele não opera mais o módulo.' });
+    }
   }
 }
 
