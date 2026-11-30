@@ -28,14 +28,17 @@ Sim. É um monorepo com dois pacotes: `apps/web` (o micro frontend, que o shell 
 
 | Arquivo | Para quê |
 | --- | --- |
+| `.git-blame-ignore-revs` | Commits só de formatação, que o `git blame` (e o GitHub) pulam. |
 | `.env.example` | Modelo das variáveis de ambiente (portas, banco, origem do shell, autenticação de desenvolvimento). Copie para `.env`, que não vai para o Git. |
 | `.gitignore` | O que o Git ignora: dependências, builds, `.env`, arquivos gerados pelo Module Federation e pelo TypeScript. |
+| `.prettierrc.json` | Formatação do Prettier: 120 colunas, aspas simples, ponto e vírgula e vírgula final. |
+| `.prettierignore` | O que o Prettier não formata: gerados (`openapi.json` e o cliente do Orval), protótipo, migrations publicadas e Markdown. |
 | `.nvmrc` | Versão do Node usada no projeto e na CI (24). |
 | `README.md` | Porta de entrada: o que é o projeto, como rodar, convenções e portas. |
 | `compose.yaml` | Sobe só o PostgreSQL do módulo (porta 5434) com Docker Compose. |
 | `openapi.json` | Contrato da API gerado pela própria API (`pnpm api:generate`). Não editar à mão; a CI barra divergência. |
 | `orval.config.cjs` | Configura o Orval, que gera o cliente TypeScript do web a partir do `openapi.json`. |
-| `package.json` | Raiz do monorepo: versão do pnpm e do Node e todos os comandos (`dev`, `lint`, `test`, `db:*`, `api:*`). |
+| `package.json` | Raiz do monorepo: versão do pnpm e do Node e todos os comandos (`dev`, `lint`, `format`, `test`, `db:*`, `api:*`). |
 | `pnpm-lock.yaml` | Versões exatas das dependências. Versionado para a CI instalar sempre o mesmo. |
 | `pnpm-workspace.yaml` | Declara os pacotes do monorepo (`apps/*`). |
 | `turbo.json` | Orquestra `lint`, `typecheck`, `test` e `build` nos dois pacotes. |
@@ -46,7 +49,7 @@ Sim. É um monorepo com dois pacotes: `apps/web` (o micro frontend, que o shell 
 
 | Arquivo | Para quê |
 | --- | --- |
-| `ci.yml` | CI a cada merge request e push: lint, tipos, testes, migrations e seed num PostgreSQL de teste, e2e com banco, sincronia do contrato e build do remote. |
+| `ci.yml` | CI a cada merge request e push: lint, formatação (Prettier), tipos, testes, migrations e seed num PostgreSQL de teste, e2e com banco, sincronia do contrato e build do remote. |
 | `prisma-migrations.yml` | CI das migrations: sobe um PostgreSQL temporário e confere que o esquema e as migrations estão iguais. |
 
 ### Scripts (`scripts/`)
@@ -180,6 +183,7 @@ Pastas de apoio:
 | `domain/fefo.ts` | RN-04 e RN-09: escolha do lote pela validade mais próxima, bloqueio de vencidos e aviso de lote diferente. |
 | `domain/index.ts` | Reexporta as regras do domínio. |
 | `domain/lead-time.ts` | RN-03: tempo de reposição medido ou estimado. |
+| `domain/time.ts` | `DAY_MS`, um dia em milissegundos, para os intervalos. |
 | `domain/usage-warnings.ts` | RN-10: limite da retirada "muito acima da média". |
 | `domain/validity.ts` | RN-08: vencido, a vencer ou válido. |
 | `events/consumers/care-execution.consumer.ts` | V-03 e V-04: baixa pendente ou estorno a partir do Atendimento (ainda responde 501). |
