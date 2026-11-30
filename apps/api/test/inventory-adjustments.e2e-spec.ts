@@ -20,7 +20,7 @@ const USERS = {
 type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
-/** A database that stores nothing: enough for the idempotency interceptor and the permission matrix. */
+/** Um banco que não guarda nada: basta para o interceptor de idempotência e a matriz de permissões. */
 const fakePrisma = {
   idempotencyRecord: {
     findUnique: async () => null,
@@ -31,7 +31,7 @@ const fakePrisma = {
   userCache: { findUnique: async () => null },
 };
 
-/** The service is replaced: these tests are about who may call, not about the adjustment itself. */
+/** O serviço é substituído: estes testes são sobre quem pode chamar, não sobre o ajuste em si. */
 const fakeService = {
   create: async () => ({
     movementId: 'mov-1',

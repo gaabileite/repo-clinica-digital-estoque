@@ -19,7 +19,7 @@ const USERS = {
 type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
-/** A database that stores nothing: enough for the permission matrix to "save" a change. */
+/** Um banco que não guarda nada: basta para a matriz de permissões "gravar" uma mudança. */
 const fakeTransaction = {
   rolePermission: { deleteMany: async () => ({ count: 0 }), createMany: async () => ({ count: 0 }) },
   auditEntry: { create: async () => ({}) },
@@ -29,7 +29,7 @@ const fakePrisma = {
   userCache: { findUnique: async () => null },
   $transaction: async (work: (client: unknown) => unknown) => work(fakeTransaction),
 };
-/** The categories service is replaced: these tests are about who may call, not about categories. */
+/** O serviço de categorias é substituído: estes testes são sobre quem pode chamar, não sobre categorias. */
 const fakeCategories = { list: async () => [], create: async () => ({}), update: async () => ({}) };
 
 async function createApp(): Promise<INestApplication> {
@@ -47,7 +47,7 @@ async function createApp(): Promise<INestApplication> {
     })
     .compile();
   const app = moduleRef.createNestApplication();
-  // The same pipe as main.ts: without it, this test would not see what a real client sees (400 for a bad body).
+  // O mesmo pipe do main.ts: sem ele, este teste não veria o que um cliente de verdade vê (400 para corpo inválido).
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -170,7 +170,7 @@ describe('editing the permission matrix (e2e)', () => {
       .expect(403);
   });
 
-  // Keep this one last: it changes the warehouse profile for the rest of this file.
+  // Deixe este por último: ele muda o perfil de almoxarifado para o resto do arquivo.
   it('applies a change from the very next request', async () => {
     const categories = `/clinics/${CLINIC_1}/item-categories`;
     await get('token-warehouse', categories).expect(200);
@@ -178,7 +178,7 @@ describe('editing the permission matrix (e2e)', () => {
     const saved = await put('token-superuser', 'warehouse', ['stock:withdraw']).expect(200);
     expect(saved.body).toEqual({ role: 'warehouse', permissions: ['stock:withdraw'] });
 
-    await get('token-warehouse', categories).expect(403); // it lost stock:read
+    await get('token-warehouse', categories).expect(403); // perdeu stock:read
     const mine = await get('token-warehouse', '/me/permissions').expect(200);
     expect(mine.body.permissions).toEqual(['stock:withdraw']);
   });

@@ -5,10 +5,10 @@ import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-vali
 const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_MESSAGE = 'a data deve estar no formato AAAA-MM-DD.';
 
-/** Removes spaces at both ends. */
+/** Remove os espaços das pontas. */
 const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
-/** Body of POST /clinics/{clinicId}/incorrect-receipts (E-35, requirement RF-25). */
+/** Corpo de POST /clinics/{clinicId}/incorrect-receipts (E-35, requisito RF-25). */
 export class CreateIncorrectReceiptDto {
   @ApiProperty({ example: 'Luva G no lugar da M', maxLength: 200 })
   @Transform(trim)
@@ -51,7 +51,7 @@ export class CreateIncorrectReceiptDto {
   note?: string;
 }
 
-/** Body of POST .../incorrect-receipts/{id}/exchange (E-36). */
+/** Corpo de POST .../incorrect-receipts/{id}/exchange (E-36). */
 export class ExchangeIncorrectReceiptDto {
   @ApiPropertyOptional({ example: '2026-11-20', description: 'Data da troca (AAAA-MM-DD). Padrão: hoje.' })
   @IsOptional()
@@ -67,7 +67,7 @@ export class ExchangeIncorrectReceiptDto {
   note?: string;
 }
 
-/** Body of POST .../incorrect-receipts/{id}/incorporation (E-37). Idempotency-Key is required. */
+/** Corpo de POST .../incorrect-receipts/{id}/incorporation (E-37). Idempotency-Key obrigatório. */
 export class IncorporateIncorrectReceiptDto {
   @ApiProperty({ example: 'INS-0001', description: 'Código do insumo que recebe o produto.' })
   @Transform(trim)
@@ -98,9 +98,9 @@ export class IncorporateIncorrectReceiptDto {
 }
 
 /**
- * Body of POST .../incorrect-receipts/{id}/disposal (E-38).
- * The justification is optional HERE on purpose: the service answers a missing one with 422
- * STOCK_JUSTIFICATION_REQUIRED (contract code); checking it in the DTO would make the pipe answer 400 first.
+ * Corpo de POST .../incorrect-receipts/{id}/disposal (E-38).
+ * A justificativa é opcional AQUI de propósito: o serviço responde a ausência com 422
+ * STOCK_JUSTIFICATION_REQUIRED (código do contrato); validar no DTO faria o pipe responder 400 antes.
  */
 export class DiscardIncorrectReceiptDto {
   @ApiPropertyOptional({ maxLength: 500, description: 'Obrigatória: se vazia, a API responde 422 STOCK_JUSTIFICATION_REQUIRED.' })

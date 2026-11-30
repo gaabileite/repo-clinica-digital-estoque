@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 
-/** Query of GET /clinics/{clinicId}/items/{itemId}/lots (E-13). */
+/** Query de GET /clinics/{clinicId}/items/{itemId}/lots (E-13). */
 export class ListLotsQueryDto {
   @ApiPropertyOptional({
     enum: ['true', 'false'],

@@ -8,9 +8,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { civilToday } from '../src/stock/civil-date';
 
 /**
- * E3-H1 and E3-H2 against the real database (balances and lots).
- * Runs only with TEST_DATABASE_URL (a database with the migrations applied). It creates its own clinics,
- * named "E2E Stock ...", and removes them at the end; it does not touch the seed data.
+ * E3-H1 e E3-H2 contra o banco de verdade (saldos e lotes).
+ * Roda só com TEST_DATABASE_URL (banco com as migrations aplicadas). Cria as próprias clínicas,
+ * chamadas "E2E Stock ...", e as remove no fim; não mexe nos dados do seed.
  */
 const url = process.env.TEST_DATABASE_URL;
 
@@ -70,30 +70,30 @@ describe.skipIf(!url)('stock balances and lots (e2e, real database)', () => {
     const move = (itemId: string, kind: 'CONSUMPTION' | 'RETURN' | 'REVERSAL', quantity: number, agoDays: number, extra: Record<string, unknown> = {}) =>
       prisma.movement.create({ data: { clinicId, itemId, kind, quantity: String(quantity), userId: 'u', occurredAt: daysFromNow(-agoDays), ...extra } });
 
-    // Document example: balance 20, 2 per day (60 in 30 days), lead 7 days, margin 20% -> level 6 (reorder)
+    // Exemplo do documento: saldo 20, 2 por dia (60 em 30 dias), reposição em 7 dias, margem de 20% -> nível 6 (repor)
     const luva = await newItem('Luva');
     await newLot('luva', luva.id, 'LV-1', 200, 20);
     for (const ago of [25, 15, 5]) await move(luva.id, 'CONSUMPTION', -20, ago);
 
-    // Expired lot + valid lot, consuming 2/day: the expired one must not count
+    // Lote vencido + lote válido, consumindo 2/dia: o vencido não pode contar
     const anest = await newItem('Anestésico', { recordsTemperature: true, temperatureRange: '15 a 25 °C' });
     await newLot('an-old', anest.id, 'AN-OLD', -3, 100);
     await newLot('an-ok', anest.id, 'AN-OK', 12, 3);
     await move(anest.id, 'CONSUMPTION', -60, 10);
 
-    // Returns offset consumption: net 0 -> level 0
+    // Devoluções compensam o consumo: líquido 0 -> nível 0
     const gaze = await newItem('Gaze');
     await newLot('gaze', gaze.id, 'GZ-1', 400, 50);
     await move(gaze.id, 'CONSUMPTION', -30, 10);
     await move(gaze.id, 'RETURN', 30, 8);
 
-    // Reversed consumption does not count (RN-07)
+    // Consumo estornado não conta (RN-07)
     const alcool = await newItem('Álcool');
     await newLot('alcool', alcool.id, 'AL-1', 18, 9);
     const consumed = await move(alcool.id, 'CONSUMPTION', -60, 10);
     await move(alcool.id, 'REVERSAL', 60, 9, { reversalOfId: consumed.id });
 
-    // Measured lead time: ordered 14 days before receipt
+    // Tempo de reposição medido: pedido 14 dias antes do recebimento
     const eletrodo = await newItem('Eletrodo');
     await newLot('eletrodo', eletrodo.id, 'ED-1', 300, 5);
     await move(eletrodo.id, 'CONSUMPTION', -30, 10);
@@ -102,12 +102,12 @@ describe.skipIf(!url)('stock balances and lots (e2e, real database)', () => {
     });
     await prisma.receiptLine.create({ data: { receiptId: receipt.id, itemId: eletrodo.id, receivedQuantity: '10' } });
 
-    // No expiry control; and an inactive item
+    // Sem controle de validade; e um insumo inativo
     const papel = await newItem('Papel', { tracksLotAndExpiry: false });
     await newLot('papel', papel.id, '-', null, 9);
     await newItem('Inativo', { active: false });
 
-    // Another clinic: must never appear
+    // Outra clínica: nunca pode aparecer
     const alheio = await newItem('Alheio', {}, otherClinicId, otherCategory.id);
     await prisma.lot.create({ data: { clinicId: otherClinicId, itemId: alheio.id, lotCode: 'X', expiresOn: civil(100), quantity: '1' } });
   });
@@ -176,7 +176,7 @@ describe.skipIf(!url)('stock balances and lots (e2e, real database)', () => {
       const all = (await get(`/clinics/${clinicId}/balances`).expect(200)).body.data;
       expect(all[0].name).toBe('Anestésico');
       const critical = await get(`/clinics/${clinicId}/balances?situation=critical`).expect(200);
-      // Eletrodo: 5 in stock, 1 per day, measured lead time of 14 days (target 16.8 days) -> level 9
+      // Eletrodo: 5 em estoque, 1 por dia, tempo de reposição medido de 14 dias (meta de 16,8 dias) -> nível 9
       expect(critical.body.data.map((d: { name: string }) => d.name)).toEqual(['Anestésico', 'Eletrodo']);
       expect(critical.body.page).toMatchObject({ total: 2, totalInClinic: 6 });
       const expiring = await get(`/clinics/${clinicId}/balances?expiry=expiring&sort=name`).expect(200);
@@ -223,7 +223,7 @@ describe.skipIf(!url)('stock balances and lots (e2e, real database)', () => {
       expect(res.body.code).toBe('VALIDATION_ERROR');
       await get(`/clinics/${clinicId}/balances?limit=500`).expect(400);
       await get(`/clinics/${clinicId}/balances?cursor=lixo`).expect(400);
-      // A malformed clinic id is not one of the user's clinics: the permission guard answers 403 before the pipe.
+      // Um id de clínica malformado não é uma das clínicas do usuário: o guard de permissão responde 403 antes do pipe.
       await get('/clinics/nao-e-uuid/balances').expect(403);
     });
   });
@@ -318,24 +318,24 @@ describe.skipIf(!url)('stock balances and lots (e2e, real database)', () => {
       ids['Perfil'] = item.id;
       const move = (kind: 'CONSUMPTION' | 'RETURN' | 'REVERSAL', quantity: string, agoDays: number, extra: Record<string, unknown> = {}) =>
         prisma.movement.create({ data: { clinicId, itemId: item.id, kind, quantity, userId: 'u', occurredAt: daysFromNow(-agoDays), ...extra } });
-      // Learned window (days 15 to 90 ago): 75 in total = 1.000 per day.
+      // Janela aprendida (de 15 a 90 dias atrás): 75 no total = 1,000 por dia.
       await move('CONSUMPTION', '-30.000', 60);
       await move('CONSUMPTION', '-45.000', 40);
-      // Last 14 days: 3 consumed, 1 returned and a reversed consumption that must not count.
+      // Últimos 14 dias: 3 consumidos, 1 devolvido e um consumo estornado que não pode contar.
       await move('CONSUMPTION', '-3.000', 5);
       await move('RETURN', '1.000', 3);
       const reversed = await move('CONSUMPTION', '-50.000', 6);
       await move('REVERSAL', '50.000', 6, { reversalOfId: reversed.id });
-      // Older than 90 days: outside every window.
+      // Mais antigo que 90 dias: fora de todas as janelas.
       await move('CONSUMPTION', '-900.000', 120);
     });
 
     it('gives the three averages and the drop indicator (RN-11)', async () => {
       const res = await get(path('Perfil')).expect(200);
       expect(res.body).toEqual({
-        avgDailyLast30Days: '0.067', // net 2 over 30 days
+        avgDailyLast30Days: '0.067', // líquido de 2 em 30 dias
         learnedAvgDaily: '1.000',
-        avgDailyLast14Days: '0.143', // net 2 over 14 days
+        avgDailyLast14Days: '0.143', // líquido de 2 em 14 dias
         dropPercent: 85.7,
         dropThresholdPercent: 50,
         dropDetected: true,

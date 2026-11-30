@@ -7,7 +7,7 @@ import { AppModule } from '../src/app.module';
 import { CategoriesService } from '../src/categories/categories.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-/** One fake token per profile. Every non-superuser belongs to the first clinic only. */
+/** Um token falso por perfil. Todo perfil que não é superuser pertence só à primeira clínica. */
 const USERS = {
   'token-superuser': { userId: 'u-super', profile: 'superuser' as const, clinicIds: [] as string[] },
   'token-admin': { userId: 'u-admin', profile: 'admin' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] },
@@ -19,24 +19,24 @@ type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
 /**
- * Expected answers, taken from the permission matrix (access/permissions.ts).
- * The catalog service is replaced so these tests exercise the real authentication and permission guards.
- * GET item-categories needs stock:read; POST item-categories needs stock:catalog:write.
+ * Respostas esperadas, tiradas da matriz de permissões (access/permissions.ts).
+ * O serviço do catálogo é substituído, para estes testes exercitarem a autenticação e os guards de permissão reais.
+ * GET item-categories exige stock:read; POST item-categories exige stock:catalog:write.
  */
 const CASES: Array<[method: 'GET' | 'POST', clinic: string, token: Token, expected: number]> = [
   ['GET', '11111111-1111-4111-8111-111111111111', 'token-superuser', 200],
   ['GET', '11111111-1111-4111-8111-111111111111', 'token-admin', 200],
   ['GET', '11111111-1111-4111-8111-111111111111', 'token-warehouse', 200],
-  ['GET', '11111111-1111-4111-8111-111111111111', 'token-budget', 403], // the budget controller has no stock:read
+  ['GET', '11111111-1111-4111-8111-111111111111', 'token-budget', 403], // o controlador orçamentário não tem stock:read
 
-  ['POST', '11111111-1111-4111-8111-111111111111', 'token-superuser', 403], // only the admin registers categories
+  ['POST', '11111111-1111-4111-8111-111111111111', 'token-superuser', 403], // só o admin cadastra categorias
   ['POST', '11111111-1111-4111-8111-111111111111', 'token-admin', 201],
   ['POST', '11111111-1111-4111-8111-111111111111', 'token-warehouse', 403],
   ['POST', '11111111-1111-4111-8111-111111111111', 'token-budget', 403],
 
-  ['GET', '22222222-2222-4222-8222-222222222222', 'token-admin', 403], // another clinic: blocked
+  ['GET', '22222222-2222-4222-8222-222222222222', 'token-admin', 403], // outra clínica: bloqueada
   ['GET', '22222222-2222-4222-8222-222222222222', 'token-warehouse', 403],
-  ['GET', '22222222-2222-4222-8222-222222222222', 'token-superuser', 200], // the superuser reads every clinic
+  ['GET', '22222222-2222-4222-8222-222222222222', 'token-superuser', 200], // o superuser lê todas as clínicas
 ];
 
 describe('access by profile and clinic (e2e)', () => {

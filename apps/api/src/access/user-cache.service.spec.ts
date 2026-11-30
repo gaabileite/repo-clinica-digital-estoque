@@ -3,7 +3,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { PROFILES } from './profile';
 import { UserCacheService } from './user-cache.service';
 
-/** A fake Prisma with just the three methods the service uses. */
+/** Um Prisma falso só com os três métodos que o serviço usa. */
 function fakeClient() {
   return { userCache: { upsert: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn() } };
 }

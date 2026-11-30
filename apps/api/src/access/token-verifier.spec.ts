@@ -7,7 +7,7 @@ const AUDIENCE = 'estoque';
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
 let privateKey: KeyLike;
-let strangerPrivateKey: KeyLike; // a key the IAM never published
+let strangerPrivateKey: KeyLike; // uma chave que o IAM nunca publicou
 let verifier: TokenVerifier;
 
 beforeAll(async () => {
@@ -26,7 +26,7 @@ interface SignOptions {
   key?: KeyLike;
 }
 
-/** Signs a fake IAM token. By default it is a valid admin token. */
+/** Assina um token falso do IAM. Por padrão, é um token válido de admin. */
 function sign({
   claims = { profile: 'admin', clinic_ids: ['clinic-1'] },
   issuer = ISSUER,

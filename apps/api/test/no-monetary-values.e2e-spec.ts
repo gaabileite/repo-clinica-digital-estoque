@@ -9,9 +9,9 @@ import { findMonetaryKeys } from '../src/common/monetary-fields';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
- * RNF-05 / RN-15 against the real database: every item of the seed has a unit cost, so a route that returns
- * the whole database row would show it. The users below have no monetary scope, so no answer may carry money.
- * Runs only with TEST_DATABASE_URL (a database with the migrations and the seed applied).
+ * RNF-05 / RN-15 contra o banco de verdade: todo insumo do seed tem custo unitário, então uma rota que devolvesse
+ * a linha inteira do banco o mostraria. Os usuários abaixo não têm escopo monetário, então nenhuma resposta pode
+ * levar dinheiro. Roda só com TEST_DATABASE_URL (banco com as migrations e o seed aplicados).
  */
 const url = process.env.TEST_DATABASE_URL;
 
@@ -29,7 +29,7 @@ describe.skipIf(!url)('RNF-05: no monetary value without the budget scope (e2e, 
       .useValue({ verify: async (token: string) => users[token] })
       .compile();
     app = moduleRef.createNestApplication();
-    // The same pipe as main.ts, so the query parameters are checked as a real client would see.
+    // O mesmo pipe do main.ts, para os parâmetros de consulta serem conferidos como um cliente de verdade veria.
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }),
     );
@@ -92,7 +92,7 @@ describe.skipIf(!url)('RNF-05: no monetary value without the budget scope (e2e, 
       const problems: string[] = [];
       for (const route of routes) {
         const response = await request(app.getHttpServer()).get(route).set('Authorization', `Bearer ${token}`);
-        // 501 is a route not built yet; anything else in the 5xx range is a crash.
+        // 501 é rota ainda não construída; qualquer outro 5xx é um erro.
         if (response.status >= 500 && response.status !== 501) problems.push(`${route} -> status ${response.status}`);
         problems.push(...findMonetaryKeys(response.body, `${route} ->`));
       }

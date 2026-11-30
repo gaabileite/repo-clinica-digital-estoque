@@ -13,9 +13,9 @@ import { MockRequestsAdapter } from './requests/mock-requests.adapter';
 import { REQUESTS_ADAPTER } from './requests/requests.adapter';
 
 /**
- * Registers every external-module adapter (contract section 4, A1 to A6).
- * To switch one to a real integration, change its `useClass` here; the code that
- * uses the adapter does not change.
+ * Registra o adaptador de cada módulo externo (contrato, seção 4, A1 a A6).
+ * Para trocar um deles por uma integração real, mude o `useClass` aqui; o código que
+ * usa o adaptador não muda.
  */
 @Global()
 @Module({

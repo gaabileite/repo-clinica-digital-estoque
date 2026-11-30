@@ -9,13 +9,13 @@ export interface BalanceListQuery {
   q?: string;
   categoryId?: string;
   situation?: StockSituation;
-  /** Has at least one expired lot / at least one expiring lot. */
+  /** Tem pelo menos um lote vencido / pelo menos um lote a vencer. */
   expiry?: 'expired' | 'expiring';
-  /** Nearest usable expiry within this many days. */
+  /** Validade utilizável mais próxima dentro destes dias. */
   expiringWithinDays?: number;
   lotControl?: 'yes' | 'no';
   temperature?: 'yes' | 'no';
-  /** `-field` sorts descending. Default: `-criticalLevel`. */
+/** `-campo` ordena de forma decrescente. Padrão: `-criticalLevel`. */
   sort?: string;
   limit?: number;
   cursor?: string;
@@ -30,7 +30,7 @@ const COLLATOR = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
 
 const SEVERITY: Record<StockSituation, number> = { 'out-of-stock': 3, critical: 2, reorder: 1, adequate: 0 };
 
-/** Lowercase and without accents, so "Álcool" matches "alcool". */
+/** Em minúsculas e sem acentos, para "Álcool" casar com "alcool". */
 export const normalizeText = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 export function parseSort(sort: string | undefined): { field: BalanceSortField; dir: 1 | -1 } {
@@ -51,7 +51,7 @@ export function decodeCursor(cursor: string | undefined): number {
     const { offset } = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { offset?: unknown };
     if (typeof offset === 'number' && Number.isInteger(offset) && offset >= 0) return offset;
   } catch {
-    /* falls through */
+/* segue para o erro abaixo */
   }
   throw new BadRequestException({ code: 'INVALID_CURSOR', detail: 'Cursor de paginação inválido.' });
 }
@@ -90,7 +90,7 @@ function sortValue(b: ItemBalance, field: BalanceSortField): number | string | n
   }
 }
 
-/** Filters, sorts and paginates the balances of one clinic. Nulls (no coverage, no expiry) always go last. */
+/** Filtra, ordena e pagina os saldos de uma clínica. Nulos (sem cobertura, sem validade) vão sempre por último. */
 export function applyBalanceQuery(rows: ItemBalance[], q: BalanceListQuery): BalancePage<ItemBalance> {
   const { field, dir } = parseSort(q.sort);
   const offset = decodeCursor(q.cursor);
@@ -103,7 +103,7 @@ export function applyBalanceQuery(rows: ItemBalance[], q: BalanceListQuery): Bal
     if (va === null && vb !== null) return 1;
     if (vb === null && va !== null) return -1;
     if (va !== null && vb !== null) {
-      // Text sorts with the pt-BR collation (accents and case ignored); numbers and ISO dates compare directly.
+      // Texto ordena pela colação pt-BR (sem diferença de acento e maiúsculas); números e datas ISO se comparam direto.
       const order = typeof va === 'string' && typeof vb === 'string' ? COLLATOR.compare(va, vb) : compareValues(va, vb);
       if (order !== 0) return order * dir;
     }

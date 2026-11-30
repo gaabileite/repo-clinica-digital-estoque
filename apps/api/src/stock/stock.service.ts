@@ -19,7 +19,7 @@ const DEFAULT_SAFETY_MARGIN_PERCENT = 20;
 export class StockService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** E-12 (E3-H1): balance per item with critical level, coverage and nearest expiry. */
+  /** E-12 (E3-H1): saldo por insumo com nível crítico, cobertura e validade mais próxima. */
   async balances(clinicId: string, query: ListBalancesQueryDto): Promise<BalancePageDto> {
     const rows = await this.clinicBalances(clinicId, query.active ?? 'true');
     const page = applyBalanceQuery(rows, query);
@@ -27,8 +27,8 @@ export class StockService {
   }
 
   /**
-   * E-13 (E3-H2): lots with balance, in FEFO order, with status by the item's own alert lead time.
-   * With `includeEmpty`, the emptied lots come after them (the return screen uses it to find the original lot).
+   * E-13 (E3-H2): lotes com saldo, na ordem FEFO, com a situação pela antecedência de alerta do próprio insumo.
+   * Com `includeEmpty`, os lotes zerados vêm depois (a tela de devolução usa isso para achar o lote original).
    */
   async lots(clinicId: string, itemId: string, includeEmpty = false): Promise<LotListDto> {
     const item = await this.prisma.item.findFirst({
@@ -61,8 +61,8 @@ export class StockService {
   }
 
   /**
-   * Balances of every item of a clinic. Also used by the dashboard and the alert scan (later sprints).
-   * One query per data source (items with lots, consumption, receipts, settings): no query per item.
+   * Saldos de todos os insumos de uma clínica. Usado também pelo painel e pela varredura de alertas (sprints seguintes).
+   * Uma consulta por fonte de dados (insumos com lotes, consumo, entradas, parâmetros): nenhuma consulta por insumo.
    */
   async clinicBalances(clinicId: string, active: 'true' | 'false' | 'all' = 'true', now: Date = new Date()): Promise<ItemBalance[]> {
     const since = new Date(now.getTime() - 30 * DAY_MS);
@@ -74,13 +74,13 @@ export class StockService {
           lots: { where: { quantity: { gt: 0 } }, select: { id: true, lotCode: true, expiresOn: true, quantity: true } },
         },
       }),
-      // RN-02: consumption minus returns; reversed consumption does not count (RN-07).
+      // RN-02: consumo menos devoluções; consumo estornado não conta (RN-07).
       this.prisma.movement.groupBy({
         by: ['itemId'],
         where: { clinicId, kind: { in: ['CONSUMPTION', 'RETURN'] }, occurredAt: { gte: since }, reversal: { is: null } },
         _sum: { quantity: true },
       }),
-      // RN-03: only receipts that are not reversed and have an order date.
+      // RN-03: só entradas não estornadas e com data de pedido.
       this.prisma.receiptLine.findMany({
         where: { item: { clinicId }, receipt: { reversedAt: null, orderedOn: { not: null } } },
         select: { itemId: true, receipt: { select: { orderedOn: true, receivedOn: true } } },
@@ -88,7 +88,7 @@ export class StockService {
       this.prisma.setting.findUnique({ where: { key: 'safetyMarginPercent' } }),
     ]);
 
-    // The ledger stores consumption as negative and returns as positive, so net consumption is minus the sum.
+    // O livro guarda o consumo como negativo e a devolução como positiva, então o consumo líquido é a soma com o sinal trocado.
     const netByItem = new Map(consumption.map((c) => [c.itemId, dec(c._sum.quantity ?? 0).negated()]));
     const samplesByItem = new Map<string, LeadTimeSample[]>();
     for (const line of receiptLines) {
@@ -124,9 +124,9 @@ export class StockService {
   }
 
   /**
-   * E-14: availability for consumption (no expired lots, RN-05) and the FEFO suggested lot (RN-04).
-   * With `lotId` it previews the chosen lot; `warnings` are the ones the withdrawal would raise (RN-09, RN-10),
-   * so the screen can show them before the user confirms.
+   * E-14: disponibilidade para consumo (sem lotes vencidos, RN-05) e o lote sugerido pelo FEFO (RN-04).
+   * Com `lotId`, mostra a prévia do lote escolhido; `warnings` são os avisos que a retirada geraria (RN-09, RN-10),
+   * para a tela mostrá-los antes da confirmação.
    */
   async availability(clinicId: string, itemId: string, quantity: string, lotId?: string): Promise<AvailabilityDto> {
     const item = await this.findItem(clinicId, itemId, true);
@@ -155,7 +155,7 @@ export class StockService {
     return { ...result, warnings };
   }
 
-  /** E-15: 30-day average, learned average (days 15 to 90) and last-14-day average with the drop indicator (RN-11). */
+  /** E-15: média de 30 dias, média aprendida (dias 15 a 90) e média dos últimos 14 dias com o indicador de queda (RN-11). */
   async consumptionProfile(clinicId: string, itemId: string, now: Date = new Date()): Promise<ConsumptionProfileDto> {
     await this.findItem(clinicId, itemId);
     const ago = (days: number) => new Date(now.getTime() - days * DAY_MS);

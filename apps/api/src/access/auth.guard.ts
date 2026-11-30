@@ -9,13 +9,13 @@ import { TokenVerifier } from './token-verifier';
 import { UserCacheService } from './user-cache.service';
 
 /**
- * Identifies the caller (E0-H4).
- * 1. `Authorization: Bearer <token>`: the IAM token is verified. If it is present but invalid,
- *    the answer is 401, even when the development headers are also there.
- * 2. Otherwise, the development headers (x-dev-*), only when DEV_AUTH_ENABLED=true (never in production).
- * 3. Otherwise, 401.
- * A user that the IAM deactivated (`user_cache.active = false`) gets 403 `USER_INACTIVE`, even with a valid token:
- * the history stays, but they no longer operate the module. A user not yet in the cache is let through.
+ * Identifica quem chama (E0-H4).
+ * 1. `Authorization: Bearer <token>`: o token do IAM é verificado. Se ele vier e for inválido, a resposta é 401,
+ *    mesmo que os cabeçalhos de desenvolvimento também estejam lá.
+ * 2. Senão, os cabeçalhos de desenvolvimento (x-dev-*), só com DEV_AUTH_ENABLED=true (nunca em produção).
+ * 3. Senão, 401.
+ * Usuário que o IAM inativou (`user_cache.active = false`) recebe 403 `USER_INACTIVE`, mesmo com token válido:
+ * o histórico fica, mas ele não opera mais o módulo. Usuário que ainda não está no cache passa.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {

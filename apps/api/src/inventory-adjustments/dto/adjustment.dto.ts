@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** Result of an inventory adjustment (E-26). Quantities are decimal strings with three places. */
+/** Resultado de um ajuste de inventário (E-26). Quantidades são strings decimais com três casas. */
 export class AdjustmentDto {
   @ApiProperty({
     type: String,

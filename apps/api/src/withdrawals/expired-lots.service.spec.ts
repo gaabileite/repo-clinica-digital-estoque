@@ -22,7 +22,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Fakes for the database and the event publisher, so the tests need no real database. */
+/** Dublês do banco e do publicador de eventos, para os testes não precisarem de banco de verdade. */
 function setup(rows: unknown[] = []) {
   const tx = { $queryRaw: vi.fn(), clinic: { findUnique: vi.fn() }, lot: { update: vi.fn() }, movement: { create: vi.fn() } };
   tx.$queryRaw.mockResolvedValue(rows);

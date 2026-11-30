@@ -53,7 +53,7 @@ export class DashboardMovementDto {
   @ApiProperty({ format: 'date-time' }) occurredAt!: string;
 }
 
-/** Answer of GET /clinics/{clinicId}/dashboard (E-16, requirement RF-37). No monetary values (RN-15). */
+/** Resposta de GET /clinics/{clinicId}/dashboard (E-16, requisito RF-37). Sem valores monetários (RN-15). */
 export class DashboardDto {
   @ApiProperty({ type: () => DashboardSummaryDto }) summary!: DashboardSummaryDto;
 
@@ -85,7 +85,7 @@ export class WeeklyConsumptionWeekDto {
   @ApiProperty({ example: '3.500', description: 'Consumo líquido de devoluções; nunca negativo (RN-02).' }) quantity!: string;
 }
 
-/** Answer of GET /clinics/{clinicId}/dashboard/weekly-consumption (E-17). */
+/** Resposta de GET /clinics/{clinicId}/dashboard/weekly-consumption (E-17). */
 export class WeeklyConsumptionDto {
   @ApiProperty({ type: () => WeeklyConsumptionItemDto }) item!: WeeklyConsumptionItemDto;
 

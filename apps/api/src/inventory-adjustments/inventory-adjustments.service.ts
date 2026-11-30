@@ -17,8 +17,8 @@ export class InventoryAdjustmentsService {
   ) {}
 
   /**
-   * E-26 (RF-17): sets the balance of one lot to the counted quantity.
-   * The difference is written to the ledger as an INVENTORY_ADJUSTMENT movement, in the same transaction.
+   * E-26 (RF-17): ajusta o saldo de um lote para a quantidade contada.
+   * A diferença vai para o livro como lançamento INVENTORY_ADJUSTMENT, na mesma transação.
    */
   async create(
     clinicId: string,
@@ -35,13 +35,13 @@ export class InventoryAdjustmentsService {
       });
     }
     const counted = dec(body.countedQuantity);
-    // Same convention as the interceptor: the key belongs to the user. It is also what the ledger stores.
+    // Mesma convenção do interceptor: a chave é do usuário. É também o que o livro grava.
     const idempotencyKey = storageKey(auth.userId, idempotencyHeader.trim());
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         await assertClinicActive(tx, clinicId);
-        // Search by id AND clinic: a lot from another clinic simply "does not exist" here (RN-13).
+        // Busca por id E clínica: lote de outra clínica simplesmente "não existe" aqui (RN-13).
         const lot = await tx.lot.findFirst({
           where: { id: lotId, clinicId },
           include: { item: { select: { active: true } } },
@@ -63,10 +63,10 @@ export class InventoryAdjustmentsService {
           countedQuantity: toQuantityString(counted),
           difference: toQuantityString(difference),
         };
-        // The ledger refuses a movement of zero, and there is nothing to adjust.
+        // O livro recusa lançamento zero, e não há o que ajustar.
         if (difference.isZero()) return { movementId: null, ...result };
 
-        // Optimistic concurrency: the update only applies if nobody changed the balance since we read it.
+        // Concorrência otimista: a atualização só vale se ninguém mudou o saldo desde a leitura.
         const updated = await tx.lot.updateMany({
           where: { id: lot.id, clinicId, quantity: lot.quantity },
           data: { quantity: toQuantityString(counted) },
@@ -78,7 +78,7 @@ export class InventoryAdjustmentsService {
           });
         }
 
-        // Lot and expiry are copied into the movement (RNF-14).
+        // Lote e validade ficam copiados no lançamento (RNF-14).
         const movement = await tx.movement.create({
           data: {
             clinicId,
@@ -95,7 +95,7 @@ export class InventoryAdjustmentsService {
           select: { id: true, occurredAt: true },
         });
 
-        // P-02: every ledger entry is published, in the same transaction (outbox pattern).
+        // P-02: todo lançamento do livro é publicado, na mesma transação (padrão outbox).
         await this.events.publish(
           'stock.movement.recorded',
           `${clinicId}:${lot.itemId}`,

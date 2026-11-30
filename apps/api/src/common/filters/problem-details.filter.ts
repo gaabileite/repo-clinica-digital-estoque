@@ -67,7 +67,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         const errorRecord = res as Record<string, unknown>;
 
         if (Array.isArray(errorRecord.message)) {
-          // Nest standard validation pipe output
+// saída padrão do pipe de validação do Nest
           code = 'VALIDATION_ERROR';
           title = 'Dados inválidos';
           detail = 'Um ou mais campos precisam ser corrigidos.';

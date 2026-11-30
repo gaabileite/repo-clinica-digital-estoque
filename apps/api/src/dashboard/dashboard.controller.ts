@@ -20,7 +20,7 @@ export class DashboardController {
   })
   @ApiOkResponse({ type: DashboardDto })
   summary(@Param('clinicId', ParseUUIDPipe) clinicId: string, @CurrentAuth() auth: AuthContext | undefined) {
-    // The AuthGuard always fills this in on protected routes; this only satisfies the type.
+    // O AuthGuard sempre preenche isto nas rotas protegidas; aqui só satisfaz o tipo.
     if (!auth) throw new UnauthorizedException({ code: 'UNAUTHORIZED', detail: 'Autenticação necessária.' });
     return this.service.summary(clinicId, auth);
   }

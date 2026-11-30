@@ -47,7 +47,7 @@ Comandos úteis: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm api:generate`
 
 ## Convenções
 
-- Código e identificadores em inglês; interface e documentos em português.
+- Código e identificadores em inglês; comentários, interface e documentos em português.
 - Commits no padrão Conventional Commits (`feat(stock): ...`, `docs(estoque): ...`).
 - Mudou a API? Rode `pnpm api:generate` e versione `openapi.json` e `apps/web/src/lib/api-client`. A CI barra divergência.
 - Mudou o esquema do banco? Gere a migration (`pnpm db:migrate`) e versione-a. A CI valida.

@@ -1,26 +1,26 @@
 export const CARE_ADAPTER = Symbol('CARE_ADAPTER');
 
-/** A clinical procedure from the Care catalog. */
+/** Um procedimento clínico do catálogo do Atendimento. */
 export interface CareProcedure {
   id: string;
   clinicId: string;
   name: string;
 }
 
-/** One time a procedure was performed on a patient. */
+/** Uma vez em que um procedimento foi feito num paciente. */
 export interface CareProcedureExecution {
   id: string;
   clinicId: string;
   procedureId: string;
   status: 'completed' | 'cancelled';
-  /** ISO 8601 instant (UTC). */
+/** Instante ISO 8601 (UTC). */
   occurredAt: string;
 }
 
 export interface CareAdapter {
-  /** D-08: procedure catalog of one clinic (used to link a package to a procedure). */
+  /** D-08: catálogo de procedimentos de uma clínica (usado para ligar um pacote a um procedimento). */
   listProcedures(clinicId: string): Promise<CareProcedure[]>;
 
-  /** D-09: one execution, or null when the id does not exist. */
+  /** D-09: uma execução, ou nulo quando o id não existe. */
   getProcedureExecution(executionId: string): Promise<CareProcedureExecution | null>;
 }

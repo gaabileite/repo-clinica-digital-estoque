@@ -12,7 +12,7 @@ export class WrittenOffLotDto {
   @ApiProperty({ description: 'Id da movimentação EXPIRY_LOSS gerada.' }) movementId!: string;
 }
 
-/** Result of E-23: one entry per lot written off. */
+/** Resultado da E-23: uma linha por lote baixado. */
 export class WriteOffDto {
   @ApiProperty({ example: 1, description: 'Quantos lotes foram baixados (0 quando não havia lote vencido).' }) count!: number;
   @ApiProperty({ type: () => [WrittenOffLotDto] }) lots!: WrittenOffLotDto[];

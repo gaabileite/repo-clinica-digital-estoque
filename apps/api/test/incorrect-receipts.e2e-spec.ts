@@ -20,14 +20,14 @@ const USERS = {
 type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
-/** A database that stores nothing: enough for the idempotency interceptor and the permission matrix. */
+/** Um banco que não guarda nada: basta para o interceptor de idempotência e a matriz de permissões. */
 const fakePrisma = {
   idempotencyRecord: { findUnique: async () => null, create: async () => ({}), deleteMany: async () => ({ count: 0 }) },
   rolePermission: { findMany: async () => [] },
   userCache: { findUnique: async () => null },
 };
 
-/** The service is replaced: these tests are about who may call and what the pipe accepts, not about the rules. */
+/** O serviço é substituído: estes testes são sobre quem pode chamar e o que o pipe aceita, não sobre as regras. */
 const fakeService = {
   list: async () => [],
   create: async () => ({ id: RECEIPT }),
@@ -51,7 +51,7 @@ describe('incorrect receipts routes (e2e)', () => {
       .useValue(fakeService)
       .compile();
     app = moduleRef.createNestApplication();
-    // The same pipe as main.ts, so this test sees what a real client sees.
+    // O mesmo pipe do main.ts, para este teste ver o que um cliente de verdade vê.
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }),
     );

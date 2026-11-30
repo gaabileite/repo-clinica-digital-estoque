@@ -14,7 +14,7 @@ const AUTH: AuthContext = { userId: 'u1', profile: 'warehouse', clinicIds: [CLIN
 const OCCURRED_AT = new Date('2026-11-25T12:00:00.000Z');
 
 const today = civilToIso(civilToday());
-/** The civil date `n` days before today, as a database DATE (UTC midnight). */
+/** A data civil de `n` dias atrás, como DATE do banco (meia-noite UTC). */
 const daysAgo = (n: number) => new Date(new Date(`${today}T00:00:00.000Z`).getTime() - n * 864e5);
 const isoDaysAgo = (n: number) => daysAgo(n).toISOString().slice(0, 10);
 
@@ -25,7 +25,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   quantity: new Prisma.Decimal('10.000'),
   unit: 'cx',
   supplier: 'Distribuidora Alfa',
-  notifiedOn: daysAgo(50), // past the default deadline of 45 days
+  notifiedOn: daysAgo(50), // passou do prazo padrão de 45 dias
   note: null,
   status: 'AWAITING_EXCHANGE',
   resolvedOn: null,
@@ -44,7 +44,7 @@ const itemRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Fakes for the database and the event publisher, so the tests need no real database. */
+/** Dublês do banco e do publicador de eventos, para os testes não precisarem de banco de verdade. */
 function setup() {
   const tx = {
     $queryRaw: vi.fn(),
@@ -61,7 +61,7 @@ function setup() {
     $transaction: vi.fn(async (work: (client: unknown) => unknown) => work(tx)),
   };
   prisma.clinic.findUnique.mockResolvedValue({ id: CLINIC });
-  // The clinic row read under lock by incorporate (assertClinicActive).
+  // A linha da clínica que a incorporação lê sob trava (assertClinicActive).
   tx.$queryRaw.mockResolvedValue([{ active: true }]);
   prisma.setting.findUnique.mockResolvedValue(null);
   prisma.incorrectReceipt.findMany.mockResolvedValue([]);

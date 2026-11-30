@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 
-/** Query of GET /clinics/{clinicId}/items/{itemId}/availability (E-14). */
+/** Query de GET /clinics/{clinicId}/items/{itemId}/availability (E-14). */
 export class AvailabilityQueryDto {
   @ApiProperty({ example: '2.500', description: 'Quantidade pedida: string decimal positiva, até 3 casas.' })
   @IsString()

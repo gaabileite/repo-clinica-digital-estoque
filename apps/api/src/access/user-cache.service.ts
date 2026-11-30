@@ -3,7 +3,7 @@ import type { Prisma, Profile as DbProfile } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Profile } from './profile';
 
-/** Our profiles are lowercase text; the database enum is uppercase. These maps convert both ways. */
+/** Nossos perfis são texto em minúsculas; o enum do banco é em maiúsculas. Estes mapas convertem nos dois sentidos. */
 const TO_DB: Record<Profile, DbProfile> = {
   superuser: 'SUPERUSER',
   admin: 'ADMIN',
@@ -26,15 +26,15 @@ export interface CachedUser {
 }
 
 /**
- * Local copy of the IAM users (only id, name and profile, requirement RNF-06).
- * The IAM owns the users; this copy is kept up to date by the iam.user.* events.
- * Every method accepts an optional transaction, so the caller can group it with other writes.
+ * Cópia local dos usuários do IAM (só id, nome e perfil, requisito RNF-06).
+ * O IAM é dono dos usuários; esta cópia é mantida em dia pelos eventos iam.user.*.
+ * Todo método aceita uma transação opcional, para quem chama agrupar com outras gravações.
  */
 @Injectable()
 export class UserCacheService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Creates the user, or updates name and profile. `active` only changes when it is informed. */
+  /** Cria o usuário, ou atualiza nome e perfil. `active` só muda quando é informado. */
   async upsert(
     user: { id: string; name: string; profile: Profile; active?: boolean },
     tx?: Prisma.TransactionClient,
@@ -47,7 +47,7 @@ export class UserCacheService {
     });
   }
 
-  /** Marks the user inactive (never deletes: the history keeps pointing at them). */
+  /** Marca o usuário como inativo (nunca apaga: o histórico continua apontando para ele). */
   async deactivate(userId: string, tx?: Prisma.TransactionClient): Promise<void> {
     await (tx ?? this.prisma).userCache.updateMany({ where: { id: userId }, data: { active: false } });
   }

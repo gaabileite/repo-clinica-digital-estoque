@@ -22,7 +22,7 @@ const lotRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Fakes for the database and the event publisher, so the tests need no real database. */
+/** Dublês do banco e do publicador de eventos, para os testes não precisarem de banco de verdade. */
 function setup() {
   const tx = {
     clinic: { findUnique: vi.fn() },

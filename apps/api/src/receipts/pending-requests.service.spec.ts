@@ -16,7 +16,7 @@ const request = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Fakes for the database and the Requests module, so the tests need neither. */
+/** Dublês do banco e do módulo de Solicitações, para os testes não precisarem de nenhum dos dois. */
 function setup() {
   const prisma = { clinic: { findUnique: vi.fn() }, item: { findMany: vi.fn() } };
   prisma.clinic.findUnique.mockResolvedValue({ id: CLINIC });
@@ -64,7 +64,7 @@ describe('PendingRequestsService.list', () => {
   it('shows an item of another clinic as null (it is not found inside this clinic)', async () => {
     const { service, adapter } = setup();
     adapter.listRequests.mockResolvedValue([request({ items: [{ itemId: ITEM_A, quantity: '1.000' }] })]);
-    const [first] = await service.list(CLINIC); // the database answers with nothing for this clinic
+    const [first] = await service.list(CLINIC); // o banco não responde nada para esta clínica
     expect(first.items[0].item).toBeNull();
   });
 

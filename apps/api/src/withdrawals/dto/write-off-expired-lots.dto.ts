@@ -4,7 +4,7 @@ import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsOptional, IsString, IsUUID, Max
 export const WRITE_OFF_MAX_LOTS = 100;
 export const DEFAULT_WRITE_OFF_REASON = 'Perda por validade';
 
-/** Body of POST /clinics/{clinicId}/expired-lots/write-off (E-23, requirement RF-15). Idempotency-Key is required. */
+/** Corpo de POST /clinics/{clinicId}/expired-lots/write-off (E-23, requisito RF-15). Idempotency-Key obrigatório. */
 export class WriteOffExpiredLotsDto {
   @ApiPropertyOptional({
     type: [String],

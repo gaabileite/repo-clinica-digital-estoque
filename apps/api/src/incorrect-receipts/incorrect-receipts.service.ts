@@ -58,7 +58,7 @@ export class IncorrectReceiptsService {
     private readonly events: EventPublisher,
   ) {}
 
-  /** E-34: open records first (the oldest notification on top), then the closed ones, newest first. */
+  /** E-34: registros abertos primeiro (a notificação mais antiga no topo), depois os fechados, do mais novo para o mais antigo. */
   async list(clinicId: string): Promise<IncorrectReceiptDto[]> {
     await this.assertClinicExists(clinicId);
     const [rows, deadlineDays] = await Promise.all([
@@ -75,7 +75,7 @@ export class IncorrectReceiptsService {
     return [...open, ...closed].map((row) => toDto(row, today, deadlineDays));
   }
 
-  /** E-35 (RF-25): registers a product received wrong that the supplier has not exchanged yet. */
+  /** E-35 (RF-25): registra um produto recebido errado que o fornecedor ainda não trocou. */
   async create(clinicId: string, auth: AuthContext, body: CreateIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
     await this.assertClinicExists(clinicId);
     const today = civilToIso(civilToday());
@@ -104,7 +104,7 @@ export class IncorrectReceiptsService {
     });
   }
 
-  /** E-36: the supplier exchanged the product. Allowed at any time while the record is awaiting. */
+  /** E-36: o fornecedor trocou o produto. Permitido a qualquer momento enquanto o registro está aguardando. */
   async exchange(clinicId: string, id: string, auth: AuthContext, body: ExchangeIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
     const today = civilToIso(civilToday());
     const exchangedOn = body.exchangedOn ?? today;
@@ -124,7 +124,7 @@ export class IncorrectReceiptsService {
     });
   }
 
-  /** E-38: after the deadline, the product is thrown away. It never entered the stock, so the balance does not change. */
+  /** E-38: depois do prazo, o produto é descartado. Ele nunca entrou no estoque, então o saldo não muda. */
   async discard(clinicId: string, id: string, auth: AuthContext, body: DiscardIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
     const justification = body.justification?.trim();
     if (!justification) {
@@ -147,9 +147,9 @@ export class IncorrectReceiptsService {
   }
 
   /**
-   * E-37: after the deadline, the product becomes stock. One transaction closes the record, adds the quantity to the
-   * lot (creating it when it does not exist), writes an ENTRY movement with origin "abandoned-product" and the event.
-   * No receipt note is issued. The record has no item, so the caller says which item receives it.
+   * E-37: depois do prazo, o produto vira estoque. Uma transação fecha o registro, soma a quantidade no lote
+   * (criando-o quando não existe), grava um lançamento de entrada com origem "abandoned-product" e o evento.
+   * Não emite nota de recebimento. O registro não tem insumo, então quem chama diz qual insumo recebe.
    */
   async incorporate(
     clinicId: string,
@@ -161,13 +161,13 @@ export class IncorrectReceiptsService {
     const today = civilToIso(civilToday());
     if (body.expiresOn !== undefined && !isCivilDate(body.expiresOn)) throw invalid({ expiresOn: ['Data inválida.'] });
     const deadlineDays = await this.deadlineDays();
-    // Same scope as the stored responses: per user. It is also what the ledger stores.
+    // Mesmo escopo das respostas guardadas: por usuário. É também o que o livro grava.
     const ledgerKey = storageKey(auth.userId, idempotencyHeader.trim());
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Locks the clinic row, so a lot is never created twice by two entries at the same time (same idea as E-27).
-        // An inactive clinic does not receive stock.
+        // Trava a linha da clínica, para duas entradas simultâneas nunca criarem o mesmo lote duas vezes (mesma ideia da E-27).
+        // Clínica inativa não recebe estoque.
         await assertClinicActive(tx, clinicId, { lock: true });
 
         const current = await this.findOwned(tx, clinicId, id);
@@ -203,11 +203,11 @@ export class IncorrectReceiptsService {
             errors,
           });
         }
-        // An item without lot control keeps its balance in the lot "-", with no expiry (same as the seed).
+        // Insumo sem controle de lote guarda o saldo no lote "-", sem validade (como no seed).
         const lotCode = tracks ? (body.lotCode as string).trim() : '-';
         const expiresOn = tracks ? (body.expiresOn as string) : null;
 
-        // Closes the record first: if another request already closed it, nothing below runs.
+        // Fecha o registro primeiro: se outra requisição já o fechou, nada abaixo roda.
         const resolved = await this.resolve(tx, clinicId, id, 'INCORPORATED', today, body.justification);
 
         const quantity = dec(current.quantity);
@@ -232,7 +232,7 @@ export class IncorrectReceiptsService {
           lotId = created.id;
         }
 
-        // Lot and expiry are copied into the movement (RNF-14).
+        // Lote e validade ficam copiados no lançamento (RNF-14).
         const movement = await tx.movement.create({
           data: {
             clinicId,
@@ -288,7 +288,7 @@ export class IncorrectReceiptsService {
     }
   }
 
-  /** RF-04: the deadline in days. Falls back to 45 when the parameter is missing or is not a positive integer. */
+  /** RF-04: o prazo em dias. Usa 45 quando o parâmetro falta ou não é um inteiro positivo. */
   private async deadlineDays(): Promise<number> {
     const setting = await this.prisma.setting.findUnique({ where: { key: 'incorrectReceiptDeadlineDays' } });
     const value = setting?.value;
@@ -300,7 +300,7 @@ export class IncorrectReceiptsService {
     if (!clinic) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Clínica não encontrada.' });
   }
 
-  /** Search by id AND clinic: a record of another clinic simply "does not exist" here (RN-13). */
+  /** Busca por id E clínica: registro de outra clínica simplesmente "não existe" aqui (RN-13). */
   private async findOwned(tx: Prisma.TransactionClient, clinicId: string, id: string): Promise<IncorrectReceipt> {
     const row = await tx.incorrectReceipt.findFirst({ where: { id, clinicId } });
     if (!row) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Recebimento incorreto não encontrado nesta clínica.' });
@@ -322,7 +322,7 @@ export class IncorrectReceiptsService {
     }
   }
 
-  /** Closes the record only if it is still awaiting. Two requests at once: one wins, the other gets 409. */
+  /** Fecha o registro só se ele ainda está aguardando. Duas requisições ao mesmo tempo: uma ganha, a outra recebe 409. */
   private async resolve(
     tx: Prisma.TransactionClient,
     clinicId: string,
@@ -339,7 +339,7 @@ export class IncorrectReceiptsService {
     return tx.incorrectReceipt.findUniqueOrThrow({ where: { id } });
   }
 
-  /** The record does not store who created or resolved it, so every change is written to the audit trail. */
+  /** O registro não guarda quem o criou ou resolveu, então toda mudança vai para a trilha de auditoria. */
   private audit(
     tx: Prisma.TransactionClient,
     clinicId: string,

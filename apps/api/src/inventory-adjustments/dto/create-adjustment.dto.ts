@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
-/** Body of POST /clinics/{clinicId}/lots/{lotId}/adjustments (E-26, requirement RF-17). */
+/** Corpo de POST /clinics/{clinicId}/lots/{lotId}/adjustments (E-26, requisito RF-17). */
 export class CreateAdjustmentDto {
   @ApiProperty({
     example: '12.500',

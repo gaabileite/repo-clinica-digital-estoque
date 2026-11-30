@@ -35,7 +35,7 @@ describe('GET /me/permissions (e2e)', () => {
     await app.close();
   });
 
-  // Includes the budget controller: the route must not require stock:read.
+  // Inclui o controlador orçamentário: a rota não pode exigir stock:read.
   it.each(Object.keys(USERS) as Token[])('answers 200 with the profile, permissions and clinics for %s', async (token) => {
     const user = USERS[token];
     const response = await request(app.getHttpServer())

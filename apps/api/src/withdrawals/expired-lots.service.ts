@@ -22,9 +22,9 @@ interface LockedExpiredLot {
 }
 
 /**
- * E-23 (E4-H5, RF-15): writes off expired lots as loss by expiry. One transaction locks the lots, sets each
- * balance to zero, writes one EXPIRY_LOSS movement per lot and one event per movement. If any step fails,
- * nothing is saved. It lives apart from WithdrawalsService (E-18) so the two do not edit the same file.
+ * E-23 (E4-H5, RF-15): baixa lotes vencidos como perda por validade. Uma transação trava os lotes, zera cada
+ * saldo, grava um lançamento EXPIRY_LOSS por lote e um evento por lançamento. Se qualquer passo falha, nada é
+ * gravado. Fica separado do WithdrawalsService (E-18) para os dois não editarem o mesmo arquivo.
  */
 @Injectable()
 export class ExpiredLotsService {
@@ -35,7 +35,7 @@ export class ExpiredLotsService {
 
   async writeOff(clinicId: string, userId: string, idempotencyKey: string, body: WriteOffExpiredLotsDto): Promise<WriteOffDto> {
     const today = civilToIso(civilToday());
-    // Same scope as the stored responses: per user. Each lot gets its own ledger key with the suffix #n.
+    // Mesmo escopo das respostas guardadas: por usuário. Cada lote ganha a própria chave no livro, com o sufixo #n.
     const ledgerKey = storageKey(userId, idempotencyKey);
     const requested = body.lotIds ? [...new Set(body.lotIds)] : undefined;
     const reason = body.reason?.trim() || DEFAULT_WRITE_OFF_REASON;
@@ -44,7 +44,7 @@ export class ExpiredLotsService {
       return await this.prisma.$transaction(async (tx) => {
         await assertClinicActive(tx, clinicId);
         const only = requested ? Prisma.sql`AND l.id = ANY(${requested}::uuid[])` : Prisma.empty;
-        // Expired = the expiry date already passed (same rule as the FEFO). Lots of inactive items stay out.
+        // Vencido = a validade já passou (mesma regra do FEFO). Lotes de insumos inativos ficam de fora.
         const locked = await tx.$queryRaw<LockedExpiredLot[]>`
           SELECT l.id, l."itemId", l."lotCode", l."expiresOn", l.quantity::text AS quantity, i.code, i.name, i.unit
           FROM lots l
@@ -75,7 +75,7 @@ export class ExpiredLotsService {
         for (const [index, lot] of locked.entries()) {
           const quantity = dec(lot.quantity);
           await tx.lot.update({ where: { id: lot.id }, data: { quantity: '0.000' } });
-          // Lot and expiry are copied into the movement (RNF-14). The ledger stores exits as negative numbers.
+          // Lote e validade ficam copiados no lançamento (RNF-14). O livro guarda as saídas como números negativos.
           const movement = await tx.movement.create({
             data: {
               clinicId,

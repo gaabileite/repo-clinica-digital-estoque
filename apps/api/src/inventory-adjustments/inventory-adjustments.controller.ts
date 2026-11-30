@@ -26,7 +26,7 @@ export class InventoryAdjustmentsController {
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Body() body: CreateAdjustmentDto,
   ) {
-    // The interceptor already answered 400 when the header is missing, so it is always there by now.
+    // O interceptor já respondeu 400 quando o cabeçalho falta, então aqui ele sempre existe.
     return this.service.create(clinicId, lotId, requireAuth(auth), idempotencyKey ?? '', body);
   }
 }

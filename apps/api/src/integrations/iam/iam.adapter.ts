@@ -2,12 +2,12 @@ import type { Profile } from '../../access/profile';
 
 export const IAM_ADAPTER = Symbol('IAM_ADAPTER');
 
-/** A user as the IAM module describes it. */
+/** Um usuário como o módulo IAM o descreve. */
 export interface IamUser {
   id: string;
   name: string;
   profile: Profile;
-  /** Clinics the user belongs to. The superuser has none (and sees every clinic). */
+  /** Clínicas a que o usuário pertence. O superuser não tem nenhuma (e enxerga todas). */
   clinicIds: string[];
   active: boolean;
 }
@@ -15,17 +15,17 @@ export interface IamUser {
 export interface ListUsersFilter {
   clinicId?: string;
   profile?: Profile;
-  /** When true, inactive users are left out. */
+  /** Quando verdadeiro, os usuários inativos ficam de fora. */
   activeOnly?: boolean;
 }
 
 export interface IamAdapter {
-  /** D-03: one user, or null when the id does not exist. */
+  /** D-03: um usuário, ou nulo quando o id não existe. */
   getUser(userId: string): Promise<IamUser | null>;
 
-  /** D-04: users filtered by clinic, profile and status (used to find alert recipients). */
+  /** D-04: usuários filtrados por clínica, perfil e situação (usado para achar os destinatários dos alertas). */
   listUsers(filter?: ListUsersFilter): Promise<IamUser[]>;
 
-  /** D-05: several users at once (at most 100 ids). Unknown ids are simply left out. */
+  /** D-05: vários usuários de uma vez (no máximo 100 ids). Ids desconhecidos simplesmente ficam de fora. */
   getUsers(userIds: string[]): Promise<IamUser[]>;
 }

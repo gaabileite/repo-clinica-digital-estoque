@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     json: { profile: 'warehouse', permissions: ['stock:read', 'stock:withdraw'], clinics: [clinic] },
   }));
   await page.route('**/items?*', (route) => route.fulfill({ json: { data: [item], page: { nextCursor: null } } }));
-  // `lots*` also matches the return screen, which asks for ?includeEmpty=true.
+  // `lots*` também casa com a tela de devolução, que pede ?includeEmpty=true.
   await page.route('**/items/item-test/lots*', (route) => route.fulfill({ json: { data: [lot] } }));
   await page.route('**/items/item-test/availability?*', (route) => {
     const quantity = new URL(route.request().url()).searchParams.get('quantity') ?? '';

@@ -6,7 +6,7 @@ import { BALANCE_SORT_FIELDS } from '../balance-list';
 const SITUATIONS = ['adequate', 'reorder', 'critical', 'out-of-stock'] as const;
 const SORTS = BALANCE_SORT_FIELDS.flatMap((f) => [f, `-${f}`]);
 
-/** Query of GET /clinics/{clinicId}/balances (E-12, E3-H1). Every filter is optional. */
+/** Query de GET /clinics/{clinicId}/balances (E-12, E3-H1). Todo filtro é opcional. */
 export class ListBalancesQueryDto {
   @ApiPropertyOptional({ description: 'Busca por nome ou código, sem diferenciar maiúsculas nem acentos.', maxLength: 120 })
   @IsOptional() @IsString() @MaxLength(120)

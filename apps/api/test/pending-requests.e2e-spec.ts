@@ -19,10 +19,10 @@ const USERS = {
 type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
-/** A database that stores nothing: enough for the permission matrix to load its defaults. */
+/** Um banco que não guarda nada: basta para a matriz de permissões carregar o padrão. */
 const fakePrisma = { rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } };
 
-/** The service is replaced: these tests are about who may call, not about the list itself. */
+/** O serviço é substituído: estes testes são sobre quem pode chamar, não sobre a lista em si. */
 const fakeService = {
   list: async () => [{ id: 'r1', number: 'REQ-0001', requestedOn: '2026-10-28', items: [] }],
 };

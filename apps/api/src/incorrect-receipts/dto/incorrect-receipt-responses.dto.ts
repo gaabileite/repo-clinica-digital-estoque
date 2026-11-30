@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { INCORRECT_RECEIPT_STATUSES, type IncorrectReceiptApiStatus } from '../incorrect-receipt-rules';
 
-/** An incorrect receipt as returned by E-34 to E-38. */
+/** Um recebimento incorreto, como devolvido pelas E-34 a E-38. */
 export class IncorrectReceiptDto {
   @ApiProperty() id!: string;
   @ApiProperty({ example: 'Luva G no lugar da M' }) description!: string;
@@ -33,7 +33,7 @@ export class IncorrectReceiptDto {
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }
 
-/** Result of E-37: the record and the entry it generated. */
+/** Resultado da E-37: o registro e a entrada que ele gerou. */
 export class IncorporationDto {
   @ApiProperty({ type: () => IncorrectReceiptDto }) receipt!: IncorrectReceiptDto;
   @ApiProperty({ description: 'Id da movimentação ENTRY gerada.' }) movementId!: string;

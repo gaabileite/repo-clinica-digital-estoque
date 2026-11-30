@@ -8,7 +8,7 @@ const CLINICS: OrgClinic[] = [
   { id: MOCK_CLINIC_INACTIVE_ID, name: 'Mock Closed Clinic', address: 'Mock address 3', manager: 'Mock Manager 3', active: false },
 ];
 
-/** Fake Organization module with three clinics, one of them inactive. */
+/** Módulo de Organização simulado, com três clínicas, uma delas inativa. */
 @Injectable()
 export class MockOrganizationAdapter implements OrganizationAdapter {
   async listActiveClinics() {

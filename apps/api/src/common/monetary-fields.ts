@@ -1,6 +1,6 @@
 /**
- * Names that look like money. Monetary values may only leave the API through the budget routes,
- * and only for who has the budget scope (RN-15, RNF-05).
+ * Nomes que parecem dinheiro. Valores monetários só saem da API pelas rotas orçamentárias,
+ * e só para quem tem o escopo orçamentário (RN-15, RNF-05).
  */
 const MONETARY_PATTERNS = [
   /cost|price|valuation|monetary|currency|reais|brl|worth|amount/i,
@@ -10,7 +10,7 @@ const MONETARY_PATTERNS = [
 
 export const isMonetaryName = (name: string): boolean => MONETARY_PATTERNS.some((pattern) => pattern.test(name));
 
-/** Paths (like `$.data[0].unitCost`) of every key in the JSON whose name looks like money. */
+/** Caminhos (como `$.data[0].unitCost`) de todas as chaves do JSON cujo nome parece dinheiro. */
 export function findMonetaryKeys(value: unknown, path = '$'): string[] {
   if (Array.isArray(value)) return value.flatMap((entry, index) => findMonetaryKeys(entry, `${path}[${index}]`));
   if (value !== null && typeof value === 'object') {

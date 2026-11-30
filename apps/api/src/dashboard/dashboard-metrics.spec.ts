@@ -86,12 +86,12 @@ describe('buildDashboard', () => {
     const result = buildDashboard({
       balances: [],
       lots: [
-        lot('2026-12-20'), // 26 days: expiring
-        lot('2026-12-01'), // 7 days: expiring
-        lot('2026-11-20'), // 4 days ago: expired
-        lot('2026-11-01'), // 23 days ago: expired
-        lot('2027-06-01'), // far away: valid
-        lot(null), // item without expiry control
+        lot('2026-12-20'), // 26 dias: a vencer
+        lot('2026-12-01'), // 7 dias: a vencer
+        lot('2026-11-20'), // 4 dias atrás: vencido
+        lot('2026-11-01'), // 23 dias atrás: vencido
+        lot('2027-06-01'), // longe: válido
+        lot(null), // insumo sem controle de validade
       ],
       today,
     });
@@ -161,7 +161,7 @@ describe('buildDashboard', () => {
 describe('weekly consumption', () => {
   it('the week starts on Monday', () => {
     expect(weekStartOf('2026-11-24')).toBe('2026-11-23'); // Tuesday
-    expect(weekStartOf('2026-11-23')).toBe('2026-11-23'); // Monday itself
+    expect(weekStartOf('2026-11-23')).toBe('2026-11-23'); // a própria segunda-feira
     expect(weekStartOf('2026-11-29')).toBe('2026-11-23'); // Sunday
   });
 

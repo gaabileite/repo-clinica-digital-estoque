@@ -47,7 +47,7 @@ describe('classifyLots (E3-H2)', () => {
   });
 
   it('E2-H4: the lead time of the item decides when a lot becomes "expiring"', () => {
-    const one = [{ id: 'x', lotCode: 'X', expiresOn: '2026-12-20', quantity: 1 }]; // 45 days away
+    const one = [{ id: 'x', lotCode: 'X', expiresOn: '2026-12-20', quantity: 1 }]; // daqui a 45 dias
     expect(classifyLots(one, 30, today)[0].status).toBe('valid');
     expect(classifyLots(one, 45, today)[0].status).toBe('expiring');
     expect(classifyLots(one, 60, today)[0].status).toBe('expiring');
@@ -132,7 +132,7 @@ describe('computeBalance (E3-H1)', () => {
 
 describe('civil dates', () => {
   it('civilToday uses the clinics time zone, not UTC', () => {
-    // 2026-11-06 01:30 UTC is still 2026-11-05 22:30 in Recife (UTC-3)
+    // 2026-11-06 01:30 UTC ainda é 2026-11-05 22:30 em Recife (UTC-3)
     expect(civilToIso(civilToday(new Date('2026-11-06T01:30:00Z')))).toBe('2026-11-05');
     expect(civilToIso(civilToday(new Date('2026-11-06T03:30:00Z')))).toBe('2026-11-06');
   });

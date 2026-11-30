@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { FilesAdapter } from './files.adapter';
 
-/** Fake Files module: keeps nothing, returns predictable fake links until the real API exists. */
+/** Módulo de Arquivos simulado: não guarda nada e devolve links falsos previsíveis até a API real existir. */
 @Injectable()
 export class MockFilesAdapter implements FilesAdapter {
   async createUpload(input: { fileName: string; contentType: string }) {

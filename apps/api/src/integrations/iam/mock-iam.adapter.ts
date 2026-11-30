@@ -11,10 +11,10 @@ const USERS: IamUser[] = [
   { id: 'mock-former-warehouse-dentistry', name: 'Mock Former Warehouse (Dentistry)', profile: 'warehouse', clinicIds: [MOCK_CLINIC_DENTISTRY_ID], active: false },
 ];
 
-/** Returns a copy, so a caller that edits the result cannot change the fake data. */
+/** Devolve uma cópia, para quem edita o resultado não alterar os dados simulados. */
 const copy = (user: IamUser): IamUser => structuredClone(user);
 
-/** Fake IAM module with a small fixed list of users. */
+/** Módulo IAM simulado, com uma pequena lista fixa de usuários. */
 @Injectable()
 export class MockIamAdapter implements IamAdapter {
   async getUser(userId: string) {

@@ -8,21 +8,21 @@ import { IDEMPOTENT_KEY } from '../src/common/idempotency/idempotency';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
- * Security review by code (RNF-05, contract section 2). It lists every route of the API and checks:
- * 1. every route asks for a permission, except the ones listed in OPEN_TO_ANY_LOGGED_USER and PUBLIC;
- * 2. the public routes are only the health checks;
- * 3. every POST that changes the balance requires the Idempotency-Key.
- * A new route that breaks a rule fails here, with its name. Fix the route; only add it to a list below
- * when it is really an exception, and write why.
+ * Revisão de segurança por código (RNF-05, contrato, seção 2). Lista todas as rotas da API e confere:
+ * 1. toda rota exige uma permissão, exceto as listadas em OPEN_TO_ANY_LOGGED_USER e PUBLIC;
+ * 2. as rotas públicas são só as de saúde;
+ * 3. todo POST que muda o saldo exige a Idempotency-Key.
+ * Uma rota nova que quebra uma regra falha aqui, com o nome dela. Corrija a rota; só a acrescente a uma lista
+ * abaixo quando for mesmo uma exceção, e escreva o porquê.
  */
 
-/** Needs a login, but no scope: it only returns the data of the caller. */
+/** Exige login, mas nenhum escopo: só devolve os dados de quem chama. */
 const OPEN_TO_ANY_LOGGED_USER = ['GET me/permissions'];
 
 /** No login at all. */
 const PUBLIC = ['GET health/live', 'GET health/ready'];
 
-/** POSTs that change the balance and must require the Idempotency-Key (contract section 2). */
+/** POSTs que mudam o saldo e precisam exigir a Idempotency-Key (contrato, seção 2). */
 const MUST_BE_IDEMPOTENT = [
   'POST clinics/:clinicId/withdrawals',
   'POST clinics/:clinicId/expired-lots/write-off',
@@ -36,7 +36,7 @@ const MUST_BE_IDEMPOTENT = [
   'POST clinics/:clinicId/incorrect-receipts/:id/incorporation',
 ];
 
-/** POSTs of the operational scopes that do NOT change the balance, so they do not need the key. */
+/** POSTs dos escopos operacionais que NÃO mudam o saldo, então não precisam da chave. */
 const NOT_IDEMPOTENT_OK = [
   'POST clinics/:clinicId/procedure-consumptions/preview',
   'POST clinics/:clinicId/pending-consumptions/:pendingId/dismissal',
@@ -69,7 +69,7 @@ function collectRoutes(controllers: Array<{ metatype: unknown }>): Route[] {
       if (name === 'constructor') continue;
       const handler = controller.prototype[name];
       const methodCode = Reflect.getMetadata('method', handler) as number | undefined;
-      if (methodCode === undefined) continue; // not a route
+      if (methodCode === undefined) continue; // não é uma rota
       const path = [prefix, firstPath(Reflect.getMetadata('path', handler))].filter(Boolean).join('/');
       const meta = <T>(key: string): T | undefined =>
         (Reflect.getMetadata(key, handler) ?? Reflect.getMetadata(key, controller)) as T | undefined;
