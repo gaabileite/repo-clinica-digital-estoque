@@ -13,6 +13,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "build": "turbo run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "postinstall": "pnpm --dir apps/api run prisma:generate",
     "check:runtime": "node scripts/check.mjs runtime",
     "check:env": "node scripts/check.mjs env",
@@ -34,6 +36,7 @@
   },
   "devDependencies": {
     "orval": "^8.27.0",
+    "prettier": "3.3.3",
     "tsx": "^4.23.13",
     "turbo": "^2.11.10"
   }

@@ -1,0 +1,18 @@
+# Gerados: o contrato vem da API e o cliente vem do Orval (pnpm api:generate). Formatá-los faria o api:check falhar.
+openapi.json
+apps/web/src/lib/api-client/index.ts
+apps/web/src/lib/api-client/models/
+# Dependências, builds e relatórios
+node_modules/
+dist/
+.turbo/
+coverage/
+test-results/
+playwright-report/
+pnpm-lock.yaml
+# Protótipo: referência congelada, não evolui (prototype/README.md)
+prototype/
+# Migrations publicadas não se editam
+apps/api/prisma/migrations/
+# Documentação em Markdown é escrita à mão (tabelas e quebras de linha intencionais)
+*.md
