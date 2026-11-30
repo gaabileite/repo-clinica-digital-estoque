@@ -1,6 +1,8 @@
-import { ConflictException, Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -40,6 +42,7 @@ export class ExpiredLotsService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await assertClinicActive(tx, clinicId);
         const only = requested ? Prisma.sql`AND l.id = ANY(${requested}::uuid[])` : Prisma.empty;
         // Expired = the expiry date already passed (same rule as the FEFO). Lots of inactive items stay out.
         const locked = await tx.$queryRaw<LockedExpiredLot[]>`
@@ -119,14 +122,7 @@ export class ExpiredLotsService {
         return { count: lots.length, lots };
       });
     } catch (error) {
-      // Same key already in the ledger: simultaneous resend, or a key reused after its 72 hours expired.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe uma baixa com esta Idempotency-Key. Se ela ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
-      }
-      throw error;
+      throw translateLedgerConflict(error, 'uma baixa');
     }
   }
 }

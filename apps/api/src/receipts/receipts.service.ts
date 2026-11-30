@@ -10,18 +10,18 @@ import type { AuthContext } from '../access/auth-context';
 import { catalogTransaction } from '../common/catalog-transaction';
 import { notImplemented } from '../common/not-implemented';
 import { IDEMPOTENCY_RETENTION_MS, storageKey } from '../common/idempotency/idempotency';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { REQUESTS_ADAPTER, type RequestsAdapter } from '../integrations/requests/requests.adapter';
 import { PrismaService } from '../prisma/prisma.service';
-import { civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
+import { civilToDateColumn as civilDate, civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
 import { CreateReceiptDto, type ReceiptOrigin } from './dto/create-receipt.dto';
 import type { ReceiptDto, ReceiptLineResultDto } from './dto/receipt-response.dto';
 import { validateReceiptHeader, validateReceiptLine, type FieldErrors } from './receipt-rules';
 
 const toDbOrigin = (origin: ReceiptOrigin): DbReceiptOrigin => origin.toUpperCase().replace(/-/g, '_') as DbReceiptOrigin;
 export const fromDbOrigin = (origin: DbReceiptOrigin): ReceiptOrigin => origin.toLowerCase().replace(/_/g, '-') as ReceiptOrigin;
-const civilDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 const invalid = (code: string, detail: string, errors: FieldErrors) => new UnprocessableEntityException({ code, detail, errors });
 
@@ -211,20 +211,8 @@ export class ReceiptsService {
         };
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe um lançamento com esta Idempotency-Key. Se a entrada ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
-      }
-      throw error;
+      throw translateLedgerConflict(error, 'uma entrada');
     }
-  }
-  list(_clinicId: string, _query: Record<string, string>): Promise<never> {
-    return notImplemented('E-28', 'Lista notas de recebimento');
-  }
-  detail(_clinicId: string, _receiptId: string): Promise<never> {
-    return notImplemented('E-29', 'Detalhe da nota, linhas e divergências');
   }
   document(_clinicId: string, _receiptId: string): Promise<never> {
     return notImplemented('E-30', 'PDF da nota (URL assinada do módulo de Arquivos)');
@@ -241,7 +229,7 @@ export class ReceiptsService {
       }
       if (previous) await tx.idempotencyRecord.delete({ where: { key: recordKey } });
       const receipt = await tx.receipt.findFirst({ where: { id: receiptId, clinicId }, include: { lines: true } });
-      if (!receipt) throw new NotFoundException({ detail: 'Nota não encontrada nesta clínica.' });
+      if (!receipt) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Nota não encontrada nesta clínica.' });
       if (receipt.reversedAt) throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Nota já estornada.' });
       const moved = () => new ConflictException({ code: 'STOCK_RECEIPT_LOT_MOVED', detail: 'Não foi possível confirmar que todos os lotes da nota estão intactos.' });
       const entries = await tx.movement.findMany({ where: { receiptId, clinicId, kind: 'ENTRY' }, orderBy: { id: 'asc' } });
@@ -282,8 +270,5 @@ export class ReceiptsService {
       await this.events.publish('stock.receipt.reversed', `${clinicId}:${receiptId}`, after, { clinicId, tx });
       await tx.idempotencyRecord.create({ data: { key: recordKey, requestHash: hash, response: { status: 201, body: null } } });
     });
-  }
-  pendingRequests(_clinicId: string): Promise<never> {
-    return notImplemented('E-32', 'Requisições em aberto para importar a data do pedido');
   }
 }

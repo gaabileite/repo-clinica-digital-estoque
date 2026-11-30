@@ -1,26 +1,13 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import type { AuthContext } from '../access/auth-context';
+import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdjustmentDto } from './dto/adjustment.dto';
 import type { CreateAdjustmentDto } from './dto/create-adjustment.dto';
-
-/**
- * The same Idempotency-Key was already written to the ledger (unique per clinic). This happens when
- * two identical requests run at the same time, or when a key is reused after its 72 hours expired.
- */
-function translateKnownError(error: unknown): unknown {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-    return new ConflictException({
-      code: 'IDEMPOTENCY_KEY_IN_USE',
-      detail: 'Esta Idempotency-Key já foi usada em outra operação desta clínica. Gere uma chave nova.',
-    });
-  }
-  return error;
-}
 
 @Injectable()
 export class InventoryAdjustmentsService {
@@ -53,6 +40,7 @@ export class InventoryAdjustmentsService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await assertClinicActive(tx, clinicId);
         // Search by id AND clinic: a lot from another clinic simply "does not exist" here (RN-13).
         const lot = await tx.lot.findFirst({
           where: { id: lotId, clinicId },
@@ -127,7 +115,7 @@ export class InventoryAdjustmentsService {
         return { movementId: movement.id, ...result };
       });
     } catch (error) {
-      throw translateKnownError(error);
+      throw translateLedgerConflict(error, 'um ajuste');
     }
   }
 }

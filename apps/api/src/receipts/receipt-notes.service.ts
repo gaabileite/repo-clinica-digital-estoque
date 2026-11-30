@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
+import { decodeKeysetCursor, encodeKeysetCursor, isInstant, type KeysetCursor } from '../common/dto/keyset-cursor';
 import { toQuantityString } from '../domain';
 import { PrismaService } from '../prisma/prisma.service';
-import { dateColumnToCivil } from '../stock/civil-date';
+import { civilToDateColumn as civilDate, dateColumnToCivil } from '../stock/civil-date';
 import { isCivilDate } from './receipt-rules';
 import type { ListReceiptsQueryDto } from './dto/list-receipts-query.dto';
 import type { ReceiptNoteDetailDto, ReceiptNotePageDto, ReceiptNoteSummaryDto } from './dto/receipt-note-response.dto';
@@ -15,14 +16,13 @@ const DEFAULT_LIMIT = 50;
 const invalid = (detail: string, field?: string) =>
   new BadRequestException(field ? { detail, errors: { [field]: [detail] } } : { detail });
 
-const civilDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 /** Linha com pedido e recebimento que não batem: `orderedQuantity` nula não conta como divergência. */
 export function hasDivergence(lines: { orderedQuantity: { equals(other: unknown): boolean } | null; receivedQuantity: unknown }[]): boolean {
   return lines.some((line) => line.orderedQuantity !== null && !line.orderedQuantity.equals(line.receivedQuantity));
 }
 
-export interface ReceiptCursor {
+export interface ReceiptCursor extends KeysetCursor {
   scope: string;
   /** receivedOn, AAAA-MM-DD. */
   r: string;
@@ -36,30 +36,16 @@ export const cursorScope = (clinicId: string, filters: Omit<ListReceiptsQueryDto
     .update(JSON.stringify([clinicId, filters.from ?? null, filters.to ?? null, filters.origin ?? null, filters.status ?? null]))
     .digest('hex');
 
-export const encodeCursor = (cursor: ReceiptCursor) => Buffer.from(JSON.stringify(cursor)).toString('base64url');
+export const encodeCursor = (cursor: ReceiptCursor): string => encodeKeysetCursor({ ...cursor });
 
 /** Cursor preso à clínica e aos filtros da consulta; qualquer outra coisa é 400. */
-export function decodeCursor(cursor: string | undefined, scope: string): ReceiptCursor | null {
-  if (!cursor) return null;
-  try {
-    if (!/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
-    const p = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as ReceiptCursor;
-    if (
-      p.scope !== scope ||
-      typeof p.id !== 'string' ||
-      !isUUID(p.id) ||
-      typeof p.r !== 'string' ||
-      !isCivilDate(p.r) ||
-      typeof p.c !== 'string' ||
-      Number.isNaN(new Date(p.c).getTime())
-    ) {
-      throw new Error();
-    }
-    return p;
-  } catch {
-    throw invalid('Cursor inválido para esta consulta.');
-  }
-}
+export const decodeCursor = (cursor: string | undefined, scope: string): ReceiptCursor | null =>
+  decodeKeysetCursor<ReceiptCursor>(
+    cursor,
+    scope,
+    (p) => typeof p.r === 'string' && isCivilDate(p.r) && isInstant(p.c),
+    () => invalid('Cursor inválido para esta consulta.'),
+  );
 
 const lineSelect = { orderedQuantity: true, receivedQuantity: true } as const;
 

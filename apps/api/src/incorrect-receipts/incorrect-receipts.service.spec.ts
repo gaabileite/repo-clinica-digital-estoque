@@ -61,6 +61,8 @@ function setup() {
     $transaction: vi.fn(async (work: (client: unknown) => unknown) => work(tx)),
   };
   prisma.clinic.findUnique.mockResolvedValue({ id: CLINIC });
+  // The clinic row read under lock by incorporate (assertClinicActive).
+  tx.$queryRaw.mockResolvedValue([{ active: true }]);
   prisma.setting.findUnique.mockResolvedValue(null);
   prisma.incorrectReceipt.findMany.mockResolvedValue([]);
   tx.incorrectReceipt.findFirst.mockResolvedValue(row());

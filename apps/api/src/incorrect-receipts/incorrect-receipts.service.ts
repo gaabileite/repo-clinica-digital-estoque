@@ -1,11 +1,13 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma, type IncorrectReceipt } from '@prisma/client';
 import type { AuthContext } from '../access/auth-context';
+import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
+import { civilToDateColumn as civilDate, civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
 import type { IncorrectReceiptDto, IncorporationDto } from './dto/incorrect-receipt-responses.dto';
 import type {
   CreateIncorrectReceiptDto,
@@ -17,7 +19,6 @@ import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached, isV
 
 type FieldErrors = Record<string, string[]>;
 
-const civilDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 const invalid = (errors: FieldErrors) =>
   new UnprocessableEntityException({ code: 'VALIDATION_ERROR', detail: 'Um ou mais campos precisam ser corrigidos.', errors });
@@ -166,7 +167,8 @@ export class IncorrectReceiptsService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         // Locks the clinic row, so a lot is never created twice by two entries at the same time (same idea as E-27).
-        await tx.$queryRaw`SELECT id FROM clinics WHERE id = ${clinicId}::uuid FOR NO KEY UPDATE`;
+        // An inactive clinic does not receive stock.
+        await assertClinicActive(tx, clinicId, { lock: true });
 
         const current = await this.findOwned(tx, clinicId, id);
         this.assertOpen(current);
@@ -282,14 +284,7 @@ export class IncorrectReceiptsService {
         };
       });
     } catch (error) {
-      // Same key already in the ledger: simultaneous resend, or a key reused after its 72 hours expired.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe uma entrada com esta Idempotency-Key. Se ela ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
-      }
-      throw error;
+      throw translateLedgerConflict(error, 'uma entrada');
     }
   }
 

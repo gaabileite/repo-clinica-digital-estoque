@@ -19,3 +19,6 @@ export function civilToIso(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
+
+/** Date for a Postgres DATE column from a civil `YYYY-MM-DD` (UTC midnight, as Prisma reads it back). */
+export const civilToDateColumn = (value: string): Date => new Date(`${value}T00:00:00.000Z`);

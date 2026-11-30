@@ -65,7 +65,7 @@ export class DashboardService {
   /** E-17: net consumption per week of one item (consumption minus returns, reversed ones do not count). */
   async weeklyConsumption(clinicId: string, query: WeeklyConsumptionQueryDto): Promise<WeeklyConsumptionDto> {
     const item = await this.prisma.item.findFirst({
-      where: { clinicId, code: query.itemCode },
+      where: { clinicId, code: { equals: query.itemCode.trim(), mode: 'insensitive' } },
       select: { id: true, code: true, name: true, unit: true },
     });
     if (!item) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Insumo não encontrado nesta clínica.' });

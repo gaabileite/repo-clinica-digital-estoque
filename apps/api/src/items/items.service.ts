@@ -8,8 +8,8 @@ import {
   PreconditionFailedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { isUUID } from 'class-validator';
 import { catalogTransaction } from '../common/catalog-transaction';
+import { decodeKeysetCursor, encodeKeysetCursor } from '../common/dto/keyset-cursor';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateItemDto } from './dto/create-item.dto';
 import { CatalogItemDto, CatalogItemPageDto } from './dto/item-response.dto';
@@ -85,30 +85,15 @@ export class ItemsService {
           }
         : {}),
     };
-    let after: Prisma.ItemWhereInput = {};
-    if (query.cursor) {
-      try {
-        if (!/^[A-Za-z0-9_-]+$/.test(query.cursor)) throw new Error();
-        const cursor = JSON.parse(
-          Buffer.from(query.cursor, 'base64url').toString('utf8'),
-        ) as Record<string, unknown>;
-        if (
-          cursor.scope !== scope ||
-          typeof cursor.id !== 'string' ||
-          !isUUID(cursor.id) ||
-          typeof cursor.name !== 'string'
-        )
-          throw new Error();
-        after = {
-          OR: [{ name: { gt: cursor.name } }, { name: cursor.name, id: { gt: cursor.id } }],
-        };
-      } catch {
-        throw new BadRequestException({
-          code: 'INVALID_CURSOR',
-          detail: 'Cursor inválido para esta consulta.',
-        });
-      }
-    }
+    const cursor = decodeKeysetCursor<{ scope: string; id: string; name: string }>(
+      query.cursor,
+      scope,
+      (p) => typeof p.name === 'string',
+      () => new BadRequestException({ code: 'INVALID_CURSOR', detail: 'Cursor inválido para esta consulta.' }),
+    );
+    const after: Prisma.ItemWhereInput = cursor
+      ? { OR: [{ name: { gt: cursor.name } }, { name: cursor.name, id: { gt: cursor.id } }] }
+      : {};
     const limit = query.limit ?? 50;
     const [items, total] = await this.prisma.$transaction(
       [
@@ -126,7 +111,7 @@ export class ItemsService {
     const last = data[data.length - 1];
     const nextCursor =
       items.length > limit && last
-        ? Buffer.from(JSON.stringify({ name: last.name, id: last.id, scope })).toString('base64url')
+        ? encodeKeysetCursor({ name: last.name, id: last.id, scope })
         : null;
     return { data, page: { nextCursor, total } };
   }

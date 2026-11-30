@@ -24,8 +24,9 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 
 /** Fakes for the database and the event publisher, so the tests need no real database. */
 function setup(rows: unknown[] = []) {
-  const tx = { $queryRaw: vi.fn(), lot: { update: vi.fn() }, movement: { create: vi.fn() } };
+  const tx = { $queryRaw: vi.fn(), clinic: { findUnique: vi.fn() }, lot: { update: vi.fn() }, movement: { create: vi.fn() } };
   tx.$queryRaw.mockResolvedValue(rows);
+  tx.clinic.findUnique.mockResolvedValue({ active: true });
   let sequence = 0;
   tx.movement.create.mockImplementation(async () => {
     sequence += 1;
@@ -134,6 +135,14 @@ describe('ExpiredLotsService.writeOff', () => {
       new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '5.22.0' }),
     );
     await expect(writeOff(service)).rejects.toMatchObject({ status: 409, response: { code: 'IDEMPOTENCY_IN_PROGRESS' } });
+  });
+
+  it('refuses an inactive clinic with 409 CLINIC_INACTIVE, and writes nothing', async () => {
+    const { service, tx } = setup([row()]);
+    tx.clinic.findUnique.mockResolvedValue({ active: false });
+    await expect(writeOff(service)).rejects.toMatchObject({ status: 409, response: { code: 'CLINIC_INACTIVE' } });
+    expect(tx.lot.update).not.toHaveBeenCalled();
+    expect(tx.movement.create).not.toHaveBeenCalled();
   });
 
   it('lets other database errors through untouched', async () => {

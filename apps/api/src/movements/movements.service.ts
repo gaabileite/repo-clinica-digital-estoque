@@ -7,12 +7,14 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma, type MovementKind } from '@prisma/client';
-import { isUUID } from 'class-validator';
+import type { Prisma, MovementKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthContext } from '../access/auth-context';
 import { PermissionMatrixService } from '../access/permission-matrix.service';
+import { assertClinicActive } from '../common/catalog-transaction';
+import { decodeKeysetCursor, encodeKeysetCursor, isInstant } from '../common/dto/keyset-cursor';
 import { storageKey } from '../common/idempotency/idempotency';
+import { isUniqueViolation, translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import type { ReverseMovementDto } from './dto/reverse-movement.dto';
@@ -129,7 +131,7 @@ export class MovementsService {
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
       rows.length > limit && last
-        ? Buffer.from(JSON.stringify({ scope, t: last.occurredAt.toISOString(), id: last.id } satisfies CursorPayload)).toString('base64url')
+        ? encodeKeysetCursor({ scope, t: last.occurredAt.toISOString(), id: last.id } satisfies CursorPayload)
         : null;
 
     return { data: pageRows.map((r) => toMovementDto(r, names.get(r.userId) ?? null)), page: { nextCursor, total } };
@@ -149,6 +151,7 @@ export class MovementsService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await assertClinicActive(tx, clinicId);
         const original = await tx.movement.findFirst({ where: { id: movementId, clinicId }, select: { id: true, lotId: true } });
         if (!original) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Movimentação não encontrada nesta clínica.' });
 
@@ -167,6 +170,11 @@ export class MovementsService {
         }
         if (!movement.lotId) {
           throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'O lote desta movimentação não existe mais.' });
+        }
+        // Insumo inativo não recebe movimentação, nem o estorno de uma saída (mesma regra da retirada e do ajuste).
+        const item = await tx.item.findUnique({ where: { id: movement.itemId }, select: { active: true } });
+        if (!item?.active) {
+          throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo e não recebe movimentação.' });
         }
         // Matriz efetiva (E1-H3), não a padrão: um perfil que perdeu stock:reverse só estorna a própria saída.
         if (!this.matrix.permissionsOf(auth.profile).includes('stock:reverse')) {
@@ -219,37 +227,14 @@ export class MovementsService {
         return toMovementDto(reversal, user?.name ?? null);
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const target = String((error.meta as { target?: unknown } | undefined)?.target ?? '');
-        if (target.includes('reversalOfId')) {
-          throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Esta movimentação já foi estornada.' });
-        }
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe um lançamento com esta Idempotency-Key. Se ele ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
+      if (isUniqueViolation(error, 'reversalOfId')) {
+        throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Esta movimentação já foi estornada.' });
       }
-      throw error;
+      throw translateLedgerConflict(error, 'um lançamento');
     }
   }
 
   private decodeCursor(cursor: string | undefined, scope: string): CursorPayload | null {
-    if (!cursor) return null;
-    try {
-      if (!/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
-      const payload = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as CursorPayload;
-      if (
-        payload.scope !== scope ||
-        typeof payload.id !== 'string' ||
-        !isUUID(payload.id) ||
-        typeof payload.t !== 'string' ||
-        Number.isNaN(new Date(payload.t).getTime())
-      ) {
-        throw new Error();
-      }
-      return payload;
-    } catch {
-      throw new BadRequestException({ detail: 'Cursor inválido para esta consulta.' });
-    }
+    return decodeKeysetCursor<CursorPayload>(cursor, scope, (p) => isInstant(p.t), () => new BadRequestException({ detail: 'Cursor inválido para esta consulta.' }));
   }
 }

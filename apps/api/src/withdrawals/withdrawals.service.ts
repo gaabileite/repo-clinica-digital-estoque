@@ -1,13 +1,13 @@
-import { ConflictException, HttpException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { HttpException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { averageDailyConsumption, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString } from '../domain';
 import { raiseUsageAlert } from '../alerts/usage-alerts';
 import { netConsumption, numberSetting } from '../stock/consumption-query';
 import { EventPublisher } from '../events/event-publisher.service';
 import { movementInclude, toMovementDto } from '../movements/movement-mapper';
 import { kindToDb } from '../movements/movement-kinds';
-import { notImplemented } from '../common/not-implemented';
 import { PrismaService } from '../prisma/prisma.service';
 import { civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
 import { CreateWithdrawalDto } from './dto/create-withdrawal.dto';
@@ -41,6 +41,8 @@ export class WithdrawalsService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Só lê a clínica, sem trava: a retirada não disputa a linha da clínica com as entradas.
+        await assertClinicActive(tx, clinicId);
         const item = await tx.item.findFirst({
           where: { clinicId, code: { equals: body.code.trim(), mode: 'insensitive' } },
           select: { id: true, code: true, name: true, unit: true, active: true },
@@ -158,18 +160,7 @@ export class WithdrawalsService {
         };
       });
     } catch (error) {
-      // Mesma chave já gravada no livro: reenvio simultâneo ou chave reaproveitada depois das 72 h.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe uma retirada com esta Idempotency-Key. Se ela ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
-      }
-      throw error;
+      throw translateLedgerConflict(error, 'uma retirada');
     }
-  }
-
-  writeOffExpiredLots(_clinicId: string, _body: Record<string, unknown>): Promise<never> {
-    return notImplemented('E-23', 'Baixa lotes vencidos como perda por validade');
   }
 }
