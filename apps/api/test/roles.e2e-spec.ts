@@ -72,7 +72,10 @@ describe('who can see and edit the permission matrix (e2e)', () => {
   });
 
   it('lets the superuser list the four profiles', async () => {
-    const response = await request(app.getHttpServer()).get('/roles').set('Authorization', 'Bearer token-superuser').expect(200);
+    const response = await request(app.getHttpServer())
+      .get('/roles')
+      .set('Authorization', 'Bearer token-superuser')
+      .expect(200);
     expect(response.body.map((entry: { role: string }) => entry.role)).toEqual([
       'superuser',
       'admin',
@@ -104,7 +107,11 @@ describe('who can see and edit the permission matrix (e2e)', () => {
     const http = request(app.getHttpServer());
     const token = 'Bearer token-superuser';
     await http.get('/settings').set('Authorization', token).expect(200, { safetyMarginPercent: 20 });
-    await http.put('/settings').set('Authorization', token).send({ safetyMarginPercent: 24 }).expect(200, { safetyMarginPercent: 24 });
+    await http
+      .put('/settings')
+      .set('Authorization', token)
+      .send({ safetyMarginPercent: 24 })
+      .expect(200, { safetyMarginPercent: 24 });
   });
 });
 
@@ -122,7 +129,10 @@ describe('editing the permission matrix (e2e)', () => {
   const get = (token: Token, path: string) =>
     request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
   const put = (token: Token, role: string, permissions: unknown) =>
-    request(app.getHttpServer()).put(`/roles/${role}/permissions`).set('Authorization', `Bearer ${token}`).send({ permissions });
+    request(app.getHttpServer())
+      .put(`/roles/${role}/permissions`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ permissions });
 
   it('answers 422 STOCK_PERMISSIONS_EMPTY for an empty list (the pipe does not turn it into a 400)', async () => {
     const response = await put('token-superuser', 'warehouse', []).expect(422);
@@ -130,7 +140,10 @@ describe('editing the permission matrix (e2e)', () => {
   });
 
   it('accepts repeated permissions and saves them once (the pipe does not turn them into a 400)', async () => {
-    const response = await put('token-superuser', 'budget-controller', ['stock:budget:read', 'stock:budget:read']).expect(200);
+    const response = await put('token-superuser', 'budget-controller', [
+      'stock:budget:read',
+      'stock:budget:read',
+    ]).expect(200);
     expect(response.body).toEqual({ role: 'budget-controller', permissions: ['stock:budget:read'] });
   });
 
@@ -164,7 +177,8 @@ describe('editing the permission matrix (e2e)', () => {
     await get('token-admin', '/roles').expect(403);
     await put('token-admin', 'warehouse', ['stock:read']).expect(403);
     await get('token-admin', '/settings').expect(403);
-    await request(app.getHttpServer()).put('/settings')
+    await request(app.getHttpServer())
+      .put('/settings')
       .set('Authorization', 'Bearer token-admin')
       .send({ safetyMarginPercent: 24 })
       .expect(403);

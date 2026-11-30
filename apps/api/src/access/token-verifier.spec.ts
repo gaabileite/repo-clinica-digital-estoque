@@ -15,7 +15,11 @@ beforeAll(async () => {
   privateKey = pair.privateKey;
   strangerPrivateKey = (await generateKeyPair('RS256')).privateKey;
   const publicJwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };
-  verifier = new TokenVerifier({ issuer: ISSUER, audience: AUDIENCE, getKey: createLocalJWKSet({ keys: [publicJwk] }) });
+  verifier = new TokenVerifier({
+    issuer: ISSUER,
+    audience: AUDIENCE,
+    getKey: createLocalJWKSet({ keys: [publicJwk] }),
+  });
 });
 
 interface SignOptions {

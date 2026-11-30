@@ -39,10 +39,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const requestId =
-      (request.headers['x-request-id'] as string | undefined) ||
-      request.requestId ||
-      undefined;
+    const requestId = (request.headers['x-request-id'] as string | undefined) || request.requestId || undefined;
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let title = 'Erro interno do servidor';
@@ -67,7 +64,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         const errorRecord = res as Record<string, unknown>;
 
         if (Array.isArray(errorRecord.message)) {
-// saída padrão do pipe de validação do Nest
+          // saída padrão do pipe de validação do Nest
           code = 'VALIDATION_ERROR';
           title = 'Dados inválidos';
           detail = 'Um ou mais campos precisam ser corrigidos.';
@@ -113,10 +110,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       ...(errors ? { errors } : {}),
     };
 
-    response
-      .status(status)
-      .header('Content-Type', 'application/problem+json')
-      .json(problem);
+    response.status(status).header('Content-Type', 'application/problem+json').json(problem);
   }
 
   private groupValidationMessages(messages: string[]): Record<string, string[]> {

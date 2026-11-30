@@ -2,7 +2,15 @@ import { BadRequestException } from '@nestjs/common';
 import type { StockSituation } from '../domain';
 import type { ItemBalance } from './stock-metrics';
 
-export const BALANCE_SORT_FIELDS = ['name', 'code', 'balance', 'criticalLevel', 'coverageDays', 'nearestExpiry', 'situation'] as const;
+export const BALANCE_SORT_FIELDS = [
+  'name',
+  'code',
+  'balance',
+  'criticalLevel',
+  'coverageDays',
+  'nearestExpiry',
+  'situation',
+] as const;
 export type BalanceSortField = (typeof BALANCE_SORT_FIELDS)[number];
 
 export interface BalanceListQuery {
@@ -15,7 +23,7 @@ export interface BalanceListQuery {
   expiringWithinDays?: number;
   lotControl?: 'yes' | 'no';
   temperature?: 'yes' | 'no';
-/** `-campo` ordena de forma decrescente. Padrão: `-criticalLevel`. */
+  /** `-campo` ordena de forma decrescente. Padrão: `-criticalLevel`. */
   sort?: string;
   limit?: number;
   cursor?: string;
@@ -51,7 +59,7 @@ export function decodeCursor(cursor: string | undefined): number {
     const { offset } = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { offset?: unknown };
     if (typeof offset === 'number' && Number.isInteger(offset) && offset >= 0) return offset;
   } catch {
-/* segue para o erro abaixo */
+    /* segue para o erro abaixo */
   }
   throw new BadRequestException({ code: 'INVALID_CURSOR', detail: 'Cursor de paginação inválido.' });
 }
@@ -72,7 +80,8 @@ function matches(b: ItemBalance, q: BalanceListQuery): boolean {
   if (q.situation && b.situation !== q.situation) return false;
   if (q.expiry === 'expired' && b.expiredLots === 0) return false;
   if (q.expiry === 'expiring' && b.expiringLots === 0) return false;
-  if (q.expiringWithinDays !== undefined && !(b.nearestExpiry && b.nearestExpiry.daysToExpiry <= q.expiringWithinDays)) return false;
+  if (q.expiringWithinDays !== undefined && !(b.nearestExpiry && b.nearestExpiry.daysToExpiry <= q.expiringWithinDays))
+    return false;
   if (q.lotControl && item.tracksLotAndExpiry !== (q.lotControl === 'yes')) return false;
   if (q.temperature && item.recordsTemperature !== (q.temperature === 'yes')) return false;
   return true;
@@ -80,13 +89,20 @@ function matches(b: ItemBalance, q: BalanceListQuery): boolean {
 
 function sortValue(b: ItemBalance, field: BalanceSortField): number | string | null {
   switch (field) {
-    case 'name': return b.item.name;
-    case 'code': return b.item.code;
-    case 'balance': return b.balance.toNumber();
-    case 'criticalLevel': return b.criticalLevel;
-    case 'coverageDays': return b.coverageDays;
-    case 'nearestExpiry': return b.nearestExpiry ? b.nearestExpiry.expiresOn : null;
-    case 'situation': return SEVERITY[b.situation] * 100 + b.criticalLevel;
+    case 'name':
+      return b.item.name;
+    case 'code':
+      return b.item.code;
+    case 'balance':
+      return b.balance.toNumber();
+    case 'criticalLevel':
+      return b.criticalLevel;
+    case 'coverageDays':
+      return b.coverageDays;
+    case 'nearestExpiry':
+      return b.nearestExpiry ? b.nearestExpiry.expiresOn : null;
+    case 'situation':
+      return SEVERITY[b.situation] * 100 + b.criticalLevel;
   }
 }
 
@@ -114,6 +130,10 @@ export function applyBalanceQuery(rows: ItemBalance[], q: BalanceListQuery): Bal
   const next = offset + limit;
   return {
     data,
-    page: { nextCursor: next < filtered.length ? encodeCursor(next) : null, total: filtered.length, totalInClinic: rows.length },
+    page: {
+      nextCursor: next < filtered.length ? encodeCursor(next) : null,
+      total: filtered.length,
+      totalInClinic: rows.length,
+    },
   };
 }

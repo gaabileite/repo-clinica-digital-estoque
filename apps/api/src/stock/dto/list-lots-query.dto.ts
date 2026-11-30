@@ -6,7 +6,8 @@ export class ListLotsQueryDto {
   @ApiPropertyOptional({
     enum: ['true', 'false'],
     default: 'false',
-    description: 'Inclui os lotes zerados, depois dos lotes com saldo, nunca utilizáveis nem sugeridos (usado na devolução ao lote original).',
+    description:
+      'Inclui os lotes zerados, depois dos lotes com saldo, nunca utilizáveis nem sugeridos (usado na devolução ao lote original).',
   })
   @IsOptional()
   @IsIn(['true', 'false'])

@@ -113,7 +113,12 @@ describe('route security (e2e, no database needed)', () => {
   });
 
   it('the only public routes are the health checks', () => {
-    expect(routes.filter((r) => r.isPublic).map((r) => r.key).sort()).toEqual([...PUBLIC].sort());
+    expect(
+      routes
+        .filter((r) => r.isPublic)
+        .map((r) => r.key)
+        .sort(),
+    ).toEqual([...PUBLIC].sort());
   });
 
   it('the exceptions listed above still exist (a stale entry hides a real problem)', () => {

@@ -8,7 +8,8 @@ const lots: WithdrawalLot[] = [
   { id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: '9.000' }, // vencido
   { id: 'n', lotCode: 'N', expiresOn: null, quantity: '4.000' },
 ];
-const plan = (over: Partial<WithdrawalPlanInput> = {}) => planWithdrawal({ kind: 'consumption', quantity: '2', lots, today, ...over });
+const plan = (over: Partial<WithdrawalPlanInput> = {}) =>
+  planWithdrawal({ kind: 'consumption', quantity: '2', lots, today, ...over });
 const taken = (r: ReturnType<typeof plan>) => (r.ok ? r.allocations.map((a) => [a.lotId, a.quantity.toString()]) : r);
 
 describe('E4-H1 retirada com FEFO', () => {
@@ -19,8 +20,15 @@ describe('E4-H1 retirada com FEFO', () => {
   });
 
   it('a baixa passa por mais de um lote quando o primeiro não basta', () => {
-    expect(taken(plan({ quantity: '4.500' }))).toEqual([['b', '3'], ['a', '1.5']]);
-    expect(taken(plan({ quantity: '12' }))).toEqual([['b', '3'], ['a', '5'], ['n', '4']]);
+    expect(taken(plan({ quantity: '4.500' }))).toEqual([
+      ['b', '3'],
+      ['a', '1.5'],
+    ]);
+    expect(taken(plan({ quantity: '12' }))).toEqual([
+      ['b', '3'],
+      ['a', '5'],
+      ['n', '4'],
+    ]);
   });
 
   it('lote vencido nunca entra: quantidade acima do saldo utilizável é recusada', () => {
@@ -35,7 +43,10 @@ describe('E4-H1 retirada com FEFO', () => {
 
   it('o usuário pode escolher outro lote (RN-09): sai dele primeiro e marca notNearest', () => {
     const r = plan({ lotId: 'a', quantity: '6' });
-    expect(taken(r)).toEqual([['a', '5'], ['b', '1']]);
+    expect(taken(r)).toEqual([
+      ['a', '5'],
+      ['b', '1'],
+    ]);
     expect(r).toMatchObject({ ok: true, suggestedLotId: 'b', notNearest: true });
   });
 
@@ -53,9 +64,14 @@ describe('E4-H1 retirada com FEFO', () => {
   });
 
   it('o lote que vence hoje ainda é utilizável; o de ontem não', () => {
-    const edge = [{ id: 'h', lotCode: 'H', expiresOn: today, quantity: '1' }, { id: 'o', lotCode: 'O', expiresOn: '2026-11-04', quantity: '1' }];
+    const edge = [
+      { id: 'h', lotCode: 'H', expiresOn: today, quantity: '1' },
+      { id: 'o', lotCode: 'O', expiresOn: '2026-11-04', quantity: '1' },
+    ];
     expect(taken(planWithdrawal({ kind: 'consumption', quantity: '1', lots: edge, today }))).toEqual([['h', '1']]);
-    expect(planWithdrawal({ kind: 'consumption', quantity: '1', lots: [edge[1]], today })).toMatchObject({ code: 'STOCK_INSUFFICIENT' });
+    expect(planWithdrawal({ kind: 'consumption', quantity: '1', lots: [edge[1]], today })).toMatchObject({
+      code: 'STOCK_INSUFFICIENT',
+    });
   });
 
   it('insumo sem lote com saldo: sem saldo utilizável', () => {
@@ -63,7 +79,10 @@ describe('E4-H1 retirada com FEFO', () => {
   });
 
   it('frações somam sem erro de ponto flutuante', () => {
-    const parts = [{ id: 'x', lotCode: 'X', expiresOn: null, quantity: '0.100' }, { id: 'y', lotCode: 'Y', expiresOn: null, quantity: '0.200' }];
+    const parts = [
+      { id: 'x', lotCode: 'X', expiresOn: null, quantity: '0.100' },
+      { id: 'y', lotCode: 'Y', expiresOn: null, quantity: '0.200' },
+    ];
     expect(planWithdrawal({ kind: 'consumption', quantity: '0.300', lots: parts, today }).ok).toBe(true);
     expect(planWithdrawal({ kind: 'consumption', quantity: '0.301', lots: parts, today }).ok).toBe(false);
   });

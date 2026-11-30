@@ -31,14 +31,21 @@ export class CreateIncorrectReceiptDto {
   @MaxLength(20)
   unit!: string;
 
-  @ApiProperty({ example: 'Distribuidora Alfa', maxLength: 120, description: 'Empresa fornecedora, em texto livre (decisão D5).' })
+  @ApiProperty({
+    example: 'Distribuidora Alfa',
+    maxLength: 120,
+    description: 'Empresa fornecedora, em texto livre (decisão D5).',
+  })
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
   supplier!: string;
 
-  @ApiProperty({ example: '2026-10-11', description: 'Data em que a empresa foi notificada (AAAA-MM-DD). Não pode ser futura. Inicia o prazo.' })
+  @ApiProperty({
+    example: '2026-10-11',
+    description: 'Data em que a empresa foi notificada (AAAA-MM-DD). Não pode ser futura. Inicia o prazo.',
+  })
   @IsString()
   @Matches(CIVIL_DATE, { message: `notifiedOn: ${DATE_MESSAGE}` })
   notifiedOn!: string;
@@ -76,14 +83,21 @@ export class IncorporateIncorrectReceiptDto {
   @MaxLength(40)
   itemCode!: string;
 
-  @ApiPropertyOptional({ example: 'LV-999', maxLength: 60, description: 'Obrigatório quando o insumo controla lote e validade.' })
+  @ApiPropertyOptional({
+    example: 'LV-999',
+    maxLength: 60,
+    description: 'Obrigatório quando o insumo controla lote e validade.',
+  })
   @IsOptional()
   @Transform(trim)
   @IsString()
   @MaxLength(60)
   lotCode?: string;
 
-  @ApiPropertyOptional({ example: '2027-12-01', description: 'Obrigatória quando o insumo controla lote e validade (AAAA-MM-DD).' })
+  @ApiPropertyOptional({
+    example: '2027-12-01',
+    description: 'Obrigatória quando o insumo controla lote e validade (AAAA-MM-DD).',
+  })
   @IsOptional()
   @IsString()
   @Matches(CIVIL_DATE, { message: `expiresOn: ${DATE_MESSAGE}` })
@@ -103,7 +117,10 @@ export class IncorporateIncorrectReceiptDto {
  * STOCK_JUSTIFICATION_REQUIRED (código do contrato); validar no DTO faria o pipe responder 400 antes.
  */
 export class DiscardIncorrectReceiptDto {
-  @ApiPropertyOptional({ maxLength: 500, description: 'Obrigatória: se vazia, a API responde 422 STOCK_JUSTIFICATION_REQUIRED.' })
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description: 'Obrigatória: se vazia, a API responde 422 STOCK_JUSTIFICATION_REQUIRED.',
+  })
   @IsOptional()
   @Transform(trim)
   @IsString()

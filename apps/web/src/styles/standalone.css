@@ -1,5 +1,5 @@
 /* Só para a execução isolada (pnpm web:dev). Copiado de apps/web/src/index.css do shell. */
-@import "tailwindcss/preflight.css" layer(base);
+@import 'tailwindcss/preflight.css' layer(base);
 
 @layer base {
   :root {
@@ -138,8 +138,19 @@
 }
 
 @layer base {
-  html { color-scheme: light; }
-  html.dark { color-scheme: dark; }
-  body { background-color: var(--canvas); color: var(--body); font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif; }
-  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background-color: var(--canvas);
+    color: var(--body);
+    font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 }

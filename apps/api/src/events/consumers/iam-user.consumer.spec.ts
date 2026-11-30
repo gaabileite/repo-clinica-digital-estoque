@@ -30,7 +30,10 @@ describe('IamUserConsumer', () => {
     const { consumer, processedEvents, users } = setup();
     await consumer.handle(event('iam.user.created', { id: 'u1', name: 'Maria', profile: 'admin' }));
     expect(processedEvents.claim).toHaveBeenCalledWith('evt-1', 'iam.user.created', tx);
-    expect(users.upsert).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1', name: 'Maria', profile: 'admin' }), tx);
+    expect(users.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'u1', name: 'Maria', profile: 'admin' }),
+      tx,
+    );
   });
 
   it('saves an updated user', async () => {

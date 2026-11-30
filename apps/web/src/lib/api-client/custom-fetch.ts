@@ -7,7 +7,10 @@ import { readDevSession } from '../dev-session';
  * a sessão vem de `lib/dev-session.ts`.
  */
 export class ApiError extends Error {
-  constructor(public status: number, public problem?: unknown) {
+  constructor(
+    public status: number,
+    public problem?: unknown,
+  ) {
     super(`HTTP ${status}`);
   }
 }

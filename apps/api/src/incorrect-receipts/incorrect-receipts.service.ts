@@ -7,7 +7,13 @@ import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { civilToDateColumn as civilDate, civilToday, civilToIso, dateColumnToCivil, isCivilDate } from '../stock/civil-date';
+import {
+  civilToDateColumn as civilDate,
+  civilToday,
+  civilToIso,
+  dateColumnToCivil,
+  isCivilDate,
+} from '../stock/civil-date';
 import type { IncorrectReceiptDto, IncorporationDto } from './dto/incorrect-receipt-responses.dto';
 import type {
   CreateIncorrectReceiptDto,
@@ -15,13 +21,16 @@ import type {
   ExchangeIncorrectReceiptDto,
   IncorporateIncorrectReceiptDto,
 } from './dto/incorrect-receipt-requests.dto';
-import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached} from './incorrect-receipt-rules';
+import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached } from './incorrect-receipt-rules';
 
 type FieldErrors = Record<string, string[]>;
 
-
 const invalid = (errors: FieldErrors) =>
-  new UnprocessableEntityException({ code: 'VALIDATION_ERROR', detail: 'Um ou mais campos precisam ser corrigidos.', errors });
+  new UnprocessableEntityException({
+    code: 'VALIDATION_ERROR',
+    detail: 'Um ou mais campos precisam ser corrigidos.',
+    errors,
+  });
 
 const closedError = () =>
   new ConflictException({
@@ -58,7 +67,10 @@ export class IncorrectReceiptsService {
     private readonly events: EventPublisher,
   ) {}
 
-  /** E-34: registros abertos primeiro (a notificação mais antiga no topo), depois os fechados, do mais novo para o mais antigo. */
+  /**
+   * E-34: registros abertos primeiro (a notificação mais antiga no topo), depois os fechados, do mais novo para o mais
+   * antigo.
+   */
   async list(clinicId: string): Promise<IncorrectReceiptDto[]> {
     await this.assertClinicExists(clinicId);
     const [rows, deadlineDays] = await Promise.all([
@@ -105,7 +117,12 @@ export class IncorrectReceiptsService {
   }
 
   /** E-36: o fornecedor trocou o produto. Permitido a qualquer momento enquanto o registro está aguardando. */
-  async exchange(clinicId: string, id: string, auth: AuthContext, body: ExchangeIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
+  async exchange(
+    clinicId: string,
+    id: string,
+    auth: AuthContext,
+    body: ExchangeIncorrectReceiptDto,
+  ): Promise<IncorrectReceiptDto> {
     const today = civilToIso(civilToday());
     const exchangedOn = body.exchangedOn ?? today;
     if (!isCivilDate(exchangedOn)) throw invalid({ exchangedOn: ['Data inválida.'] });
@@ -119,13 +136,26 @@ export class IncorrectReceiptsService {
         throw invalid({ exchangedOn: ['A troca não pode ser anterior à data da notificação.'] });
       }
       const resolved = await this.resolve(tx, clinicId, id, 'EXCHANGED', exchangedOn, body.note);
-      await this.audit(tx, clinicId, auth, 'update', id, { status: current.status }, { status: 'EXCHANGED', resolvedOn: exchangedOn });
+      await this.audit(
+        tx,
+        clinicId,
+        auth,
+        'update',
+        id,
+        { status: current.status },
+        { status: 'EXCHANGED', resolvedOn: exchangedOn },
+      );
       return toDto(resolved, today, deadlineDays);
     });
   }
 
   /** E-38: depois do prazo, o produto é descartado. Ele nunca entrou no estoque, então o saldo não muda. */
-  async discard(clinicId: string, id: string, auth: AuthContext, body: DiscardIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
+  async discard(
+    clinicId: string,
+    id: string,
+    auth: AuthContext,
+    body: DiscardIncorrectReceiptDto,
+  ): Promise<IncorrectReceiptDto> {
     const justification = body.justification?.trim();
     if (!justification) {
       throw new UnprocessableEntityException({
@@ -141,7 +171,15 @@ export class IncorrectReceiptsService {
       this.assertOpen(current);
       this.assertDeadlineReached(current, today, deadlineDays);
       const resolved = await this.resolve(tx, clinicId, id, 'DISCARDED', today, justification);
-      await this.audit(tx, clinicId, auth, 'update', id, { status: current.status }, { status: 'DISCARDED', resolvedOn: today, justification });
+      await this.audit(
+        tx,
+        clinicId,
+        auth,
+        'update',
+        id,
+        { status: current.status },
+        { status: 'DISCARDED', resolvedOn: today, justification },
+      );
       return toDto(resolved, today, deadlineDays);
     });
   }
@@ -166,7 +204,8 @@ export class IncorrectReceiptsService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Trava a linha da clínica, para duas entradas simultâneas nunca criarem o mesmo lote duas vezes (mesma ideia da E-27).
+        // Trava a linha da clínica, para duas entradas simultâneas nunca criarem o mesmo lote duas vezes (mesma ideia
+        // da E-27).
         // Clínica inativa não recebe estoque.
         await assertClinicActive(tx, clinicId, { lock: true });
 
@@ -179,10 +218,16 @@ export class IncorrectReceiptsService {
           select: { id: true, code: true, name: true, unit: true, active: true, tracksLotAndExpiry: true },
         });
         if (!item) {
-          throw new NotFoundException({ code: 'STOCK_CODE_NOT_FOUND', detail: `Não há insumo com o código ${body.itemCode} nesta clínica.` });
+          throw new NotFoundException({
+            code: 'STOCK_CODE_NOT_FOUND',
+            detail: `Não há insumo com o código ${body.itemCode} nesta clínica.`,
+          });
         }
         if (!item.active) {
-          throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo e não recebe movimentação.' });
+          throw new UnprocessableEntityException({
+            code: 'STOCK_ITEM_INACTIVE',
+            detail: 'O insumo está inativo e não recebe movimentação.',
+          });
         }
         if (item.unit.trim().toLowerCase() !== current.unit.trim().toLowerCase()) {
           throw new UnprocessableEntityException({
@@ -219,14 +264,24 @@ export class IncorrectReceiptsService {
             throw new UnprocessableEntityException({
               code: 'STOCK_LOT_EXPIRY_MISMATCH',
               detail: `O lote ${lotCode} já existe com outra validade (${existingExpiry ?? 'sem validade'}).`,
-              errors: { expiresOn: [`O lote ${lotCode} já existe com a validade ${existingExpiry ?? 'sem validade'}. Use outro código de lote.`] },
+              errors: {
+                expiresOn: [
+                  `O lote ${lotCode} já existe com a validade ${existingExpiry ?? 'sem validade'}. Use outro código de lote.`,
+                ],
+              },
             });
           }
           await tx.lot.update({ where: { id: existing.id }, data: { quantity: { increment: quantity.toFixed(3) } } });
           lotId = existing.id;
         } else {
           const created = await tx.lot.create({
-            data: { clinicId, itemId: item.id, lotCode, expiresOn: expiresOn ? civilDate(expiresOn) : null, quantity: quantity.toFixed(3) },
+            data: {
+              clinicId,
+              itemId: item.id,
+              lotCode,
+              expiresOn: expiresOn ? civilDate(expiresOn) : null,
+              quantity: quantity.toFixed(3),
+            },
             select: { id: true },
           });
           lotId = created.id;
@@ -265,13 +320,21 @@ export class IncorrectReceiptsService {
           },
           { clinicId, tx },
         );
-        await this.audit(tx, clinicId, auth, 'update', id, { status: current.status }, {
-          status: 'INCORPORATED',
-          resolvedOn: today,
-          itemId: item.id,
-          lotId,
-          movementId: movement.id,
-        });
+        await this.audit(
+          tx,
+          clinicId,
+          auth,
+          'update',
+          id,
+          { status: current.status },
+          {
+            status: 'INCORPORATED',
+            resolvedOn: today,
+            itemId: item.id,
+            lotId,
+            movementId: movement.id,
+          },
+        );
 
         return {
           receipt: toDto(resolved, today, deadlineDays),
@@ -303,7 +366,8 @@ export class IncorrectReceiptsService {
   /** Busca por id E clínica: registro de outra clínica simplesmente "não existe" aqui (RN-13). */
   private async findOwned(tx: Prisma.TransactionClient, clinicId: string, id: string): Promise<IncorrectReceipt> {
     const row = await tx.incorrectReceipt.findFirst({ where: { id, clinicId } });
-    if (!row) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Recebimento incorreto não encontrado nesta clínica.' });
+    if (!row)
+      throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Recebimento incorreto não encontrado nesta clínica.' });
     return row;
   }
 
@@ -314,7 +378,12 @@ export class IncorrectReceiptsService {
   private assertDeadlineReached(row: IncorrectReceipt, today: string, deadlineDays: number): void {
     const notifiedOn = dateColumnToCivil(row.notifiedOn) as string;
     if (!isDeadlineReached(notifiedOn, today, deadlineDays)) {
-      const remaining = Math.max(0, deadlineDays - describeIncorrectReceipt({ status: row.status, notifiedOn, resolvedOn: null, today, deadlineDays }).daysSinceNotified);
+      const remaining = Math.max(
+        0,
+        deadlineDays -
+          describeIncorrectReceipt({ status: row.status, notifiedOn, resolvedOn: null, today, deadlineDays })
+            .daysSinceNotified,
+      );
       throw new ConflictException({
         code: 'STOCK_DEADLINE_NOT_REACHED',
         detail: `O prazo de ${deadlineDays} dias para a troca ainda não foi completado (faltam ${remaining} dia(s)).`,
@@ -322,7 +391,9 @@ export class IncorrectReceiptsService {
     }
   }
 
-  /** Fecha o registro só se ele ainda está aguardando. Duas requisições ao mesmo tempo: uma ganha, a outra recebe 409. */
+  /**
+   * Fecha o registro só se ele ainda está aguardando. Duas requisições ao mesmo tempo: uma ganha, a outra recebe 409.
+   */
   private async resolve(
     tx: Prisma.TransactionClient,
     clinicId: string,

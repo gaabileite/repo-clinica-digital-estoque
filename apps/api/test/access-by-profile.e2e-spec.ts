@@ -11,8 +11,16 @@ import { PrismaService } from '../src/prisma/prisma.service';
 const USERS = {
   'token-superuser': { userId: 'u-super', profile: 'superuser' as const, clinicIds: [] as string[] },
   'token-admin': { userId: 'u-admin', profile: 'admin' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] },
-  'token-warehouse': { userId: 'u-wh', profile: 'warehouse' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] },
-  'token-budget': { userId: 'u-budget', profile: 'budget-controller' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] },
+  'token-warehouse': {
+    userId: 'u-wh',
+    profile: 'warehouse' as const,
+    clinicIds: ['11111111-1111-4111-8111-111111111111'],
+  },
+  'token-budget': {
+    userId: 'u-budget',
+    profile: 'budget-controller' as const,
+    clinicIds: ['11111111-1111-4111-8111-111111111111'],
+  },
 };
 type Token = keyof typeof USERS;
 
@@ -61,7 +69,8 @@ describe('access by profile and clinic (e2e)', () => {
 
   it.each(CASES)('%s on %s as %s answers %i', async (method, clinic, token, expected) => {
     const path = `/clinics/${clinic}/item-categories`;
-    const call = method === 'GET' ? request(app.getHttpServer()).get(path) : request(app.getHttpServer()).post(path).send({});
+    const call =
+      method === 'GET' ? request(app.getHttpServer()).get(path) : request(app.getHttpServer()).post(path).send({});
     await call.set('Authorization', `Bearer ${token}`).expect(expected);
   });
 });

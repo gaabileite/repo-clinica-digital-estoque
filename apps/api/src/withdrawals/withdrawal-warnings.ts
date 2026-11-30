@@ -64,6 +64,10 @@ export function buildWithdrawalWarnings(input: WarningInput): WithdrawalWarning[
 
 /** Alerta ao Administrador (P-05 `kind`) que cada aviso gera quando a retirada é confirmada. */
 export const ALERT_KIND_BY_WARNING = {
-  LOT_NOT_NEAREST_EXPIRY: { kind: 'LOT_NOT_NEAREST', event: 'lot-not-nearest', title: 'Retirada fora da validade mais próxima' },
+  LOT_NOT_NEAREST_EXPIRY: {
+    kind: 'LOT_NOT_NEAREST',
+    event: 'lot-not-nearest',
+    title: 'Retirada fora da validade mais próxima',
+  },
   QUANTITY_ABOVE_DAILY_AVERAGE: { kind: 'HIGH_WITHDRAWAL', event: 'high-withdrawal', title: 'Retirada acima da média' },
 } as const;

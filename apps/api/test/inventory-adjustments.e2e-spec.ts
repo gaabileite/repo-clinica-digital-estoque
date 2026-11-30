@@ -86,7 +86,7 @@ describe('POST /clinics/:clinicId/lots/:lotId/adjustments (e2e)', () => {
     await post(token, CLINIC_1, 'e2e-adjust-2').expect(403);
   });
 
-  it('refuses a clinic that is not the user\'s', async () => {
+  it("refuses a clinic that is not the user's", async () => {
     await post('token-admin', CLINIC_2, 'e2e-adjust-3').expect(403);
   });
 

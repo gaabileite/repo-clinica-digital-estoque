@@ -1,10 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type {
-  NotificationCategory,
-  NotificationsAdapter,
-  SendNotificationInput,
-} from './notifications.adapter';
+import type { NotificationCategory, NotificationsAdapter, SendNotificationInput } from './notifications.adapter';
 
 /**
  * Módulo de Notificações simulado. Não entrega nada: guarda o que recebeu,

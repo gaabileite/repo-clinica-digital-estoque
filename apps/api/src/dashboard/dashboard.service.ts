@@ -86,8 +86,12 @@ export class DashboardService {
       },
       select: { quantity: true, occurredAt: true },
     });
-    // O livro guarda o consumo como negativo e a devolução como positiva, então o consumo líquido é a quantidade com o sinal trocado.
-    const entries = rows.map((row) => ({ civilDate: civilDateOf(row.occurredAt), quantity: dec(row.quantity).negated() }));
+    // O livro guarda o consumo como negativo e a devolução como positiva, então o consumo líquido é a quantidade com o
+    // sinal trocado.
+    const entries = rows.map((row) => ({
+      civilDate: civilDateOf(row.occurredAt),
+      quantity: dec(row.quantity).negated(),
+    }));
 
     return { item, weeks: buildWeeklySeries(entries, todayIso, weeks) };
   }

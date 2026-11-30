@@ -22,7 +22,11 @@ export class WithdrawalsController {
   @RequirePermissions('stock:withdraw')
   @Idempotent()
   @ApiOperation({ summary: 'Retirada pelo código do insumo, com lote sugerido pelo FEFO (E-18)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Chave de idempotência: reenviar com o mesmo corpo devolve a resposta original.' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Chave de idempotência: reenviar com o mesmo corpo devolve a resposta original.',
+  })
   @ApiCreatedResponse({ type: WithdrawalDto })
   create(
     @Param('clinicId', new ParseUUIDPipe()) clinicId: string,
@@ -41,7 +45,11 @@ export class WithdrawalsController {
     description:
       'Sem `lotIds`, baixa todos os lotes vencidos com saldo da clínica. Com `lotIds`, só os escolhidos (422 se algum não for um lote vencido desta clínica).',
   })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Chave de idempotência: reenviar com o mesmo corpo devolve a resposta original.' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Chave de idempotência: reenviar com o mesmo corpo devolve a resposta original.',
+  })
   @ApiCreatedResponse({ type: WriteOffDto })
   writeOffExpiredLots(
     @Param('clinicId', new ParseUUIDPipe()) clinicId: string,

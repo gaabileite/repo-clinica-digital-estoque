@@ -56,7 +56,8 @@ function scan(schema: Schema | undefined, trail: string, seen: Set<string>, foun
     scan(child, `${trail}.${property}`, seen, found);
   }
   scan(schema.items, trail, seen, found);
-  for (const part of [...(schema.allOf ?? []), ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]) scan(part, trail, seen, found);
+  for (const part of [...(schema.allOf ?? []), ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])])
+    scan(part, trail, seen, found);
   if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
     scan(schema.additionalProperties, trail, seen, found);
   }
@@ -76,7 +77,9 @@ describe('RNF-05: no monetary field outside the budget routes (contract)', () =>
       scanned += 1;
       const schemas: Array<Schema | undefined> = [
         ...Object.values(operation.requestBody?.content ?? {}).map((media) => media.schema),
-        ...Object.values(operation.responses ?? {}).flatMap((response) => Object.values(response.content ?? {}).map((media) => media.schema)),
+        ...Object.values(operation.responses ?? {}).flatMap((response) =>
+          Object.values(response.content ?? {}).map((media) => media.schema),
+        ),
       ];
       const found: string[] = [];
       const seen = new Set<string>();

@@ -137,15 +137,25 @@ describe('create', () => {
       },
     });
     expect(tx.auditEntry.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ clinicId: CLINIC, userId: 'u1', action: 'create', entity: 'incorrect-receipt', entityId: RECEIPT }),
+      data: expect.objectContaining({
+        clinicId: CLINIC,
+        userId: 'u1',
+        action: 'create',
+        entity: 'incorrect-receipt',
+        entityId: RECEIPT,
+      }),
     });
   });
 
   it('refuses a future notification date, and an invalid one', async () => {
     const { service, prisma } = setup();
     const tomorrow = new Date(daysAgo(0).getTime() + 864e5).toISOString().slice(0, 10);
-    await expect(service.create(CLINIC, AUTH, { ...body, notifiedOn: tomorrow })).rejects.toMatchObject({ status: 422 });
-    await expect(service.create(CLINIC, AUTH, { ...body, notifiedOn: '2026-02-31' })).rejects.toMatchObject({ status: 422 });
+    await expect(service.create(CLINIC, AUTH, { ...body, notifiedOn: tomorrow })).rejects.toMatchObject({
+      status: 422,
+    });
+    await expect(service.create(CLINIC, AUTH, { ...body, notifiedOn: '2026-02-31' })).rejects.toMatchObject({
+      status: 422,
+    });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
@@ -170,7 +180,9 @@ describe('exchange', () => {
 
   it('refuses an exchange dated before the notification', async () => {
     const { service, tx } = setup();
-    await expect(service.exchange(CLINIC, RECEIPT, AUTH, { exchangedOn: isoDaysAgo(60) })).rejects.toMatchObject({ status: 422 });
+    await expect(service.exchange(CLINIC, RECEIPT, AUTH, { exchangedOn: isoDaysAgo(60) })).rejects.toMatchObject({
+      status: 422,
+    });
     expect(tx.incorrectReceipt.updateMany).not.toHaveBeenCalled();
   });
 
@@ -199,14 +211,17 @@ describe('exchange', () => {
 });
 
 describe('discard', () => {
-  it.each([undefined, '', '   '])('answers 422 STOCK_JUSTIFICATION_REQUIRED for the justification %j', async (justification) => {
-    const { service, prisma } = setup();
-    await expect(service.discard(CLINIC, RECEIPT, AUTH, { justification })).rejects.toMatchObject({
-      status: 422,
-      response: { code: 'STOCK_JUSTIFICATION_REQUIRED' },
-    });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
+  it.each([undefined, '', '   '])(
+    'answers 422 STOCK_JUSTIFICATION_REQUIRED for the justification %j',
+    async (justification) => {
+      const { service, prisma } = setup();
+      await expect(service.discard(CLINIC, RECEIPT, AUTH, { justification })).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'STOCK_JUSTIFICATION_REQUIRED' },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
 
   it('answers 409 STOCK_DEADLINE_NOT_REACHED before the deadline, and changes nothing', async () => {
     const { service, tx } = setup();
@@ -220,7 +235,9 @@ describe('discard', () => {
 
   it('discards after the deadline, with the justification, and never touches the stock', async () => {
     const { service, tx } = setup();
-    tx.incorrectReceipt.findUniqueOrThrow.mockResolvedValue(row({ status: 'DISCARDED', resolvedOn: daysAgo(0), justification: 'Sem retorno' }));
+    tx.incorrectReceipt.findUniqueOrThrow.mockResolvedValue(
+      row({ status: 'DISCARDED', resolvedOn: daysAgo(0), justification: 'Sem retorno' }),
+    );
     const result = await service.discard(CLINIC, RECEIPT, AUTH, { justification: ' Sem retorno ' });
     expect(result).toMatchObject({ status: 'discarded', justification: 'Sem retorno' });
     expect(tx.incorrectReceipt.updateMany).toHaveBeenCalledWith({
@@ -240,13 +257,25 @@ describe('discard', () => {
 
 describe('incorporate', () => {
   const incorporate = (service: IncorrectReceiptsService, body: Record<string, unknown>) =>
-    service.incorporate(CLINIC, RECEIPT, AUTH, 'key-1', { itemCode: 'INS-0001', lotCode: 'LV-999', expiresOn: '2027-12-01', ...body });
+    service.incorporate(CLINIC, RECEIPT, AUTH, 'key-1', {
+      itemCode: 'INS-0001',
+      lotCode: 'LV-999',
+      expiresOn: '2027-12-01',
+      ...body,
+    });
 
   it('creates the lot, writes an ENTRY movement with origin "abandoned-product" and publishes the event', async () => {
     const { service, tx, events } = setup();
     const result = await incorporate(service, {});
 
-    expect(result).toMatchObject({ movementId: 'mov-1', itemId: ITEM, itemCode: 'INS-0001', lotId: LOT, lotCode: 'LV-999', quantity: '10.000' });
+    expect(result).toMatchObject({
+      movementId: 'mov-1',
+      itemId: ITEM,
+      itemCode: 'INS-0001',
+      lotId: LOT,
+      lotCode: 'LV-999',
+      quantity: '10.000',
+    });
     expect(result.receipt.status).toBe('incorporated');
     expect(tx.lot.create).toHaveBeenCalledWith({
       data: {
@@ -294,7 +323,10 @@ describe('incorporate', () => {
   it('refuses an existing lot with another expiry (422 STOCK_LOT_EXPIRY_MISMATCH) and writes nothing', async () => {
     const { service, tx, events } = setup();
     tx.lot.findFirst.mockResolvedValue({ id: LOT, expiresOn: new Date('2027-01-01T00:00:00.000Z') });
-    await expect(incorporate(service, {})).rejects.toMatchObject({ status: 422, response: { code: 'STOCK_LOT_EXPIRY_MISMATCH' } });
+    await expect(incorporate(service, {})).rejects.toMatchObject({
+      status: 422,
+      response: { code: 'STOCK_LOT_EXPIRY_MISMATCH' },
+    });
     expect(tx.movement.create).not.toHaveBeenCalled();
     expect(events.publish).not.toHaveBeenCalled();
   });
@@ -304,7 +336,9 @@ describe('incorporate', () => {
     tx.item.findFirst.mockResolvedValue(itemRow({ tracksLotAndExpiry: false }));
     const result = await service.incorporate(CLINIC, RECEIPT, AUTH, 'key-1', { itemCode: 'INS-0001' });
     expect(result.lotCode).toBe('-');
-    expect(tx.lot.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lotCode: '-', expiresOn: null }) }));
+    expect(tx.lot.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ lotCode: '-', expiresOn: null }) }),
+    );
   });
 
   it('asks for lot and expiry when the item controls them (422 STOCK_LOT_REQUIRED)', async () => {
@@ -318,17 +352,26 @@ describe('incorporate', () => {
   it('answers 404 STOCK_CODE_NOT_FOUND for an unknown item, and 422 for an inactive one', async () => {
     const missing = setup();
     missing.tx.item.findFirst.mockResolvedValue(null);
-    await expect(incorporate(missing.service, {})).rejects.toMatchObject({ status: 404, response: { code: 'STOCK_CODE_NOT_FOUND' } });
+    await expect(incorporate(missing.service, {})).rejects.toMatchObject({
+      status: 404,
+      response: { code: 'STOCK_CODE_NOT_FOUND' },
+    });
 
     const inactive = setup();
     inactive.tx.item.findFirst.mockResolvedValue(itemRow({ active: false }));
-    await expect(incorporate(inactive.service, {})).rejects.toMatchObject({ status: 422, response: { code: 'STOCK_ITEM_INACTIVE' } });
+    await expect(incorporate(inactive.service, {})).rejects.toMatchObject({
+      status: 422,
+      response: { code: 'STOCK_ITEM_INACTIVE' },
+    });
   });
 
   it('refuses a unit that differs from the one of the item (422 STOCK_UNIT_MISMATCH), ignoring case and spaces', async () => {
     const { service, tx } = setup();
     tx.item.findFirst.mockResolvedValue(itemRow({ unit: 'un' }));
-    await expect(incorporate(service, {})).rejects.toMatchObject({ status: 422, response: { code: 'STOCK_UNIT_MISMATCH' } });
+    await expect(incorporate(service, {})).rejects.toMatchObject({
+      status: 422,
+      response: { code: 'STOCK_UNIT_MISMATCH' },
+    });
 
     tx.item.findFirst.mockResolvedValue(itemRow({ unit: ' CX ' }));
     await expect(incorporate(service, {})).resolves.toBeDefined();
@@ -337,7 +380,10 @@ describe('incorporate', () => {
   it('answers 409 STOCK_DEADLINE_NOT_REACHED before the deadline, and writes nothing', async () => {
     const { service, tx, events } = setup();
     tx.incorrectReceipt.findFirst.mockResolvedValue(row({ notifiedOn: daysAgo(10) }));
-    await expect(incorporate(service, {})).rejects.toMatchObject({ status: 409, response: { code: 'STOCK_DEADLINE_NOT_REACHED' } });
+    await expect(incorporate(service, {})).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'STOCK_DEADLINE_NOT_REACHED' },
+    });
     expect(tx.lot.create).not.toHaveBeenCalled();
     expect(tx.movement.create).not.toHaveBeenCalled();
     expect(events.publish).not.toHaveBeenCalled();
@@ -346,13 +392,21 @@ describe('incorporate', () => {
   it('answers 409 STOCK_INCORRECT_RECEIPT_CLOSED when the record was already resolved', async () => {
     const { service, tx } = setup();
     tx.incorrectReceipt.findFirst.mockResolvedValue(row({ status: 'EXCHANGED' }));
-    await expect(incorporate(service, {})).rejects.toMatchObject({ status: 409, response: { code: 'STOCK_INCORRECT_RECEIPT_CLOSED' } });
+    await expect(incorporate(service, {})).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'STOCK_INCORRECT_RECEIPT_CLOSED' },
+    });
   });
 
   it('answers 409 IDEMPOTENCY_IN_PROGRESS when the key is already in the ledger', async () => {
     const { service, tx } = setup();
-    tx.movement.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '5.22.0' }));
-    await expect(incorporate(service, {})).rejects.toMatchObject({ status: 409, response: { code: 'IDEMPOTENCY_IN_PROGRESS' } });
+    tx.movement.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '5.22.0' }),
+    );
+    await expect(incorporate(service, {})).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'IDEMPOTENCY_IN_PROGRESS' },
+    });
   });
 
   it('refuses an invalid expiry date before touching the database', async () => {

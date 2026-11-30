@@ -54,8 +54,13 @@ describe('consulta de estoque: contrato da API', () => {
 
   it('representa insumo sem vencimento e sem consumo', () => {
     const item = mapStockItem({
-      ...balance, nearestExpiry: null, expiredLots: 0, expiringLots: 0,
-      coverageDays: null, criticalLevel: 0, situation: 'adequate',
+      ...balance,
+      nearestExpiry: null,
+      expiredLots: 0,
+      expiringLots: 0,
+      coverageDays: null,
+      criticalLevel: 0,
+      situation: 'adequate',
     });
     expect(item.expiry).toBeNull();
     expect(item.expiryStatus).toBeNull();
@@ -74,21 +79,36 @@ describe('consulta de estoque: contrato da API', () => {
 
   it('mapeia código, validade e a indicação FEFO dos lotes', () => {
     const lot: LotDto = {
-      id: 'lote-1', lotCode: 'LOTE-01', expiresOn: '2026-12-03',
-      quantity: '3.125', status: 'expiring', daysToExpiry: 14,
-      usable: true, suggested: true,
+      id: 'lote-1',
+      lotCode: 'LOTE-01',
+      expiresOn: '2026-12-03',
+      quantity: '3.125',
+      status: 'expiring',
+      daysToExpiry: 14,
+      usable: true,
+      suggested: true,
     };
     expect(mapStockLot(lot)).toEqual({
-      id: 'lote-1', code: 'LOTE-01', expiry: '2026-12-03',
-      balance: 3.125, status: 'expiring', usable: true, suggested: true,
+      id: 'lote-1',
+      code: 'LOTE-01',
+      expiry: '2026-12-03',
+      balance: 3.125,
+      status: 'expiring',
+      usable: true,
+      suggested: true,
     });
   });
 
   it('mantém lotes vencidos não utilizáveis e lotes sem validade', () => {
     const expired: LotDto = {
-      id: 'lote-2', lotCode: 'VENCIDO', expiresOn: '2026-01-01',
-      quantity: '2.000', status: 'expired', daysToExpiry: -10,
-      usable: false, suggested: false,
+      id: 'lote-2',
+      lotCode: 'VENCIDO',
+      expiresOn: '2026-01-01',
+      quantity: '2.000',
+      status: 'expired',
+      daysToExpiry: -10,
+      usable: false,
+      suggested: false,
     };
     expect(mapStockLot(expired).usable).toBe(false);
     expect(mapStockLot({ ...expired, status: 'no-expiry', expiresOn: null, usable: true }).expiry).toBeNull();

@@ -33,31 +33,14 @@ const itemSelect = {
 } satisfies Prisma.ItemSelect;
 
 // Mesmo catálogo de unidades do protótipo validado.
-const UNITS = [
-  'un',
-  'cx',
-  'pct',
-  'frasco',
-  'seringa',
-  'rolo',
-  'galão',
-  'dose',
-  'fardo',
-  'L',
-  'mL',
-  'kg',
-];
+const UNITS = ['un', 'cx', 'pct', 'frasco', 'seringa', 'rolo', 'galão', 'dose', 'fardo', 'L', 'mL', 'kg'];
 
 @Injectable()
 export class ItemsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(clinicId: string, query: ListItemsQueryDto): Promise<CatalogItemPageDto> {
-    const active = query.status
-      ? query.status === 'active'
-        ? 'true'
-        : 'false'
-      : (query.active ?? 'true');
+    const active = query.status ? (query.status === 'active' ? 'true' : 'false') : (query.active ?? 'true');
     if (
       query.status &&
       query.active &&
@@ -110,9 +93,7 @@ export class ItemsService {
     const data = items.slice(0, limit);
     const last = data[data.length - 1];
     const nextCursor =
-      items.length > limit && last
-        ? encodeKeysetCursor({ name: last.name, id: last.id, scope })
-        : null;
+      items.length > limit && last ? encodeKeysetCursor({ name: last.name, id: last.id, scope }) : null;
     return { data, page: { nextCursor, total } };
   }
 
@@ -224,12 +205,7 @@ export class ItemsService {
     return [...UNITS];
   }
 
-  private setActive(
-    clinicId: string,
-    itemId: string,
-    active: boolean,
-    userId: string,
-  ): Promise<CatalogItemDto> {
+  private setActive(clinicId: string, itemId: string, active: boolean, userId: string): Promise<CatalogItemDto> {
     return catalogTransaction(this.prisma, clinicId, async (tx) => {
       const before = await tx.item.findFirst({
         where: { id: itemId, clinicId },
@@ -274,10 +250,7 @@ export class ItemsService {
       });
   }
 
-  private checkTemperature(
-    recordsTemperature: boolean,
-    temperatureRange: string | null | undefined,
-  ): void {
+  private checkTemperature(recordsTemperature: boolean, temperatureRange: string | null | undefined): void {
     if (recordsTemperature && !temperatureRange?.trim()) {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',

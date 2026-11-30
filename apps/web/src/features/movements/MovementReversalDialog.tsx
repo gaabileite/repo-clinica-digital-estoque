@@ -8,7 +8,13 @@ import {
 import { reversalErrorMessage, useMovementReversal } from './api';
 import { formatMovementTime, formatQuantity, type Movement } from './model';
 
-export function MovementReversalDialog({ clinicId, movement, canReverseOthers, onClose, onSaved }: {
+export function MovementReversalDialog({
+  clinicId,
+  movement,
+  canReverseOthers,
+  onClose,
+  onSaved,
+}: {
   clinicId: string;
   movement: Movement;
   canReverseOthers: boolean;
@@ -44,16 +50,42 @@ export function MovementReversalDialog({ clinicId, movement, canReverseOthers, o
           <br />
           {movement.lot?.lotCode} · {formatMovementTime(movement.occurredAt)}
         </p>
-        <p className="text-sm text-muted">O estorno devolve a quantidade ao lote e mantém a saída original no histórico.</p>
-        {!canReverseOthers && <p className="text-sm text-muted">Seu perfil pode estornar apenas as próprias saídas em até 24 horas.</p>}
+        <p className="text-sm text-muted">
+          O estorno devolve a quantidade ao lote e mantém a saída original no histórico.
+        </p>
+        {!canReverseOthers && (
+          <p className="text-sm text-muted">Seu perfil pode estornar apenas as próprias saídas em até 24 horas.</p>
+        )}
         <div>
-          <label htmlFor={reasonId} className="block text-sm font-medium text-heading">Motivo do estorno</label>
-          <textarea id={reasonId} className={`${inputClass} mt-1`} rows={3} maxLength={500} required disabled={busy} value={reason} onChange={(event) => setReason(event.target.value)} />
+          <label htmlFor={reasonId} className="block text-sm font-medium text-heading">
+            Motivo do estorno
+          </label>
+          <textarea
+            id={reasonId}
+            className={`${inputClass} mt-1`}
+            rows={3}
+            maxLength={500}
+            required
+            disabled={busy}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
         </div>
-        {error && <p role="alert" className="rounded-lg border border-danger-line bg-danger-subtle p-3 text-sm text-danger-text">{error}</p>}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-danger-line bg-danger-subtle p-3 text-sm text-danger-text"
+          >
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" className={buttonClass} disabled={busy} onClick={onClose}>Cancelar</button>
-          <button type="submit" className={primaryClass} disabled={busy}>{busy ? 'Estornando...' : 'Confirmar estorno'}</button>
+          <button type="button" className={buttonClass} disabled={busy} onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className={primaryClass} disabled={busy}>
+            {busy ? 'Estornando...' : 'Confirmar estorno'}
+          </button>
         </div>
       </form>
     </CatalogDialog>

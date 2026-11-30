@@ -82,7 +82,12 @@ export interface ItemBalance {
  * Lotes sem saldo ficam de fora, a menos que `includeEmpty`: aí vêm por último, na ordem FEFO, nunca utilizáveis
  * nem sugeridos (a devolução pode voltar ao lote original depois que a retirada o zerou).
  */
-export function classifyLots(lots: LotInput[], alertLeadDays: number, today: Date, { includeEmpty = false }: { includeEmpty?: boolean } = {}): LotView[] {
+export function classifyLots(
+  lots: LotInput[],
+  alertLeadDays: number,
+  today: Date,
+  { includeEmpty = false }: { includeEmpty?: boolean } = {},
+): LotView[] {
   const view = (lot: LotInput, usableIfValid: boolean) => {
     const dated = lot.expiresOn !== null;
     const status: LotStatus = dated ? validityStatus(lot.expiresOn as string, alertLeadDays, today) : 'no-expiry';
@@ -117,7 +122,7 @@ export interface BalanceInput {
   leadTimeSamples: LeadTimeSample[];
   /** RF-04: margem de segurança em % (padrão 20). */
   safetyMarginPercent: number;
-/** Data civil de hoje (ver `civilToday`). */
+  /** Data civil de hoje (ver `civilToday`). */
   today: Date;
 }
 

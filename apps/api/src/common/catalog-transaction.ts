@@ -10,9 +10,17 @@ type ClinicReader = Pick<Prisma.TransactionClient, 'clinic' | '$queryRaw'>;
  * transações do catálogo da clínica. Sem `lock`, só lê: as saídas não podem pedir essa trava, senão voltam
  * a disputar a linha da clínica com as entradas (ver `catalogTransaction`).
  */
-export async function assertClinicActive(tx: ClinicReader, clinicId: string, { lock = false }: { lock?: boolean } = {}): Promise<void> {
+export async function assertClinicActive(
+  tx: ClinicReader,
+  clinicId: string,
+  { lock = false }: { lock?: boolean } = {},
+): Promise<void> {
   const clinic = lock
-    ? (await tx.$queryRaw<Array<{ active: boolean }>>`SELECT active FROM clinics WHERE id = ${clinicId}::uuid FOR NO KEY UPDATE`)[0]
+    ? (
+        await tx.$queryRaw<
+          Array<{ active: boolean }>
+        >`SELECT active FROM clinics WHERE id = ${clinicId}::uuid FOR NO KEY UPDATE`
+      )[0]
     : await tx.clinic.findUnique({ where: { id: clinicId }, select: { active: true } });
   if (!clinic) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Clínica não encontrada.' });
   if (!clinic.active) {

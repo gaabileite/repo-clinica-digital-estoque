@@ -35,6 +35,8 @@ describe('PermissionsService.mine', () => {
   it('returns copies, so changing the answer cannot change the permission matrix', () => {
     const result = service.mine({ userId: 'u1', profile: 'warehouse', clinicIds: ['clinic-1'] });
     result.permissions.push('stock:admin');
-    expect(service.mine({ userId: 'u1', profile: 'warehouse', clinicIds: [] }).permissions).not.toContain('stock:admin');
+    expect(service.mine({ userId: 'u1', profile: 'warehouse', clinicIds: [] }).permissions).not.toContain(
+      'stock:admin',
+    );
   });
 });

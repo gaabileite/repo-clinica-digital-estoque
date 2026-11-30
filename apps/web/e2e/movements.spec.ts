@@ -6,31 +6,60 @@ const clinicId = '02a48e15-987b-40b1-8494-f641cbe40802';
 const itemId = 'e453d80d-503a-4009-8d15-6b86b5b85b61';
 const lotId = 'a047002f-f371-4574-8ad0-fbe37c8dccaa';
 const movement: Movement = {
-  id: 'm1', occurredAt: '2026-11-25T02:30:00Z', kind: 'consumption',
+  id: 'm1',
+  occurredAt: '2026-11-25T02:30:00Z',
+  kind: 'consumption',
   item: { id: itemId, code: 'INS-0001', name: 'Luva', unit: 'cx', categoryName: 'EPI' },
   lot: { id: lotId, lotCode: 'LOTE-A', expiresOn: '2027-01-02' },
-  quantity: '-2.125', userId: 'justino-dev', userName: 'Justino',
-  reason: 'Procedimento', recipient: null, returnedBy: null, origin: 'manual',
-  reversalOfId: null, reversedById: null,
+  quantity: '-2.125',
+  userId: 'justino-dev',
+  userName: 'Justino',
+  reason: 'Procedimento',
+  recipient: null,
+  returnedBy: null,
+  origin: 'manual',
+  reversalOfId: null,
+  reversedById: null,
 };
 const lotList = {
   item: { ...movement.item, expiryAlertLeadDays: 30 },
-  data: [{ id: lotId, lotCode: 'LOTE-A', expiresOn: '2027-01-02', quantity: '10.000', status: 'valid', daysToExpiry: 38, usable: true, suggested: true }],
+  data: [
+    {
+      id: lotId,
+      lotCode: 'LOTE-A',
+      expiresOn: '2027-01-02',
+      quantity: '10.000',
+      status: 'valid',
+      daysToExpiry: 38,
+      usable: true,
+      suggested: true,
+    },
+  ],
 };
 const movementsUrl = `**/api/v1/clinics/${clinicId}/movements?*`;
 const adjustmentUrl = `**/api/v1/clinics/${clinicId}/lots/${lotId}/adjustments`;
-const response = (data = [movement], nextCursor: string | null = null, total = data.length) => ({ data, page: { total, nextCursor } });
+const response = (data = [movement], nextCursor: string | null = null, total = data.length) => ({
+  data,
+  page: { total, nextCursor },
+});
 
 async function session(page: Page, permissions = ['stock:read', 'stock:adjust'], clinics = [clinicId]) {
-  await page.route('**/api/v1/me/permissions', (route) => route.fulfill({ json: { profile: 'admin', permissions, clinics } }));
+  await page.route('**/api/v1/me/permissions', (route) =>
+    route.fulfill({ json: { profile: 'admin', permissions, clinics } }),
+  );
 }
 
 test.beforeEach(async ({ page }) => {
   await session(page);
   await page.route(movementsUrl, (route) => route.fulfill({ json: response() }));
-  await page.route(`**/api/v1/clinics/${clinicId}/items?*`, (route) => route.fulfill({ json: {
-    data: [{ ...movement.item, active: true }], page: { nextCursor: null, total: 1 },
-  } }));
+  await page.route(`**/api/v1/clinics/${clinicId}/items?*`, (route) =>
+    route.fulfill({
+      json: {
+        data: [{ ...movement.item, active: true }],
+        page: { nextCursor: null, total: 1 },
+      },
+    }),
+  );
   await page.route(`**/api/v1/clinics/${clinicId}/items/${itemId}/lots`, (route) => route.fulfill({ json: lotList }));
 });
 
@@ -44,10 +73,14 @@ async function openAdjustment(page: Page) {
 }
 
 test('exibe dados históricos, sinal, fuso, autoria e vínculos de estorno', async ({ page }) => {
-  await page.route(movementsUrl, (route) => route.fulfill({ json: response([
-    { ...movement, reversedById: 'm2' },
-    { ...movement, id: 'm2', kind: 'reversal', quantity: '2.125', reversalOfId: 'm1', reason: 'Engano' },
-  ]) }));
+  await page.route(movementsUrl, (route) =>
+    route.fulfill({
+      json: response([
+        { ...movement, reversedById: 'm2' },
+        { ...movement, id: 'm2', kind: 'reversal', quantity: '2.125', reversalOfId: 'm1', reason: 'Engano' },
+      ]),
+    }),
+  );
   await page.goto('/movements');
   await expect(page.getByRole('cell', { name: '−2,125 cx', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: '+2,125 cx', exact: true })).toBeVisible();
@@ -64,7 +97,9 @@ test('filtra no servidor e reinicia o cursor ao mudar a consulta', async ({ page
     const query = new URL(route.request().url()).searchParams;
     requests.push(query);
     if (query.has('code')) return route.fulfill({ json: response([]) });
-    return route.fulfill({ json: query.has('cursor') ? response([{ ...movement, id: 'm2' }], null, 2) : response([movement], 'cursor-2', 2) });
+    return route.fulfill({
+      json: query.has('cursor') ? response([{ ...movement, id: 'm2' }], null, 2) : response([movement], 'cursor-2', 2),
+    });
   });
   await page.goto('/movements');
   await page.getByRole('button', { name: 'Carregar mais movimentações' }).click();
@@ -77,7 +112,15 @@ test('filtra no servidor e reinicia o cursor ao mudar a consulta', async ({ page
   await page.getByLabel('Data final').fill('2026-11-24');
   await page.getByRole('button', { name: 'Aplicar filtros' }).click();
   await expect(page.getByText('Nenhuma movimentação encontrada', { exact: true })).toBeVisible();
-  expect(Object.fromEntries(requests.at(-1)!)).toEqual({ limit: '50', code: 'INS-0020', kind: 'loan', userId: 'usuario-x', lot: 'LOTE B', from: '2026-11-01', to: '2026-11-24' });
+  expect(Object.fromEntries(requests.at(-1)!)).toEqual({
+    limit: '50',
+    code: 'INS-0020',
+    kind: 'loan',
+    userId: 'usuario-x',
+    lot: 'LOTE B',
+    from: '2026-11-01',
+    to: '2026-11-24',
+  });
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(page.getByRole('rowheader', { name: 'Luva INS-0001' }).first()).toBeVisible();
   await expect(page.getByLabel('Código do insumo')).toHaveValue('');
@@ -141,7 +184,10 @@ test('trocar clínica remove linhas, filtros e formulários da anterior', async 
 test('sem clínica não consulta dados e sem permissão não oferece ajuste', async ({ page }) => {
   let calls = 0;
   await session(page, ['stock:read'], []);
-  await page.route(movementsUrl, (route) => { calls += 1; return route.fulfill({ json: response() }); });
+  await page.route(movementsUrl, (route) => {
+    calls += 1;
+    return route.fulfill({ json: response() });
+  });
   await page.goto('/movements');
   await expect(page.getByText('Clínica não selecionada', { exact: true })).toBeVisible();
   expect(calls).toBe(0);
@@ -155,8 +201,19 @@ test('ajuste aceita zero, exige justificativa e envia Idempotency-Key', async ({
   let body: unknown;
   let key: string | undefined;
   await page.route(adjustmentUrl, (route) => {
-    body = route.request().postDataJSON(); key = route.request().headers()['idempotency-key'];
-    return route.fulfill({ status: 201, json: { movementId: 'adj1', itemId, lotId, previousQuantity: '10.000', countedQuantity: '0.000', difference: '-10.000' } });
+    body = route.request().postDataJSON();
+    key = route.request().headers()['idempotency-key'];
+    return route.fulfill({
+      status: 201,
+      json: {
+        movementId: 'adj1',
+        itemId,
+        lotId,
+        previousQuantity: '10.000',
+        countedQuantity: '0.000',
+        difference: '-10.000',
+      },
+    });
   });
   await page.goto('/movements');
   const dialog = await openAdjustment(page);
@@ -196,7 +253,19 @@ test('reenvio após erro conserva chave e dados; editar o corpo gera outra chave
 });
 
 test('ajuste sem diferença informa que não criou movimentação', async ({ page }) => {
-  await page.route(adjustmentUrl, (route) => route.fulfill({ status: 201, json: { movementId: null, itemId, lotId, previousQuantity: '10.000', countedQuantity: '10.000', difference: '0.000' } }));
+  await page.route(adjustmentUrl, (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        movementId: null,
+        itemId,
+        lotId,
+        previousQuantity: '10.000',
+        countedQuantity: '10.000',
+        difference: '0.000',
+      },
+    }),
+  );
   await page.goto('/movements');
   const dialog = await openAdjustment(page);
   await dialog.getByLabel('Quantidade contada', { exact: true }).fill('10');
@@ -235,10 +304,25 @@ test('estorna uma saída, conserva o motivo e a chave no reenvio, e atualiza o h
   const keys: string[] = [];
   let recorded = false;
 
-  await page.route(movementsUrl, (route) => route.fulfill({ json: response(recorded ? [
-    { ...movement, id: 'm2', kind: 'reversal', quantity: '2.125', reason: 'Contagem incorreta', reversalOfId: 'm1' },
-    { ...movement, reversedById: 'm2' },
-  ] : [movement, { ...movement, id: 'entry', kind: 'entry', quantity: '1.000' }]) }));
+  await page.route(movementsUrl, (route) =>
+    route.fulfill({
+      json: response(
+        recorded
+          ? [
+              {
+                ...movement,
+                id: 'm2',
+                kind: 'reversal',
+                quantity: '2.125',
+                reason: 'Contagem incorreta',
+                reversalOfId: 'm1',
+              },
+              { ...movement, reversedById: 'm2' },
+            ]
+          : [movement, { ...movement, id: 'entry', kind: 'entry', quantity: '1.000' }],
+      ),
+    }),
+  );
   await page.route(reversalUrl, (route) => {
     const request = route.request();
     expect(request.method()).toBe('POST');
@@ -271,9 +355,12 @@ test('estorna uma saída, conserva o motivo e a chave no reenvio, e atualiza o h
 
 test('estorno conserva o formulário e explica a recusa por autoria', async ({ page }) => {
   await session(page, ['stock:read', 'stock:withdraw']);
-  await page.route(`**/api/v1/clinics/${clinicId}/movements/m1/reversals`, (route) => route.fulfill({
-    status: 403, json: { detail: 'Você só pode estornar a sua própria saída.' },
-  }));
+  await page.route(`**/api/v1/clinics/${clinicId}/movements/m1/reversals`, (route) =>
+    route.fulfill({
+      status: 403,
+      json: { detail: 'Você só pode estornar a sua própria saída.' },
+    }),
+  );
   await page.goto('/movements');
   await page.getByRole('button', { name: 'Estornar', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Estornar movimentação' });

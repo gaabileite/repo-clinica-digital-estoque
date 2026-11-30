@@ -15,7 +15,11 @@ const input: SendNotificationInput = {
 describe('MockNotificationsAdapter', () => {
   it('registers an alert category', async () => {
     const adapter = new MockNotificationsAdapter();
-    await adapter.registerCategory({ id: 'stock.critical-level', name: 'Critical level', defaultChannels: ['app', 'email'] });
+    await adapter.registerCategory({
+      id: 'stock.critical-level',
+      name: 'Critical level',
+      defaultChannels: ['app', 'email'],
+    });
     expect(adapter.getCategories().map((c) => c.id)).toEqual(['stock.critical-level']);
   });
 

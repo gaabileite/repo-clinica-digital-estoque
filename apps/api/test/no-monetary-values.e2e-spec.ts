@@ -31,13 +31,21 @@ describe.skipIf(!url)('RNF-05: no monetary value without the budget scope (e2e, 
     app = moduleRef.createNestApplication();
     // O mesmo pipe do main.ts, para os parâmetros de consulta serem conferidos como um cliente de verdade veria.
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
     );
     await app.init();
     prisma = moduleRef.get(PrismaService);
 
     const clinic = await prisma.clinic.findFirstOrThrow({ where: { items: { some: { unitCost: { not: null } } } } });
-    const item = await prisma.item.findFirstOrThrow({ where: { clinicId: clinic.id, active: true }, select: { id: true, code: true } });
+    const item = await prisma.item.findFirstOrThrow({
+      where: { clinicId: clinic.id, active: true },
+      select: { id: true, code: true },
+    });
     users['token-superuser'] = { userId: 'e2e-rnf05-super', profile: 'superuser', clinicIds: [] };
     users['token-admin'] = { userId: 'e2e-rnf05-admin', profile: 'admin', clinicIds: [clinic.id] };
     users['token-warehouse'] = { userId: 'e2e-rnf05-wh', profile: 'warehouse', clinicIds: [clinic.id] };

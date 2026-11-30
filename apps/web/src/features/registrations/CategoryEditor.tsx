@@ -62,9 +62,7 @@ export function CategoryEditor({
     >
       <form noValidate onSubmit={(event) => void submit(event)}>
         <div className="space-y-4 p-5 sm:p-6">
-          {mutation.isError && (
-            <ErrorState title="Categoria não salva" message={catalogErrorMessage(mutation.error)} />
-          )}
+          {mutation.isError && <ErrorState title="Categoria não salva" message={catalogErrorMessage(mutation.error)} />}
           <label className="flex flex-col gap-1.5 text-sm font-medium text-heading">
             Nome da categoria *
             <input
@@ -88,18 +86,11 @@ export function CategoryEditor({
             </p>
           )}
           {category && (
-            <p className="text-sm text-muted">
-              O novo nome será exibido em todos os insumos desta categoria.
-            </p>
+            <p className="text-sm text-muted">O novo nome será exibido em todos os insumos desta categoria.</p>
           )}
         </div>
         <div className="flex justify-end gap-3 border-t border-line px-5 py-4">
-          <button
-            type="button"
-            disabled={mutation.isPending}
-            className={catalogButtonClass}
-            onClick={onClose}
-          >
+          <button type="button" disabled={mutation.isPending} className={catalogButtonClass} onClick={onClose}>
             Cancelar
           </button>
           <button type="submit" disabled={mutation.isPending} className={catalogPrimaryClass}>

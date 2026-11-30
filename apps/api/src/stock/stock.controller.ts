@@ -48,7 +48,10 @@ export class StockController {
   @RequirePermissions('stock:read')
   @ApiOperation({ summary: 'Consumo médio de 30 dias e média aprendida (E-15)' })
   @ApiOkResponse({ type: ConsumptionProfileDto })
-  consumptionProfile(@Param('clinicId', new ParseUUIDPipe()) clinicId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string) {
+  consumptionProfile(
+    @Param('clinicId', new ParseUUIDPipe()) clinicId: string,
+    @Param('itemId', new ParseUUIDPipe()) itemId: string,
+  ) {
     return this.service.consumptionProfile(clinicId, itemId);
   }
 

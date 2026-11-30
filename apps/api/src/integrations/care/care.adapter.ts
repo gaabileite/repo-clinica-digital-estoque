@@ -13,7 +13,7 @@ export interface CareProcedureExecution {
   clinicId: string;
   procedureId: string;
   status: 'completed' | 'cancelled';
-/** Instante ISO 8601 (UTC). */
+  /** Instante ISO 8601 (UTC). */
   occurredAt: string;
 }
 

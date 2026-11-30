@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clinicLabel, defaultDevSession, DEV_SESSION_KEY, readDevSession, saveDevSession, SEED_CLINICS } from './dev-session';
+import {
+  clinicLabel,
+  defaultDevSession,
+  DEV_SESSION_KEY,
+  readDevSession,
+  saveDevSession,
+  SEED_CLINICS,
+} from './dev-session';
 
 /** localStorage em memória: os testes do web rodam em ambiente node. */
 function fakeStorage() {
@@ -16,7 +23,11 @@ describe('sessão de desenvolvimento', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('sem nada gravado, é o Administrador nas duas clínicas com dados do seed', () => {
-    expect(readDevSession()).toEqual({ userId: 'dev-admin', profile: 'admin', clinicIds: [SEED_CLINICS[0].id, SEED_CLINICS[1].id] });
+    expect(readDevSession()).toEqual({
+      userId: 'dev-admin',
+      profile: 'admin',
+      clinicIds: [SEED_CLINICS[0].id, SEED_CLINICS[1].id],
+    });
   });
 
   it('usa a sessão gravada pelo seletor de perfil', () => {

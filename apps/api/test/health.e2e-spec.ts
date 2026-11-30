@@ -32,7 +32,9 @@ describe('health (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     const app = moduleRef.createNestApplication();
     await app.init();
-    await request(app.getHttpServer()).get('/health/ready').expect(200, { status: 'ready', checks: { database: 'up' } });
+    await request(app.getHttpServer())
+      .get('/health/ready')
+      .expect(200, { status: 'ready', checks: { database: 'up' } });
     await app.close();
   });
 });

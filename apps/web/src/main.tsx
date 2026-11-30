@@ -62,7 +62,9 @@ function DevProfilePicker() {
         className="rounded-md border border-line-strong bg-surface px-2 py-2 text-body"
       >
         {DEV_PROFILES.map((p) => (
-          <option key={p.profile} value={p.profile}>{p.label}</option>
+          <option key={p.profile} value={p.profile}>
+            {p.label}
+          </option>
         ))}
       </select>
     </label>

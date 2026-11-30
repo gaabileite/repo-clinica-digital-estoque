@@ -56,9 +56,14 @@ export class IncorrectReceiptsController {
   @Idempotent()
   @ApiOperation({
     summary: 'Incorpora ao estoque após o prazo (gera entrada) (E-37)',
-    description: 'Só depois do prazo (409 STOCK_DEADLINE_NOT_REACHED antes). Informe o insumo; lote e validade se ele controla lote.',
+    description:
+      'Só depois do prazo (409 STOCK_DEADLINE_NOT_REACHED antes). Informe o insumo; lote e validade se ele controla lote.',
   })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Reenviar com o mesmo corpo devolve a resposta original.' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Reenviar com o mesmo corpo devolve a resposta original.',
+  })
   @ApiCreatedResponse({ type: IncorporationDto })
   incorporate(
     @Param('clinicId', ParseUUIDPipe) clinicId: string,

@@ -26,12 +26,20 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
   let inactiveClinicId: string;
   const users: Record<string, AuthContext> = {};
 
-  const get = (path: string, token = 'admin') => request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
+  const get = (path: string, token = 'admin') =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
   const post = (path: string, body: object, token = 'admin') =>
-    request(app.getHttpServer()).post(path).set('Authorization', `Bearer ${token}`).set('Idempotency-Key', randomUUID()).send(body);
+    request(app.getHttpServer())
+      .post(path)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send(body);
 
   async function cleanup() {
-    const clinics = await prisma.clinic.findMany({ where: { name: { startsWith: 'E2E Review' } }, select: { id: true } });
+    const clinics = await prisma.clinic.findMany({
+      where: { name: { startsWith: 'E2E Review' } },
+      select: { id: true },
+    });
     const clinicIds = clinics.map((c) => c.id);
     if (clinicIds.length) {
       await prisma.outboxEvent.deleteMany({ where: { clinicId: { in: clinicIds } } });
@@ -54,7 +62,9 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
       create: { clinicId: clinic, name: 'EPI' },
       update: {},
     });
-    return prisma.item.create({ data: { clinicId: clinic, code, name: `Insumo ${code}`, categoryId: category.id, unit: 'un', ...data } });
+    return prisma.item.create({
+      data: { clinicId: clinic, code, name: `Insumo ${code}`, categoryId: category.id, unit: 'un', ...data },
+    });
   }
 
   beforeAll(async () => {
@@ -64,7 +74,14 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
       .useValue({ verify: async (token: string) => users[token] })
       .compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
     prisma = moduleRef.get(PrismaService);
 
@@ -96,11 +113,20 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
 
   it('refuses withdrawals and adjustments in an inactive clinic with 409 CLINIC_INACTIVE, and changes no balance', async () => {
     const item = await newItem(inactiveClinicId, 'INS-9101');
-    const lot = await prisma.lot.create({ data: { clinicId: inactiveClinicId, itemId: item.id, lotCode: 'IN-1', expiresOn: civil(100), quantity: '5.000' } });
+    const lot = await prisma.lot.create({
+      data: { clinicId: inactiveClinicId, itemId: item.id, lotCode: 'IN-1', expiresOn: civil(100), quantity: '5.000' },
+    });
 
-    const withdrawal = await post(`/clinics/${inactiveClinicId}/withdrawals`, { code: item.code, quantity: '1', kind: 'consumption' }).expect(409);
+    const withdrawal = await post(`/clinics/${inactiveClinicId}/withdrawals`, {
+      code: item.code,
+      quantity: '1',
+      kind: 'consumption',
+    }).expect(409);
     expect(withdrawal.body.code).toBe('CLINIC_INACTIVE');
-    const adjustment = await post(`/clinics/${inactiveClinicId}/lots/${lot.id}/adjustments`, { countedQuantity: '2', justification: 'contagem' }).expect(409);
+    const adjustment = await post(`/clinics/${inactiveClinicId}/lots/${lot.id}/adjustments`, {
+      countedQuantity: '2',
+      justification: 'contagem',
+    }).expect(409);
     expect(adjustment.body.code).toBe('CLINIC_INACTIVE');
 
     expect((await prisma.lot.findUniqueOrThrow({ where: { id: lot.id } })).quantity.toFixed(3)).toBe('5.000');
@@ -109,9 +135,17 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
 
   it('finds the item by code ignoring case in the return and in the weekly consumption', async () => {
     const item = await newItem(clinicId, 'INS-9201');
-    const lot = await prisma.lot.create({ data: { clinicId, itemId: item.id, lotCode: 'RT-1', expiresOn: civil(100), quantity: '0.000' } });
+    const lot = await prisma.lot.create({
+      data: { clinicId, itemId: item.id, lotCode: 'RT-1', expiresOn: civil(100), quantity: '0.000' },
+    });
 
-    const returned = await post(`/clinics/${clinicId}/returns`, { code: 'ins-9201', quantity: '1', lotId: lot.id, returnedBy: 'Ana', note: '  sobrou  ' }).expect(201);
+    const returned = await post(`/clinics/${clinicId}/returns`, {
+      code: 'ins-9201',
+      quantity: '1',
+      lotId: lot.id,
+      returnedBy: 'Ana',
+      note: '  sobrou  ',
+    }).expect(201);
     expect(returned.body.lotQuantity).toBe('1');
     const movement = await prisma.movement.findUniqueOrThrow({ where: { id: returned.body.id } });
     expect(movement.reason).toBe('sobrou');
@@ -122,14 +156,24 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
 
   it('lists the emptied lots only with includeEmpty, after the lots with balance and never usable', async () => {
     const item = await newItem(clinicId, 'INS-9301');
-    await prisma.lot.create({ data: { clinicId, itemId: item.id, lotCode: 'E-FULL', expiresOn: civil(200), quantity: '3.000' } });
-    await prisma.lot.create({ data: { clinicId, itemId: item.id, lotCode: 'E-ZERO', expiresOn: civil(50), quantity: '0.000' } });
+    await prisma.lot.create({
+      data: { clinicId, itemId: item.id, lotCode: 'E-FULL', expiresOn: civil(200), quantity: '3.000' },
+    });
+    await prisma.lot.create({
+      data: { clinicId, itemId: item.id, lotCode: 'E-ZERO', expiresOn: civil(50), quantity: '0.000' },
+    });
 
     const plain = await get(`/clinics/${clinicId}/items/${item.id}/lots`).expect(200);
     expect(plain.body.data.map((l: { lotCode: string }) => l.lotCode)).toEqual(['E-FULL']);
 
     const all = await get(`/clinics/${clinicId}/items/${item.id}/lots?includeEmpty=true`).expect(200);
-    expect(all.body.data.map((l: { lotCode: string; usable: boolean; suggested: boolean }) => [l.lotCode, l.usable, l.suggested])).toEqual([
+    expect(
+      all.body.data.map((l: { lotCode: string; usable: boolean; suggested: boolean }) => [
+        l.lotCode,
+        l.usable,
+        l.suggested,
+      ]),
+    ).toEqual([
       ['E-FULL', true, true],
       ['E-ZERO', false, false],
     ]);
@@ -138,11 +182,19 @@ describe.skipIf(!url)('review fixes (e2e, real database)', () => {
 
   it('refuses to reverse a withdrawal of an item deactivated afterwards (422 STOCK_ITEM_INACTIVE), and changes no balance', async () => {
     const item = await newItem(clinicId, 'INS-9401');
-    const lot = await prisma.lot.create({ data: { clinicId, itemId: item.id, lotCode: 'RV-1', expiresOn: civil(100), quantity: '5.000' } });
-    const withdrawal = await post(`/clinics/${clinicId}/withdrawals`, { code: item.code, quantity: '2', kind: 'consumption' }).expect(201);
+    const lot = await prisma.lot.create({
+      data: { clinicId, itemId: item.id, lotCode: 'RV-1', expiresOn: civil(100), quantity: '5.000' },
+    });
+    const withdrawal = await post(`/clinics/${clinicId}/withdrawals`, {
+      code: item.code,
+      quantity: '2',
+      kind: 'consumption',
+    }).expect(201);
     await prisma.item.update({ where: { id: item.id }, data: { active: false } });
 
-    const reversal = await post(`/clinics/${clinicId}/movements/${withdrawal.body.movements[0].id}/reversals`, { reason: 'engano' }).expect(422);
+    const reversal = await post(`/clinics/${clinicId}/movements/${withdrawal.body.movements[0].id}/reversals`, {
+      reason: 'engano',
+    }).expect(422);
     expect(reversal.body.code).toBe('STOCK_ITEM_INACTIVE');
     expect((await prisma.lot.findUniqueOrThrow({ where: { id: lot.id } })).quantity.toFixed(3)).toBe('3.000');
   });

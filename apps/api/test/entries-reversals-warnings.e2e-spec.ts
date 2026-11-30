@@ -35,32 +35,72 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
   const users: Record<string, AuthContext> = {};
   let seq = 0;
 
-  const call = (method: 'get' | 'post', path: string, token: string) => request(app.getHttpServer())[method](path).set('Authorization', `Bearer ${token}`);
+  const call = (method: 'get' | 'post', path: string, token: string) =>
+    request(app.getHttpServer())[method](path).set('Authorization', `Bearer ${token}`);
   const get = (path: string, token = 'admin') => call('get', path, token);
   const send = (path: string, body: object, key: string | null = randomUUID(), token = 'admin') => {
     const req = call('post', path, token);
     return (key !== null ? req.set('Idempotency-Key', key) : req).send(body);
   };
-  const withdraw = (body: object, token = 'admin', clinic = () => clinicId) => send(`/clinics/${clinic()}/withdrawals`, body, randomUUID(), token);
-  const receive = (body: object, key: string | null = randomUUID(), token = 'admin') => send(`/clinics/${clinicId}/receipts`, body, key, token);
-  const reverse = (movementId: string, body: object = { reason: 'Lançada por engano' }, token = 'admin', key: string | null = randomUUID()) =>
-    send(`/clinics/${clinicId}/movements/${movementId}/reversals`, body, key, token);
+  const withdraw = (body: object, token = 'admin', clinic = () => clinicId) =>
+    send(`/clinics/${clinic()}/withdrawals`, body, randomUUID(), token);
+  const receive = (body: object, key: string | null = randomUUID(), token = 'admin') =>
+    send(`/clinics/${clinicId}/receipts`, body, key, token);
+  const reverse = (
+    movementId: string,
+    body: object = { reason: 'Lançada por engano' },
+    token = 'admin',
+    key: string | null = randomUUID(),
+  ) => send(`/clinics/${clinicId}/movements/${movementId}/reversals`, body, key, token);
 
-  const newItem = async (name: string, data: Record<string, unknown> = {}, clinic = clinicId, category = categoryId) => {
+  const newItem = async (
+    name: string,
+    data: Record<string, unknown> = {},
+    clinic = clinicId,
+    category = categoryId,
+  ) => {
     seq += 1;
     const item = await prisma.item.create({
-      data: { clinicId: clinic, code: `INS-${String(seq).padStart(4, '0')}`, name, categoryId: category, unit: 'un', estimatedLeadTimeDays: 7, ...data },
+      data: {
+        clinicId: clinic,
+        code: `INS-${String(seq).padStart(4, '0')}`,
+        name,
+        categoryId: category,
+        unit: 'un',
+        estimatedLeadTimeDays: 7,
+        ...data,
+      },
     });
     ids[name] = item.id;
     codes[name] = item.code;
     return item;
   };
   const newLot = async (key: string, itemName: string, lotCode: string, expDays: number | null, quantity: string) => {
-    lots[key] = (await prisma.lot.create({ data: { clinicId, itemId: ids[itemName], lotCode, expiresOn: expDays === null ? null : civil(expDays), quantity } })).id;
+    lots[key] = (
+      await prisma.lot.create({
+        data: {
+          clinicId,
+          itemId: ids[itemName],
+          lotCode,
+          expiresOn: expDays === null ? null : civil(expDays),
+          quantity,
+        },
+      })
+    ).id;
   };
   const move = (itemName: string, kind: 'CONSUMPTION' | 'RETURN', quantity: string, agoDays: number) =>
-    prisma.movement.create({ data: { clinicId, itemId: ids[itemName], kind, quantity, userId: 'e2e-flow-seed', occurredAt: new Date(Date.now() - agoDays * DAY) } });
-  const quantityOf = async (key: string) => (await prisma.lot.findUniqueOrThrow({ where: { id: lots[key] } })).quantity.toFixed(3);
+    prisma.movement.create({
+      data: {
+        clinicId,
+        itemId: ids[itemName],
+        kind,
+        quantity,
+        userId: 'e2e-flow-seed',
+        occurredAt: new Date(Date.now() - agoDays * DAY),
+      },
+    });
+  const quantityOf = async (key: string) =>
+    (await prisma.lot.findUniqueOrThrow({ where: { id: lots[key] } })).quantity.toFixed(3);
   const balanceRow = async (itemName: string) => {
     const res = await get(`/clinics/${clinicId}/balances?q=${encodeURIComponent(itemName)}`).expect(200);
     return res.body.data.find((r: { name: string }) => r.name === itemName);
@@ -101,7 +141,14 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       })
       .compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
     prisma = moduleRef.get(PrismaService);
 
@@ -144,8 +191,10 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
   });
 
   describe('E4-H2 avisos de retirada (RN-09, RN-10)', () => {
-    const availability = (item: string, query: string) => get(`/clinics/${clinicId}/items/${ids[item]}/availability?${query}`);
-    const alertsOf = (kind: string) => prisma.alert.findMany({ where: { clinicId, itemId: ids.Luva, kind: kind as never, clearedAt: null } });
+    const availability = (item: string, query: string) =>
+      get(`/clinics/${clinicId}/items/${ids[item]}/availability?${query}`);
+    const alertsOf = (kind: string) =>
+      prisma.alert.findMany({ where: { clinicId, itemId: ids.Luva, kind: kind as never, clearedAt: null } });
 
     it('a tela é avisada antes de confirmar: lote diferente do sugerido (E-14 com lotId)', async () => {
       const res = await availability('Luva', `quantity=2&lotId=${lots['luva-far']}`).expect(200);
@@ -160,26 +209,44 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
 
     it('o lote sugerido, ou nenhum lote escolhido, não avisa', async () => {
       expect((await availability('Luva', 'quantity=2').expect(200)).body.warnings).toEqual([]);
-      expect((await availability('Luva', `quantity=2&lotId=${lots['luva-near']}`).expect(200)).body.warnings).toEqual([]);
+      expect((await availability('Luva', `quantity=2&lotId=${lots['luva-near']}`).expect(200)).body.warnings).toEqual(
+        [],
+      );
     });
 
     it('quantidade acima de max(3× a média, 1): média 1 por dia dá limite 3', async () => {
       expect((await availability('Luva', 'quantity=3').expect(200)).body.warnings).toEqual([]);
       const res = await availability('Luva', 'quantity=3.001').expect(200);
       expect(res.body.warnings.map((w: { code: string }) => w.code)).toEqual(['QUANTITY_ABOVE_DAILY_AVERAGE']);
-      expect(res.body.warnings[0].details).toMatchObject({ avgDailyConsumption: '1.000', threshold: '3.000', multiplier: '3' });
+      expect(res.body.warnings[0].details).toMatchObject({
+        avgDailyConsumption: '1.000',
+        threshold: '3.000',
+        multiplier: '3',
+      });
     });
 
     it('prévia com lote vencido: 422; lote de outro insumo: 404', async () => {
-      const vencido = await prisma.lot.create({ data: { clinicId, itemId: ids.Luva, lotCode: 'L-OLD', expiresOn: civil(-3), quantity: '5.000' } });
-      expect((await availability('Luva', `quantity=1&lotId=${vencido.id}`).expect(422)).body.code).toBe('STOCK_LOT_EXPIRED');
+      const vencido = await prisma.lot.create({
+        data: { clinicId, itemId: ids.Luva, lotCode: 'L-OLD', expiresOn: civil(-3), quantity: '5.000' },
+      });
+      expect((await availability('Luva', `quantity=1&lotId=${vencido.id}`).expect(422)).body.code).toBe(
+        'STOCK_LOT_EXPIRED',
+      );
       await availability('Luva', `quantity=1&lotId=${lots.gaze}`).expect(404);
       await prisma.lot.delete({ where: { id: vencido.id } });
     });
 
     it('confirmada, a retirada sai com os avisos e o Administrador é alertado com os detalhes', async () => {
-      const res = await withdraw({ code: codes.Luva, quantity: '5.000', kind: 'consumption', lotId: lots['luva-far'] }).expect(201);
-      expect(res.body.warnings.map((w: { code: string }) => w.code)).toEqual(['LOT_NOT_NEAREST_EXPIRY', 'QUANTITY_ABOVE_DAILY_AVERAGE']);
+      const res = await withdraw({
+        code: codes.Luva,
+        quantity: '5.000',
+        kind: 'consumption',
+        lotId: lots['luva-far'],
+      }).expect(201);
+      expect(res.body.warnings.map((w: { code: string }) => w.code)).toEqual([
+        'LOT_NOT_NEAREST_EXPIRY',
+        'QUANTITY_ABOVE_DAILY_AVERAGE',
+      ]);
       expect(res.body.movements[0].lot.lotCode).toBe('L-FAR');
       expect(await quantityOf('luva-far')).toBe('95.000');
 
@@ -191,7 +258,10 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       expect(high.body).toContain('5.000');
 
       const events = await prisma.outboxEvent.findMany({ where: { clinicId, type: 'stock.alert.raised' } });
-      expect(events.map((e) => (e.payload as { kind: string }).kind).sort()).toEqual(['high-withdrawal', 'lot-not-nearest']);
+      expect(events.map((e) => (e.payload as { kind: string }).kind).sort()).toEqual([
+        'high-withdrawal',
+        'lot-not-nearest',
+      ]);
       expect(events[0].payload).toMatchObject({ profiles: ['admin'], itemId: ids.Luva, userId: 'e2e-flow-admin' });
       expect((events[0].payload as { movementIds: string[] }).movementIds).toEqual([res.body.movements[0].id]);
     });
@@ -199,7 +269,9 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
     it('a segunda ocorrência atualiza o alerta aberto e publica novo evento', async () => {
       await withdraw({ code: codes.Luva, quantity: '4.000', kind: 'consumption' }).expect(201);
       expect(await alertsOf('HIGH_WITHDRAWAL')).toHaveLength(1);
-      const events = await prisma.outboxEvent.count({ where: { clinicId, type: 'stock.alert.raised', payload: { path: ['kind'], equals: 'high-withdrawal' } } });
+      const events = await prisma.outboxEvent.count({
+        where: { clinicId, type: 'stock.alert.raised', payload: { path: ['kind'], equals: 'high-withdrawal' } },
+      });
       expect(events).toBe(2);
     });
 
@@ -212,11 +284,19 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
 
     it('o múltiplo vem do parâmetro highWithdrawalMultiplier', async () => {
       const before = await prisma.setting.findUnique({ where: { key: 'highWithdrawalMultiplier' } });
-      await prisma.setting.upsert({ where: { key: 'highWithdrawalMultiplier' }, update: { value: 100 }, create: { key: 'highWithdrawalMultiplier', value: 100 } });
+      await prisma.setting.upsert({
+        where: { key: 'highWithdrawalMultiplier' },
+        update: { value: 100 },
+        create: { key: 'highWithdrawalMultiplier', value: 100 },
+      });
       try {
         expect((await availability('Luva', 'quantity=50').expect(200)).body.warnings).toEqual([]);
       } finally {
-        if (before) await prisma.setting.update({ where: { key: 'highWithdrawalMultiplier' }, data: { value: before.value as number } });
+        if (before)
+          await prisma.setting.update({
+            where: { key: 'highWithdrawalMultiplier' },
+            data: { value: before.value as number },
+          });
         else await prisma.setting.delete({ where: { key: 'highWithdrawalMultiplier' } });
       }
     });
@@ -256,7 +336,9 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
     it('o estorno em si não é estornado, e entradas, devoluções e ajustes não são saídas (409)', async () => {
       const reversal = await prisma.movement.findFirstOrThrow({ where: { clinicId, reversalOfId: original.id } });
       expect((await reverse(reversal.id).expect(409)).body.code).toBe('STOCK_REVERSAL_NOT_ALLOWED');
-      const entry = await prisma.movement.create({ data: { clinicId, itemId: ids.Gaze, lotId: lots.gaze, kind: 'ENTRY', quantity: '1.000', userId: 'u' } });
+      const entry = await prisma.movement.create({
+        data: { clinicId, itemId: ids.Gaze, lotId: lots.gaze, kind: 'ENTRY', quantity: '1.000', userId: 'u' },
+      });
       expect((await reverse(entry.id).expect(409)).body.code).toBe('STOCK_REVERSAL_NOT_ALLOWED');
       await prisma.movement.delete({ where: { id: entry.id } });
     });
@@ -272,7 +354,9 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
     });
 
     it('estorna perda por validade e empréstimo também; o saldo do lote volta', async () => {
-      const loan = await withdraw({ code: codes.Gaze, quantity: '2.000', kind: 'loan', recipient: 'Clínica B' }).expect(201);
+      const loan = await withdraw({ code: codes.Gaze, quantity: '2.000', kind: 'loan', recipient: 'Clínica B' }).expect(
+        201,
+      );
       expect(await quantityOf('gaze')).toBe('18.000');
       await reverse(loan.body.movements[0].id).expect(201);
       expect(await quantityOf('gaze')).toBe('20.000');
@@ -309,7 +393,10 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       let saved: { profile: 'WAREHOUSE'; permission: string }[] = [];
 
       beforeAll(async () => {
-        saved = await prisma.rolePermission.findMany({ where: { profile: 'WAREHOUSE' }, select: { profile: true, permission: true } }) as typeof saved;
+        saved = (await prisma.rolePermission.findMany({
+          where: { profile: 'WAREHOUSE' },
+          select: { profile: true, permission: true },
+        })) as typeof saved;
         const matrix = app.get(PermissionMatrixService);
         await matrix.replace('warehouse', [...without], 'e2e-flow-super');
       });
@@ -322,7 +409,9 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
         await app.get(PermissionMatrixService).reload();
       });
 
-      const outflow = async (token: 'admin' | 'warehouse') => (await withdraw({ code: codes.Gaze, quantity: '1.000', kind: 'consumption' }, token).expect(201)).body.movements[0].id as string;
+      const outflow = async (token: 'admin' | 'warehouse') =>
+        (await withdraw({ code: codes.Gaze, quantity: '1.000', kind: 'consumption' }, token).expect(201)).body
+          .movements[0].id as string;
 
       it('a saída de outra pessoa não é estornada: 403 e nada muda', async () => {
         const theirs = await outflow('admin');
@@ -336,14 +425,20 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
 
       it('a própria saída é estornada em até 24 horas', async () => {
         const mine = await outflow('warehouse');
-        await prisma.movement.update({ where: { id: mine }, data: { occurredAt: new Date(Date.now() - 23 * 3600_000) } });
+        await prisma.movement.update({
+          where: { id: mine },
+          data: { occurredAt: new Date(Date.now() - 23 * 3600_000) },
+        });
         const res = await reverse(mine, { reason: 'Engano meu' }, 'warehouse').expect(201);
         expect(res.body).toMatchObject({ kind: 'reversal', reversalOfId: mine, userId: 'e2e-flow-wh' });
       });
 
       it('depois de 24 horas nem a própria saída é estornada: 403', async () => {
         const mine = await outflow('warehouse');
-        await prisma.movement.update({ where: { id: mine }, data: { occurredAt: new Date(Date.now() - 25 * 3600_000) } });
+        await prisma.movement.update({
+          where: { id: mine },
+          data: { occurredAt: new Date(Date.now() - 25 * 3600_000) },
+        });
         const balance = await quantityOf('gaze');
         const res = await reverse(mine, { reason: 'Tarde demais' }, 'warehouse').expect(403);
         expect(res.body.detail).toContain('24 horas');
@@ -353,7 +448,9 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
     });
 
     it('404 para movimentação de outra clínica ou inexistente; 400 para id inválido', async () => {
-      const alheio = await prisma.movement.create({ data: { clinicId: otherClinicId, itemId: ids.Alheio, kind: 'CONSUMPTION', quantity: '-1.000', userId: 'u' } });
+      const alheio = await prisma.movement.create({
+        data: { clinicId: otherClinicId, itemId: ids.Alheio, kind: 'CONSUMPTION', quantity: '-1.000', userId: 'u' },
+      });
       await reverse(alheio.id).expect(404);
       await reverse(randomUUID()).expect(404);
       await send(`/clinics/${clinicId}/movements/nao-e-uuid/reversals`, { reason: 'x' }).expect(400);
@@ -371,7 +468,11 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
   });
 
   describe('E5-H1 entrada por origem e saldo (RF-18)', () => {
-    const line = (name: string, quantity: string, extra: Record<string, unknown> = {}) => ({ code: codes[name], receivedQuantity: quantity, ...extra });
+    const line = (name: string, quantity: string, extra: Record<string, unknown> = {}) => ({
+      code: codes[name],
+      receivedQuantity: quantity,
+      ...extra,
+    });
 
     it('almoxarifado central: cria o lote, soma o saldo, emite a nota NR-0001 e grava a entrada no livro', async () => {
       const res = await receive({
@@ -401,12 +502,23 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       lots.seringa = lot.id;
 
       const book = await get(`/clinics/${clinicId}/movements?itemId=${ids.Seringa}`).expect(200);
-      expect(book.body.data[0]).toMatchObject({ kind: 'entry', quantity: '12.500', origin: 'central-warehouse', lot: { lotCode: 'S-1' } });
+      expect(book.body.data[0]).toMatchObject({
+        kind: 'entry',
+        quantity: '12.500',
+        origin: 'central-warehouse',
+        lot: { lotCode: 'S-1' },
+      });
       expect(book.body.data[0].id).toBe(res.body.lines[0].movementId);
     });
 
     it('o mesmo lote soma no existente; o saldo total vem na resposta; a nota seguinte é NR-0002', async () => {
-      const res = await receive({ origin: 'other-clinic', lines: [line('Seringa', '7.500', { lotCode: 'S-1', expiresOn: iso(300) }), line('Seringa', '2.000', { lotCode: 'S-2', expiresOn: iso(100) })] }).expect(201);
+      const res = await receive({
+        origin: 'other-clinic',
+        lines: [
+          line('Seringa', '7.500', { lotCode: 'S-1', expiresOn: iso(300) }),
+          line('Seringa', '2.000', { lotCode: 'S-2', expiresOn: iso(100) }),
+        ],
+      }).expect(201);
       expect(res.body.number).toBe('NR-0002');
       expect(res.body.lines.map((l: { lotCreated: boolean }) => l.lotCreated)).toEqual([false, true]);
       expect(res.body.lines.every((l: { balance: string }) => l.balance === '22.000')).toBe(true);
@@ -415,14 +527,20 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
 
     it('o mesmo código de lote com outra validade é recusado e nada é gravado', async () => {
       const before = await prisma.receipt.count({ where: { clinicId } });
-      const res = await receive({ origin: 'central-warehouse', lines: [line('Seringa', '1', { lotCode: 'S-1', expiresOn: iso(999) })] }).expect(422);
+      const res = await receive({
+        origin: 'central-warehouse',
+        lines: [line('Seringa', '1', { lotCode: 'S-1', expiresOn: iso(999) })],
+      }).expect(422);
       expect(res.body.code).toBe('STOCK_LOT_EXPIRY_MISMATCH');
       expect(await prisma.receipt.count({ where: { clinicId } })).toBe(before);
       expect(await quantityOf('seringa')).toBe('20.000');
     });
 
     it('insumo com controle de lote exige lote e validade, com o erro na linha', async () => {
-      const res = await receive({ origin: 'central-warehouse', lines: [line('Seringa', '1', { lotCode: 'S-9', expiresOn: iso(100) }), line('Seringa', '1')] }).expect(422);
+      const res = await receive({
+        origin: 'central-warehouse',
+        lines: [line('Seringa', '1', { lotCode: 'S-9', expiresOn: iso(100) }), line('Seringa', '1')],
+      }).expect(422);
       expect(res.body.code).toBe('STOCK_LOT_REQUIRED');
       expect(Object.keys(res.body.errors).sort()).toEqual(['lines[1].expiresOn', 'lines[1].lotCode']);
     });
@@ -435,33 +553,92 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
     });
 
     it('doação exige a carta do doador e não aceita data de pedido', async () => {
-      expect((await receive({ origin: 'external-donation', lines: [line('Papel', '1')] }).expect(422)).body.code).toBe('STOCK_DONOR_LETTER_REQUIRED');
-      expect((await receive({ origin: 'external-donation', donorLetterFileId: 'f1', orderedOn: iso(-3), lines: [line('Papel', '1')] }).expect(422)).body.errors.orderedOn).toBeDefined();
-      const ok = await receive({ origin: 'external-donation', donorLetterFileId: 'f1', proofFileId: 'f2', lines: [line('Papel', '1')] }).expect(201);
-      expect(ok.body).toMatchObject({ origin: 'external-donation', donorLetterFileId: 'f1', proofFileId: 'f2', orderedOn: null, receivedOn: todayRecife() });
+      expect((await receive({ origin: 'external-donation', lines: [line('Papel', '1')] }).expect(422)).body.code).toBe(
+        'STOCK_DONOR_LETTER_REQUIRED',
+      );
+      expect(
+        (
+          await receive({
+            origin: 'external-donation',
+            donorLetterFileId: 'f1',
+            orderedOn: iso(-3),
+            lines: [line('Papel', '1')],
+          }).expect(422)
+        ).body.errors.orderedOn,
+      ).toBeDefined();
+      const ok = await receive({
+        origin: 'external-donation',
+        donorLetterFileId: 'f1',
+        proofFileId: 'f2',
+        lines: [line('Papel', '1')],
+      }).expect(201);
+      expect(ok.body).toMatchObject({
+        origin: 'external-donation',
+        donorLetterFileId: 'f1',
+        proofFileId: 'f2',
+        orderedOn: null,
+        receivedOn: todayRecife(),
+      });
     });
 
     it('"outro" exige a descrição', async () => {
-      expect((await receive({ origin: 'other', lines: [line('Papel', '1')] }).expect(422)).body.errors.description).toBeDefined();
+      expect(
+        (await receive({ origin: 'other', lines: [line('Papel', '1')] }).expect(422)).body.errors.description,
+      ).toBeDefined();
       await receive({ origin: 'other', description: 'Sobra de campanha', lines: [line('Papel', '1')] }).expect(201);
     });
 
     it('a data de recebimento não pode ser futura e o pedido não pode ser posterior ao recebimento', async () => {
-      expect((await receive({ origin: 'central-warehouse', receivedOn: iso(2), lines: [line('Papel', '1')] }).expect(422)).body.errors.receivedOn).toBeDefined();
-      expect((await receive({ origin: 'central-warehouse', orderedOn: iso(-1), receivedOn: iso(-5), lines: [line('Papel', '1')] }).expect(422)).body.errors.orderedOn).toBeDefined();
+      expect(
+        (await receive({ origin: 'central-warehouse', receivedOn: iso(2), lines: [line('Papel', '1')] }).expect(422))
+          .body.errors.receivedOn,
+      ).toBeDefined();
+      expect(
+        (
+          await receive({
+            origin: 'central-warehouse',
+            orderedOn: iso(-1),
+            receivedOn: iso(-5),
+            lines: [line('Papel', '1')],
+          }).expect(422)
+        ).body.errors.orderedOn,
+      ).toBeDefined();
     });
 
     it('a data do pedido pode vir de uma requisição em aberto da clínica', async () => {
-      const res = await receive({ origin: 'central-warehouse', requestId: 'req-ok', lines: [line('Papel', '1')] }).expect(201);
+      const res = await receive({
+        origin: 'central-warehouse',
+        requestId: 'req-ok',
+        lines: [line('Papel', '1')],
+      }).expect(201);
       expect(res.body.orderedOn).toBe(iso(-10));
       await receive({ origin: 'central-warehouse', requestId: 'req-other', lines: [line('Papel', '1')] }).expect(404);
       await receive({ origin: 'central-warehouse', requestId: 'nao-existe', lines: [line('Papel', '1')] }).expect(404);
     });
 
     it('código inexistente 404, inativo e de outra clínica; entrada vazia ou quantidade inválida 400', async () => {
-      expect((await receive({ origin: 'central-warehouse', lines: [{ code: 'INS-9999', receivedQuantity: '1' }] }).expect(404)).body.code).toBe('STOCK_CODE_NOT_FOUND');
-      expect((await receive({ origin: 'central-warehouse', lines: [line('Inativo', '1', { lotCode: 'I', expiresOn: iso(10) })] }).expect(422)).body.code).toBe('STOCK_ITEM_INACTIVE');
-      expect((await receive({ origin: 'central-warehouse', lines: [{ code: codes.Alheio, receivedQuantity: '1' }] }).expect(404)).body.code).toBe('STOCK_CODE_NOT_FOUND');
+      expect(
+        (
+          await receive({ origin: 'central-warehouse', lines: [{ code: 'INS-9999', receivedQuantity: '1' }] }).expect(
+            404,
+          )
+        ).body.code,
+      ).toBe('STOCK_CODE_NOT_FOUND');
+      expect(
+        (
+          await receive({
+            origin: 'central-warehouse',
+            lines: [line('Inativo', '1', { lotCode: 'I', expiresOn: iso(10) })],
+          }).expect(422)
+        ).body.code,
+      ).toBe('STOCK_ITEM_INACTIVE');
+      expect(
+        (
+          await receive({ origin: 'central-warehouse', lines: [{ code: codes.Alheio, receivedQuantity: '1' }] }).expect(
+            404,
+          )
+        ).body.code,
+      ).toBe('STOCK_CODE_NOT_FOUND');
       for (const body of [
         { origin: 'central-warehouse', lines: [] },
         { origin: 'transfer', lines: [line('Papel', '1')] },
@@ -478,7 +655,10 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       const notes = await prisma.receipt.count({ where: { clinicId } });
       const movements = await prisma.movement.count({ where: { clinicId, kind: 'ENTRY' } });
       const papel = await quantityOfItem('Papel');
-      await receive({ origin: 'central-warehouse', lines: [line('Papel', '10'), { code: 'INS-9999', receivedQuantity: '1' }] }).expect(404);
+      await receive({
+        origin: 'central-warehouse',
+        lines: [line('Papel', '10'), { code: 'INS-9999', receivedQuantity: '1' }],
+      }).expect(404);
       expect(await prisma.receipt.count({ where: { clinicId } })).toBe(notes);
       expect(await prisma.movement.count({ where: { clinicId, kind: 'ENTRY' } })).toBe(movements);
       expect(await quantityOfItem('Papel')).toBe(papel);
@@ -498,12 +678,16 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       expect(again.body).toEqual(first.body);
       expect(again.headers['idempotent-replayed']).toBe('true');
       expect(Number(await quantityOfItem('Papel'))).toBe(Number(before) + 4);
-      expect((await receive({ ...body, lines: [line('Papel', '5')] }, key).expect(422)).body.code).toBe('IDEMPOTENCY_CONFLICT');
+      expect((await receive({ ...body, lines: [line('Papel', '5')] }, key).expect(422)).body.code).toBe(
+        'IDEMPOTENCY_CONFLICT',
+      );
     });
 
     it('entradas simultâneas recebem números de nota diferentes e o saldo soma tudo', async () => {
       const before = Number(await quantityOfItem('Papel'));
-      const results = await Promise.all(Array.from({ length: 4 }, () => receive({ origin: 'central-warehouse', lines: [line('Papel', '2')] })));
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () => receive({ origin: 'central-warehouse', lines: [line('Papel', '2')] })),
+      );
       expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201]);
       expect(new Set(results.map((r) => r.body.number)).size).toBe(4);
       expect(Number(await quantityOfItem('Papel'))).toBe(before + 8);
@@ -511,16 +695,29 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
 
     it('grava os eventos stock.receipt.completed e stock.movement.recorded (entry) no outbox', async () => {
       const res = await receive({ origin: 'central-warehouse', lines: [line('Papel', '1')] }).expect(201);
-      const completed = await prisma.outboxEvent.findFirst({ where: { clinicId, type: 'stock.receipt.completed', payload: { path: ['receiptId'], equals: res.body.id } } });
+      const completed = await prisma.outboxEvent.findFirst({
+        where: { clinicId, type: 'stock.receipt.completed', payload: { path: ['receiptId'], equals: res.body.id } },
+      });
       expect(completed?.payload).toMatchObject({ number: res.body.number, origin: 'central-warehouse' });
-      const movement = await prisma.outboxEvent.findFirst({ where: { clinicId, type: 'stock.movement.recorded', payload: { path: ['receiptId'], equals: res.body.id } } });
+      const movement = await prisma.outboxEvent.findFirst({
+        where: { clinicId, type: 'stock.movement.recorded', payload: { path: ['receiptId'], equals: res.body.id } },
+      });
       expect(movement?.payload).toMatchObject({ kind: 'entry', quantity: '1.000' });
     });
 
     it('a data do pedido entra no tempo de reposição medido do insumo (RN-03)', async () => {
       // Eletrodo: pedido 20 dias antes do recebimento.
-      await receive({ origin: 'central-warehouse', orderedOn: iso(-26), receivedOn: iso(-6), lines: [line('Eletrodo', '10', { lotCode: 'E-1', expiresOn: iso(400) })] }).expect(201);
-      expect(await balanceRow('Eletrodo')).toMatchObject({ leadTimeDays: 20, leadTimeSource: 'measured', balance: '10.000' });
+      await receive({
+        origin: 'central-warehouse',
+        orderedOn: iso(-26),
+        receivedOn: iso(-6),
+        lines: [line('Eletrodo', '10', { lotCode: 'E-1', expiresOn: iso(400) })],
+      }).expect(201);
+      expect(await balanceRow('Eletrodo')).toMatchObject({
+        leadTimeDays: 20,
+        leadTimeSource: 'measured',
+        balance: '10.000',
+      });
     });
 
     it('permissões: almoxarife recebe (201); orçamentário e superuser não (403); outra clínica 403; sem chave 400', async () => {
@@ -550,7 +747,12 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       expect(Number(during.avgDailyConsumption)).toBeGreaterThan(Number(before.avgDailyConsumption));
       expect(during.criticalLevel).toBeGreaterThanOrEqual(before.criticalLevel);
       await reverse(w.body.movements[0].id).expect(201);
-      expect(await balanceRow('Critico')).toMatchObject({ usableBalance: '20.000', avgDailyConsumption: before.avgDailyConsumption, criticalLevel: before.criticalLevel, situation: before.situation });
+      expect(await balanceRow('Critico')).toMatchObject({
+        usableBalance: '20.000',
+        avgDailyConsumption: before.avgDailyConsumption,
+        criticalLevel: before.criticalLevel,
+        situation: before.situation,
+      });
     });
 
     it('7 ou mais é crítico, 5 e 6 pedem reposição, sem saldo utilizável é 10', async () => {
@@ -571,7 +773,10 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
       await prisma.lot.update({ where: { id: lots.critico }, data: { quantity: '8.000' } });
       const low = await balanceRow('Critico');
       expect(low.situation).toBe('critical');
-      await receive({ origin: 'central-warehouse', lines: [line('Critico', '200', { lotCode: 'C-2', expiresOn: iso(300) })] }).expect(201);
+      await receive({
+        origin: 'central-warehouse',
+        lines: [line('Critico', '200', { lotCode: 'C-2', expiresOn: iso(300) })],
+      }).expect(201);
       const after = await balanceRow('Critico');
       expect(after.usableBalance).toBe('208.000');
       expect(after.criticalLevel).toBeLessThan(low.criticalLevel);
@@ -579,7 +784,10 @@ describe.skipIf(!url)('avisos, estorno, entrada e nível crítico (e2e, real dat
     });
 
     it('lote vencido recebido não conta no saldo utilizável nem no nível (RN-05)', async () => {
-      await receive({ origin: 'central-warehouse', lines: [line('Critico', '1000', { lotCode: 'C-OLD', expiresOn: iso(-2) })] }).expect(201);
+      await receive({
+        origin: 'central-warehouse',
+        lines: [line('Critico', '1000', { lotCode: 'C-OLD', expiresOn: iso(-2) })],
+      }).expect(201);
       const row = await balanceRow('Critico');
       expect(row.usableBalance).toBe('208.000');
       expect(row.expiredQuantity).toBe('1000.000');

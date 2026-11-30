@@ -4,8 +4,8 @@
  * as cores e o tema (classe .dark em <html>) vêm do próprio shell.
  * O bloco @theme abaixo é copiado de apps/web/src/index.css do shell: mantenha em sincronia.
  */
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 @custom-variant dark (&:where(.dark, .dark *));
 

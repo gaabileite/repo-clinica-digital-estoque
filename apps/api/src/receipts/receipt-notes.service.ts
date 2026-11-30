@@ -16,9 +16,10 @@ const DEFAULT_LIMIT = 50;
 const invalid = (detail: string, field?: string) =>
   new BadRequestException(field ? { detail, errors: { [field]: [detail] } } : { detail });
 
-
 /** Linha com pedido e recebimento que não batem: `orderedQuantity` nula não conta como divergência. */
-export function hasDivergence(lines: { orderedQuantity: { equals(other: unknown): boolean } | null; receivedQuantity: unknown }[]): boolean {
+export function hasDivergence(
+  lines: { orderedQuantity: { equals(other: unknown): boolean } | null; receivedQuantity: unknown }[],
+): boolean {
   return lines.some((line) => line.orderedQuantity !== null && !line.orderedQuantity.equals(line.receivedQuantity));
 }
 
@@ -33,7 +34,15 @@ export interface ReceiptCursor extends KeysetCursor {
 
 export const cursorScope = (clinicId: string, filters: Omit<ListReceiptsQueryDto, 'cursor' | 'limit'>) =>
   createHash('sha256')
-    .update(JSON.stringify([clinicId, filters.from ?? null, filters.to ?? null, filters.origin ?? null, filters.status ?? null]))
+    .update(
+      JSON.stringify([
+        clinicId,
+        filters.from ?? null,
+        filters.to ?? null,
+        filters.origin ?? null,
+        filters.status ?? null,
+      ]),
+    )
     .digest('hex');
 
 export const encodeCursor = (cursor: ReceiptCursor): string => encodeKeysetCursor({ ...cursor });
@@ -67,9 +76,16 @@ export class ReceiptNotesService {
     const filters: Prisma.ReceiptWhereInput = {
       clinicId,
       ...(query.from || query.to
-        ? { receivedOn: { ...(query.from ? { gte: civilDate(query.from) } : {}), ...(query.to ? { lte: civilDate(query.to) } : {}) } }
+        ? {
+            receivedOn: {
+              ...(query.from ? { gte: civilDate(query.from) } : {}),
+              ...(query.to ? { lte: civilDate(query.to) } : {}),
+            },
+          }
         : {}),
-      ...(query.origin ? { origin: query.origin.toUpperCase().replace(/-/g, '_') as Prisma.ReceiptWhereInput['origin'] } : {}),
+      ...(query.origin
+        ? { origin: query.origin.toUpperCase().replace(/-/g, '_') as Prisma.ReceiptWhereInput['origin'] }
+        : {}),
       ...(query.status ? { reversedAt: query.status === 'reversed' ? { not: null } : null } : {}),
     };
     const pageWhere: Prisma.ReceiptWhereInput = after
@@ -101,7 +117,12 @@ export class ReceiptNotesService {
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
       rows.length > limit && last
-        ? encodeCursor({ scope, receivedOn: dateColumnToCivil(last.receivedOn) as string, createdAt: last.createdAt.toISOString(), id: last.id })
+        ? encodeCursor({
+            scope,
+            receivedOn: dateColumnToCivil(last.receivedOn) as string,
+            createdAt: last.createdAt.toISOString(),
+            id: last.id,
+          })
         : null;
 
     return { data: pageRows.map((r) => this.summary(r)), page: { nextCursor, total } };
@@ -159,4 +180,5 @@ export class ReceiptNotesService {
   }
 }
 
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', detail: 'Nota de recebimento não encontrada nesta clínica.' });
+const notFound = () =>
+  new NotFoundException({ code: 'NOT_FOUND', detail: 'Nota de recebimento não encontrada nesta clínica.' });

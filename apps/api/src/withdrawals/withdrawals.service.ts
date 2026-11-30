@@ -34,7 +34,12 @@ export class WithdrawalsService {
    * quantidade (a baixa pode passar por mais de um lote), baixa o saldo, grava um lançamento por lote
    * no livro e o evento no outbox. Se qualquer passo falha, nada é gravado.
    */
-  async create(clinicId: string, userId: string, idempotencyKey: string, body: CreateWithdrawalDto): Promise<WithdrawalDto> {
+  async create(
+    clinicId: string,
+    userId: string,
+    idempotencyKey: string,
+    body: CreateWithdrawalDto,
+  ): Promise<WithdrawalDto> {
     const today = civilToIso(civilToday());
     // Mesmo escopo do guarda de respostas: por usuário. Um lançamento por lote usa o sufixo #n.
     const ledgerKey = storageKey(userId, idempotencyKey);
@@ -47,8 +52,13 @@ export class WithdrawalsService {
           where: { clinicId, code: { equals: body.code.trim(), mode: 'insensitive' } },
           select: { id: true, code: true, name: true, unit: true, active: true },
         });
-        if (!item) throw new NotFoundException({ code: 'STOCK_CODE_NOT_FOUND', detail: `Não há insumo com o código ${body.code} nesta clínica.` });
-        if (!item.active) throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo.' });
+        if (!item)
+          throw new NotFoundException({
+            code: 'STOCK_CODE_NOT_FOUND',
+            detail: `Não há insumo com o código ${body.code} nesta clínica.`,
+          });
+        if (!item.active)
+          throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo.' });
 
         // Travamento: duas retiradas do mesmo insumo não leem o mesmo saldo ao mesmo tempo.
         const locked = await tx.$queryRaw<LockedLot[]>`
@@ -90,7 +100,11 @@ export class WithdrawalsService {
             chosenLot: lots.find((l) => l.id === body.lotId) ?? null,
             suggestedLot: lots.find((l) => l.id === plan.suggestedLotId) ?? null,
             avgDailyConsumption: averageDailyConsumption(net30),
-            highWithdrawalMultiplier: await numberSetting(tx, 'highWithdrawalMultiplier', DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER),
+            highWithdrawalMultiplier: await numberSetting(
+              tx,
+              'highWithdrawalMultiplier',
+              DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER,
+            ),
           });
         }
 
@@ -98,7 +112,10 @@ export class WithdrawalsService {
         const created = [];
         for (const [index, allocation] of plan.allocations.entries()) {
           const lot = byId.get(allocation.lotId) as LockedLot;
-          await tx.lot.update({ where: { id: lot.id }, data: { quantity: { decrement: allocation.quantity.toFixed(3) } } });
+          await tx.lot.update({
+            where: { id: lot.id },
+            data: { quantity: { decrement: allocation.quantity.toFixed(3) } },
+          });
           const movement = await tx.movement.create({
             data: {
               clinicId,
@@ -149,7 +166,8 @@ export class WithdrawalsService {
           });
         }
 
-        const userName = (await tx.userCache.findUnique({ where: { id: userId }, select: { name: true } }))?.name ?? null;
+        const userName =
+          (await tx.userCache.findUnique({ where: { id: userId }, select: { name: true } }))?.name ?? null;
         return {
           item: { id: item.id, code: item.code, name: item.name, unit: item.unit },
           kind: body.kind,

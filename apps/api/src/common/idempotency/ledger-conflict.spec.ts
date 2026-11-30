@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { isUniqueViolation, translateLedgerConflict } from './ledger-conflict';
 
 const p2002 = (target?: unknown) =>
-  new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '5.22.0', meta: target === undefined ? undefined : { target } });
+  new Prisma.PrismaClientKnownRequestError('duplicate', {
+    code: 'P2002',
+    clientVersion: '5.22.0',
+    meta: target === undefined ? undefined : { target },
+  });
 
 describe('ledger conflict', () => {
   it('recognizes the unique violation, optionally by field', () => {

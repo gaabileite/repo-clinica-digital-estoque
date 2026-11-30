@@ -10,7 +10,8 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const config = app.get<AppConfig>(APP_CONFIG);
 
-  // O shell encaminha /api/v1/supplies para o módulo (o gateway da plataforma publica o módulo como /stock/v1, ver contrato 0.12).
+  // O shell encaminha /api/v1/supplies para o módulo (o gateway da plataforma publica o módulo como /stock/v1, ver
+  // contrato 0.12).
   app.setGlobalPrefix('api/v1', { exclude: ['health', 'health/(.*)'] });
 
   app.useGlobalPipes(

@@ -12,24 +12,40 @@ export class MovementItemDto {
 export class MovementLotDto {
   @ApiProperty() id!: string;
   @ApiProperty({ example: 'LV-210', description: 'Lote como estava na movimentação (RNF-14).' }) lotCode!: string;
-  @ApiProperty({ type: String, nullable: true, example: '2027-06-02', description: 'Validade na movimentação, data civil.' }) expiresOn!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2027-06-02',
+    description: 'Validade na movimentação, data civil.',
+  })
+  expiresOn!: string | null;
 }
 
 export class MovementDto {
   @ApiProperty() id!: string;
   @ApiProperty({ description: 'Instante da movimentação, ISO 8601 UTC.' }) occurredAt!: string;
-  @ApiProperty({ enum: MOVEMENT_KINDS, description: 'Uma das nove categorias do livro (RF-14).' }) kind!: MovementKindName;
+  @ApiProperty({ enum: MOVEMENT_KINDS, description: 'Uma das nove categorias do livro (RF-14).' })
+  kind!: MovementKindName;
   @ApiProperty({ type: () => MovementItemDto }) item!: MovementItemDto;
   @ApiProperty({ type: () => MovementLotDto, nullable: true }) lot!: MovementLotDto | null;
-  @ApiProperty({ example: '-2.000', description: 'Positivo entra no estoque, negativo sai. Decimal em string.' }) quantity!: string;
+  @ApiProperty({ example: '-2.000', description: 'Positivo entra no estoque, negativo sai. Decimal em string.' })
+  quantity!: string;
   @ApiProperty({ type: String, nullable: true }) reason!: string | null;
-  @ApiProperty({ type: String, nullable: true, description: 'Destinatário de empréstimo ou doação.' }) recipient!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Destinatário de empréstimo ou doação.' }) recipient!:
+    | string
+    | null;
   @ApiProperty({ type: String, nullable: true, description: 'Quem devolveu (devolução).' }) returnedBy!: string | null;
   @ApiProperty() userId!: string;
-  @ApiProperty({ type: String, nullable: true, description: 'Nome do usuário, do cache do IAM.' }) userName!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Nome do usuário, do cache do IAM.' }) userName!:
+    | string
+    | null;
   @ApiProperty({ type: String, nullable: true, example: 'manual' }) origin!: string | null;
-  @ApiProperty({ type: String, nullable: true, description: 'Movimentação que este estorno desfaz.' }) reversalOfId!: string | null;
-  @ApiProperty({ type: String, nullable: true, description: 'Estorno que desfez esta movimentação.' }) reversedById!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Movimentação que este estorno desfaz.' }) reversalOfId!:
+    | string
+    | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Estorno que desfez esta movimentação.' }) reversedById!:
+    | string
+    | null;
 }
 
 export class MovementPageMetaDto {

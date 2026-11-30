@@ -101,7 +101,9 @@ export class MovementsService {
       ...(period.gte || upper ? { occurredAt: period } : {}),
     };
     const { cursor: _cursor, limit: _limit, ...filterQuery } = query;
-    const scope = createHash('sha256').update(JSON.stringify([clinicId, filterQuery])).digest('hex');
+    const scope = createHash('sha256')
+      .update(JSON.stringify([clinicId, filterQuery]))
+      .digest('hex');
 
     const after = this.decodeCursor(query.cursor, scope);
     const limit = query.limit ?? DEFAULT_LIMIT;
@@ -112,7 +114,12 @@ export class MovementsService {
           ? {
               AND: [
                 filters,
-                { OR: [{ occurredAt: { lt: new Date(after.occurredAt) } }, { occurredAt: new Date(after.occurredAt), id: { lt: after.id } }] },
+                {
+                  OR: [
+                    { occurredAt: { lt: new Date(after.occurredAt) } },
+                    { occurredAt: new Date(after.occurredAt), id: { lt: after.id } },
+                  ],
+                },
               ],
             }
           : filters,
@@ -142,18 +149,31 @@ export class MovementsService {
    * mantém os dois no histórico. Exige motivo. Quem tem a permissão de estorno estorna saídas de qualquer
    * usuário; quem não tem estorna só a própria, em até 24 horas. Uma movimentação não é estornada duas vezes.
    */
-  async reverse(clinicId: string, movementId: string, auth: AuthContext, idempotencyKey: string, body: ReverseMovementDto) {
+  async reverse(
+    clinicId: string,
+    movementId: string,
+    auth: AuthContext,
+    idempotencyKey: string,
+    body: ReverseMovementDto,
+  ) {
     const reason = body.reason?.trim();
     if (!reason) {
-      throw new UnprocessableEntityException({ code: 'STOCK_JUSTIFICATION_REQUIRED', detail: 'Informe o motivo do estorno.' });
+      throw new UnprocessableEntityException({
+        code: 'STOCK_JUSTIFICATION_REQUIRED',
+        detail: 'Informe o motivo do estorno.',
+      });
     }
     const ledgerKey = `${storageKey(auth.userId, idempotencyKey)}#0`;
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         await assertClinicActive(tx, clinicId);
-        const original = await tx.movement.findFirst({ where: { id: movementId, clinicId }, select: { id: true, lotId: true } });
-        if (!original) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Movimentação não encontrada nesta clínica.' });
+        const original = await tx.movement.findFirst({
+          where: { id: movementId, clinicId },
+          select: { id: true, lotId: true },
+        });
+        if (!original)
+          throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Movimentação não encontrada nesta clínica.' });
 
         // Trava o lote antes de ler o resto: dois estornos da mesma saída não passam juntos.
         if (original.lotId) await tx.$queryRaw`SELECT id FROM lots WHERE id = ${original.lotId}::uuid FOR UPDATE`;
@@ -166,15 +186,24 @@ export class MovementsService {
           });
         }
         if (movement.reversal) {
-          throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Esta movimentação já foi estornada.' });
+          throw new ConflictException({
+            code: 'STOCK_REVERSAL_NOT_ALLOWED',
+            detail: 'Esta movimentação já foi estornada.',
+          });
         }
         if (!movement.lotId) {
-          throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'O lote desta movimentação não existe mais.' });
+          throw new ConflictException({
+            code: 'STOCK_REVERSAL_NOT_ALLOWED',
+            detail: 'O lote desta movimentação não existe mais.',
+          });
         }
         // Insumo inativo não recebe movimentação, nem o estorno de uma saída (mesma regra da retirada e do ajuste).
         const item = await tx.item.findUnique({ where: { id: movement.itemId }, select: { active: true } });
         if (!item?.active) {
-          throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo e não recebe movimentação.' });
+          throw new UnprocessableEntityException({
+            code: 'STOCK_ITEM_INACTIVE',
+            detail: 'O insumo está inativo e não recebe movimentação.',
+          });
         }
         // Matriz efetiva (E1-H3), não a padrão: um perfil que perdeu stock:reverse só estorna a própria saída.
         if (!this.matrix.permissionsOf(auth.profile).includes('stock:reverse')) {
@@ -182,7 +211,10 @@ export class MovementsService {
             throw new ForbiddenException({ code: 'FORBIDDEN', detail: 'Você só pode estornar a sua própria saída.' });
           }
           if (Date.now() - movement.occurredAt.getTime() > REVERSAL_WINDOW_MS) {
-            throw new ForbiddenException({ code: 'FORBIDDEN', detail: 'O prazo de 24 horas para estornar a própria saída acabou.' });
+            throw new ForbiddenException({
+              code: 'FORBIDDEN',
+              detail: 'O prazo de 24 horas para estornar a própria saída acabou.',
+            });
           }
         }
 
@@ -228,13 +260,21 @@ export class MovementsService {
       });
     } catch (error) {
       if (isUniqueViolation(error, 'reversalOfId')) {
-        throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Esta movimentação já foi estornada.' });
+        throw new ConflictException({
+          code: 'STOCK_REVERSAL_NOT_ALLOWED',
+          detail: 'Esta movimentação já foi estornada.',
+        });
       }
       throw translateLedgerConflict(error, 'um lançamento');
     }
   }
 
   private decodeCursor(cursor: string | undefined, scope: string): CursorPayload | null {
-    return decodeKeysetCursor<CursorPayload>(cursor, scope, (p) => isInstant(p.occurredAt), () => new BadRequestException({ detail: 'Cursor inválido para esta consulta.' }));
+    return decodeKeysetCursor<CursorPayload>(
+      cursor,
+      scope,
+      (p) => isInstant(p.occurredAt),
+      () => new BadRequestException({ detail: 'Cursor inválido para esta consulta.' }),
+    );
   }
 }

@@ -39,4 +39,5 @@ export function decodeKeysetCursor<T extends KeysetCursor>(
 }
 
 /** Instante ISO 8601 que o `Date` entende. */
-export const isInstant = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(new Date(value).getTime());
+export const isInstant = (value: unknown): value is string =>
+  typeof value === 'string' && !Number.isNaN(new Date(value).getTime());

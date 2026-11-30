@@ -52,10 +52,7 @@ describe('Observability & Sanitization', () => {
           email: 'john@example.com',
           nestedSecret: 'hidden',
         },
-        items: [
-          { token: 'item-token', id: 1 },
-          { id: 2 },
-        ],
+        items: [{ token: 'item-token', id: 1 }, { id: 2 }],
       };
 
       const redacted = redactSensitiveData(payload);
@@ -73,10 +70,7 @@ describe('Observability & Sanitization', () => {
           email: 'john@example.com',
           nestedSecret: '[REDACTED]',
         },
-        items: [
-          { token: '[REDACTED]', id: 1 },
-          { id: 2 },
-        ],
+        items: [{ token: '[REDACTED]', id: 1 }, { id: 2 }],
       });
     });
   });

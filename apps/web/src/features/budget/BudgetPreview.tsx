@@ -15,7 +15,11 @@ export function BudgetPreview({ data }: { data: BudgetPreviewData }) {
   const terms = search.trim().toLocaleLowerCase('pt-BR');
   const categories = [...new Set(data.items.map((item) => item.category))];
   const items = data.items
-    .filter((item) => (!category || item.category === category) && `${item.code} ${item.name}`.toLocaleLowerCase('pt-BR').includes(terms))
+    .filter(
+      (item) =>
+        (!category || item.category === category) &&
+        `${item.code} ${item.name}`.toLocaleLowerCase('pt-BR').includes(terms),
+    )
     .sort((a, b) => b.valueCents - a.valueCents);
   const totals = [
     { label: 'Valor em estoque', cents: data.stockCents },
@@ -39,38 +43,70 @@ export function BudgetPreview({ data }: { data: BudgetPreviewData }) {
         ))}
       </dl>
       <section aria-labelledby={headingId} className="rounded-xl border border-line bg-surface p-4">
-        <h2 id={headingId} className="mb-4 text-lg font-semibold text-heading">Valoração por insumo</h2>
+        <h2 id={headingId} className="mb-4 text-lg font-semibold text-heading">
+          Valoração por insumo
+        </h2>
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium text-heading">
             Buscar insumo
-            <input className={`${inputClass} mt-1`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input
+              className={`${inputClass} mt-1`}
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
           </label>
           <div className="text-sm font-medium text-heading">
             <label htmlFor={categoryId}>Categoria</label>
-            <select id={categoryId} className={`${inputClass} mt-1`} value={category} onChange={(event) => setCategory(event.target.value)}>
+            <select
+              id={categoryId}
+              className={`${inputClass} mt-1`}
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
               <option value="">Todas as categorias</option>
-              {categories.map((name) => <option key={name} value={name}>{name}</option>)}
+              {categories.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        <p className="sr-only" role="status">{items.length} insumo(s) encontrado(s).</p>
+        <p className="sr-only" role="status">
+          {items.length} insumo(s) encontrado(s).
+        </p>
         {items.length > 0 ? (
-          <div aria-label="Valores por insumo" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-line">
+          <div
+            aria-label="Valores por insumo"
+            role="region"
+            tabIndex={0}
+            className="overflow-x-auto rounded-lg border border-line"
+          >
             <table className="w-full min-w-[44rem] text-left text-sm">
               <caption className="sr-only">Itens por valor em estoque, do maior para o menor</caption>
               <thead className="bg-surface-muted text-heading">
                 <tr>
-                  {['Insumo', 'Categoria', 'Custo unitário', 'Valor em estoque', 'Valor a vencer', 'Valor vencido'].map((label) => (
-                    <th key={label} scope="col" className="px-3 py-3 font-semibold">{label}</th>
-                  ))}
+                  {['Insumo', 'Categoria', 'Custo unitário', 'Valor em estoque', 'Valor a vencer', 'Valor vencido'].map(
+                    (label) => (
+                      <th key={label} scope="col" className="px-3 py-3 font-semibold">
+                        {label}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {items.map((item) => (
                   <tr key={item.code} className="border-t border-line">
-                    <th scope="row" className="px-3 py-3 font-medium text-heading">{item.name}<span className="block text-xs text-muted">{item.code}</span></th>
+                    <th scope="row" className="px-3 py-3 font-medium text-heading">
+                      {item.name}
+                      <span className="block text-xs text-muted">{item.code}</span>
+                    </th>
                     <td className="px-3 py-3 text-body">{item.category}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-body">{item.unitCostCents === null ? 'Sem custo' : reais(item.unitCostCents)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-body">
+                      {item.unitCostCents === null ? 'Sem custo' : reais(item.unitCostCents)}
+                    </td>
                     <td className="whitespace-nowrap px-3 py-3 text-body">{reais(item.valueCents)}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-body">{reais(item.expiringCents)}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-body">{reais(item.expiredCents)}</td>
@@ -79,7 +115,9 @@ export function BudgetPreview({ data }: { data: BudgetPreviewData }) {
               </tbody>
             </table>
           </div>
-        ) : <EmptyState title="Nenhum insumo corresponde aos filtros" />}
+        ) : (
+          <EmptyState title="Nenhum insumo corresponde aos filtros" />
+        )}
       </section>
     </>
   );

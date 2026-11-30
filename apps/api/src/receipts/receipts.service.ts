@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma, type ReceiptOrigin as DbReceiptOrigin } from '@prisma/client';
 import type { AuthContext } from '../access/auth-context';
 import { catalogTransaction } from '../common/catalog-transaction';
@@ -20,10 +14,13 @@ import { CreateReceiptDto, type ReceiptOrigin } from './dto/create-receipt.dto';
 import type { ReceiptDto, ReceiptLineResultDto } from './dto/receipt-response.dto';
 import { validateReceiptHeader, validateReceiptLine, type FieldErrors } from './receipt-rules';
 
-const toDbOrigin = (origin: ReceiptOrigin): DbReceiptOrigin => origin.toUpperCase().replace(/-/g, '_') as DbReceiptOrigin;
-export const fromDbOrigin = (origin: DbReceiptOrigin): ReceiptOrigin => origin.toLowerCase().replace(/_/g, '-') as ReceiptOrigin;
+const toDbOrigin = (origin: ReceiptOrigin): DbReceiptOrigin =>
+  origin.toUpperCase().replace(/-/g, '_') as DbReceiptOrigin;
+export const fromDbOrigin = (origin: DbReceiptOrigin): ReceiptOrigin =>
+  origin.toLowerCase().replace(/_/g, '-') as ReceiptOrigin;
 
-const invalid = (code: string, detail: string, errors: FieldErrors) => new UnprocessableEntityException({ code, detail, errors });
+const invalid = (code: string, detail: string, errors: FieldErrors) =>
+  new UnprocessableEntityException({ code, detail, errors });
 
 @Injectable()
 export class ReceiptsService {
@@ -39,7 +36,12 @@ export class ReceiptsService {
    * lançamento de entrada por linha no livro, a nota numerada (NR-0001, sequencial por clínica) e os eventos.
    * A data do pedido, quando há, alimenta o tempo de reposição medido (RN-03).
    */
-  async create(clinicId: string, auth: AuthContext, idempotencyKey: string, body: CreateReceiptDto): Promise<ReceiptDto> {
+  async create(
+    clinicId: string,
+    auth: AuthContext,
+    idempotencyKey: string,
+    body: CreateReceiptDto,
+  ): Promise<ReceiptDto> {
     const today = civilToIso(civilToday());
     const ledgerKey = storageKey(auth.userId, idempotencyKey);
 
@@ -69,20 +71,37 @@ export class ReceiptsService {
         const resolved = body.lines.map((line, index) => {
           const item = byCode.get(line.code.trim().toUpperCase());
           if (!item) {
-            throw new NotFoundException({ code: 'STOCK_CODE_NOT_FOUND', detail: `Não há insumo com o código ${line.code} nesta clínica (linha ${index + 1}).` });
+            throw new NotFoundException({
+              code: 'STOCK_CODE_NOT_FOUND',
+              detail: `Não há insumo com o código ${line.code} nesta clínica (linha ${index + 1}).`,
+            });
           }
           if (!item.active) {
-            throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: `O insumo ${item.code} está inativo (linha ${index + 1}).` });
+            throw new UnprocessableEntityException({
+              code: 'STOCK_ITEM_INACTIVE',
+              detail: `O insumo ${item.code} está inativo (linha ${index + 1}).`,
+            });
           }
-          const lot = validateReceiptLine({ tracksLotAndExpiry: item.tracksLotAndExpiry, lotCode: line.lotCode, expiresOn: line.expiresOn }, `lines[${index}]`);
+          const lot = validateReceiptLine(
+            { tracksLotAndExpiry: item.tracksLotAndExpiry, lotCode: line.lotCode, expiresOn: line.expiresOn },
+            `lines[${index}]`,
+          );
           if (!lot.ok) Object.assign(errors, lot.errors);
           return { line, item, lot };
         });
         if (Object.keys(errors).length > 0) {
-          throw invalid('STOCK_LOT_REQUIRED', 'Insumo com controle de lote exige lote e validade em cada linha.', errors);
+          throw invalid(
+            'STOCK_LOT_REQUIRED',
+            'Insumo com controle de lote exige lote e validade em cada linha.',
+            errors,
+          );
         }
 
-        const clinic = await tx.clinic.update({ where: { id: clinicId }, data: { receiptSeq: { increment: 1 } }, select: { receiptSeq: true } });
+        const clinic = await tx.clinic.update({
+          where: { id: clinicId },
+          data: { receiptSeq: { increment: 1 } },
+          select: { receiptSeq: true },
+        });
         const receipt = await tx.receipt.create({
           data: {
             number: `NR-${String(clinic.receiptSeq).padStart(4, '0')}`,
@@ -111,19 +130,37 @@ export class ReceiptsService {
           let lotCreated = false;
           if (existing) {
             if (dateColumnToCivil(existing.expiresOn) !== lot.expiresOn) {
-              throw invalid('STOCK_LOT_EXPIRY_MISMATCH', `O lote ${lot.lotCode} já existe com outra validade (${dateColumnToCivil(existing.expiresOn) ?? 'sem validade'}).`, {
-                [`lines[${index}].expiresOn`]: [`O lote ${lot.lotCode} já existe com a validade ${dateColumnToCivil(existing.expiresOn) ?? 'sem validade'}. Use outro código de lote.`],
-              });
+              throw invalid(
+                'STOCK_LOT_EXPIRY_MISMATCH',
+                `O lote ${lot.lotCode} já existe com outra validade (${dateColumnToCivil(existing.expiresOn) ?? 'sem validade'}).`,
+                {
+                  [`lines[${index}].expiresOn`]: [
+                    `O lote ${lot.lotCode} já existe com a validade ${dateColumnToCivil(existing.expiresOn) ?? 'sem validade'}. Use outro código de lote.`,
+                  ],
+                },
+              );
             }
             await tx.lot.update({ where: { id: existing.id }, data: { quantity: { increment: quantity.toFixed(3) } } });
             lotId = existing.id;
           } else {
-            lotId = (await tx.lot.create({ data: { clinicId, itemId: item.id, lotCode: lot.lotCode, expiresOn, quantity: quantity.toFixed(3) }, select: { id: true } })).id;
+            lotId = (
+              await tx.lot.create({
+                data: { clinicId, itemId: item.id, lotCode: lot.lotCode, expiresOn, quantity: quantity.toFixed(3) },
+                select: { id: true },
+              })
+            ).id;
             lotCreated = true;
           }
 
           const created = await tx.receiptLine.create({
-            data: { receiptId: receipt.id, itemId: item.id, receivedQuantity: quantity.toFixed(3), lotCode: lot.lotCode, expiresOn, lotId },
+            data: {
+              receiptId: receipt.id,
+              itemId: item.id,
+              receivedQuantity: quantity.toFixed(3),
+              lotCode: lot.lotCode,
+              expiresOn,
+              lotId,
+            },
           });
           // Lote e validade ficam copiados no lançamento (RNF-14).
           // O lote continua travado pelo update/create até o commit.
@@ -176,7 +213,11 @@ export class ReceiptsService {
         }
 
         // Saldo total de cada insumo depois de todas as linhas.
-        const lotTotals = await tx.lot.groupBy({ by: ['itemId'], where: { clinicId, itemId: { in: [...touched] } }, _sum: { quantity: true } });
+        const lotTotals = await tx.lot.groupBy({
+          by: ['itemId'],
+          where: { clinicId, itemId: { in: [...touched] } },
+          _sum: { quantity: true },
+        });
         const balances = new Map(lotTotals.map((t) => [t.itemId, dec(t._sum.quantity ?? 0)]));
         for (const line of lines) line.balance = toQuantityString(balances.get(line.item.id) ?? dec(0));
 
@@ -222,10 +263,20 @@ export class ReceiptsService {
    * (o contador `lotMovementCount` gravado na entrada é a prova); senão, 409 STOCK_RECEIPT_LOT_MOVED.
    * Grava um lançamento de estorno por linha, marca a nota, audita e publica os eventos na mesma transação.
    */
-  async reverse(clinicId: string, receiptId: string, userId: string, recordKey: string, hash: string, justification: string) {
+  async reverse(
+    clinicId: string,
+    receiptId: string,
+    userId: string,
+    recordKey: string,
+    hash: string,
+    justification: string,
+  ) {
     const reason = justification.trim();
     if (!reason) {
-      throw new UnprocessableEntityException({ code: 'STOCK_JUSTIFICATION_REQUIRED', detail: 'Informe o motivo do estorno.' });
+      throw new UnprocessableEntityException({
+        code: 'STOCK_JUSTIFICATION_REQUIRED',
+        detail: 'Informe o motivo do estorno.',
+      });
     }
 
     return catalogTransaction(this.prisma, clinicId, async (tx) => {
@@ -234,7 +285,10 @@ export class ReceiptsService {
       const previousIsValid = previous && Date.now() - previous.createdAt.getTime() <= IDEMPOTENCY_RETENTION_MS;
       if (previousIsValid) {
         if (previous.requestHash !== hash) {
-          throw new UnprocessableEntityException({ code: 'IDEMPOTENCY_CONFLICT', detail: 'Chave já usada com outro conteúdo.' });
+          throw new UnprocessableEntityException({
+            code: 'IDEMPOTENCY_CONFLICT',
+            detail: 'Chave já usada com outro conteúdo.',
+          });
         }
         return;
       }
@@ -242,7 +296,8 @@ export class ReceiptsService {
 
       const receipt = await tx.receipt.findFirst({ where: { id: receiptId, clinicId }, include: { lines: true } });
       if (!receipt) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Nota não encontrada nesta clínica.' });
-      if (receipt.reversedAt) throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Nota já estornada.' });
+      if (receipt.reversedAt)
+        throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Nota já estornada.' });
 
       const lotMoved = () =>
         new ConflictException({
@@ -251,7 +306,10 @@ export class ReceiptsService {
         });
 
       // Um lançamento de entrada por linha da nota, cada um com o lote e o contador do lote na hora da entrada.
-      const entryRows = await tx.movement.findMany({ where: { receiptId, clinicId, kind: 'ENTRY' }, orderBy: { id: 'asc' } });
+      const entryRows = await tx.movement.findMany({
+        where: { receiptId, clinicId, kind: 'ENTRY' },
+        orderBy: { id: 'asc' },
+      });
       if (entryRows.length === 0 || entryRows.length !== receipt.lines.length) throw lotMoved();
       const entries = entryRows.map((entry) => {
         if (!entry.lotId || entry.lotMovementCount === null) throw lotMoved();
@@ -276,8 +334,14 @@ export class ReceiptsService {
       if (lockedLots.length !== lotIds.length) throw lotMoved();
 
       // Com os lotes travados, qualquer lançamento além do contador da entrada significa lote movimentado.
-      const currentCounts = await tx.movement.groupBy({ by: ['lotId'], where: { lotId: { in: lotIds } }, _count: { _all: true } });
-      const someLotMoved = currentCounts.some((row) => row.lotId === null || row._count._all !== expectedCountByLot.get(row.lotId));
+      const currentCounts = await tx.movement.groupBy({
+        by: ['lotId'],
+        where: { lotId: { in: lotIds } },
+        _count: { _all: true },
+      });
+      const someLotMoved = currentCounts.some(
+        (row) => row.lotId === null || row._count._all !== expectedCountByLot.get(row.lotId),
+      );
       if (someLotMoved) throw lotMoved();
 
       for (const entry of entries) {
@@ -324,11 +388,22 @@ export class ReceiptsService {
 
       const reversedAt = new Date();
       await tx.receipt.update({ where: { id: receiptId }, data: { reversedAt, reversalReason: reason } });
-      const after = { receiptId, clinicId, number: receipt.number, userId, justification: reason, reversedAt: reversedAt.toISOString() };
-      await tx.auditEntry.create({ data: { clinicId, userId, action: 'reverse', entity: 'receipt', entityId: receiptId, after } });
+      const after = {
+        receiptId,
+        clinicId,
+        number: receipt.number,
+        userId,
+        justification: reason,
+        reversedAt: reversedAt.toISOString(),
+      };
+      await tx.auditEntry.create({
+        data: { clinicId, userId, action: 'reverse', entity: 'receipt', entityId: receiptId, after },
+      });
       await this.events.publish('stock.receipt.reversed', `${clinicId}:${receiptId}`, after, { clinicId, tx });
       // A mesma chave que o interceptor usa: gravada aqui, sob a trava, ela vale também para o reenvio simultâneo.
-      await tx.idempotencyRecord.create({ data: { key: recordKey, requestHash: hash, response: { status: 201, body: null } } });
+      await tx.idempotencyRecord.create({
+        data: { key: recordKey, requestHash: hash, response: { status: 201, body: null } },
+      });
     });
   }
 }

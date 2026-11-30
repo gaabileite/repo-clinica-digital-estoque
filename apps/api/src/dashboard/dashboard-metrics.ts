@@ -45,7 +45,7 @@ export interface DashboardMovementInput {
   itemId: string;
   itemCode: string;
   itemName: string;
-/** Valor do enum no banco, ex.: EXPIRY_LOSS. */
+  /** Valor do enum no banco, ex.: EXPIRY_LOSS. */
   kind: string;
   quantity: Quantity;
   lotCode: string | null;
@@ -57,7 +57,7 @@ export interface DashboardMovementInput {
 export interface DashboardInput {
   balances: DashboardBalanceInput[];
   lots: DashboardLotInput[];
-/** Data civil de hoje (ver `civilToday`). */
+  /** Data civil de hoje (ver `civilToday`). */
   today: Date;
   /** Fica indefinido para os perfis que não podem ver as últimas movimentações. */
   movements?: DashboardMovementInput[];
@@ -117,8 +117,14 @@ export function buildDashboard(input: DashboardInput): DashboardDto {
       itemsWithExpiredLots: balances.filter((b) => b.expiredLots > 0).length,
     },
     criticalItems,
-    expiringLots: flaggedLots.filter((l) => l.status === 'expiring').sort(earliestFirst).slice(0, LIST_LIMIT),
-    expiredLots: flaggedLots.filter((l) => l.status === 'expired').sort(earliestFirst).slice(0, LIST_LIMIT),
+    expiringLots: flaggedLots
+      .filter((l) => l.status === 'expiring')
+      .sort(earliestFirst)
+      .slice(0, LIST_LIMIT),
+    expiredLots: flaggedLots
+      .filter((l) => l.status === 'expired')
+      .sort(earliestFirst)
+      .slice(0, LIST_LIMIT),
   };
 
   if (movements) {
@@ -153,7 +159,9 @@ export function weekStartOf(iso: string): string {
   return addDays(iso, -sinceMonday);
 }
 
-/** Segunda-feira de cada uma das últimas `weeks` semanas, da mais antiga para a mais nova. A última é a semana atual. */
+/**
+ * Segunda-feira de cada uma das últimas `weeks` semanas, da mais antiga para a mais nova. A última é a semana atual.
+ */
 export function weeklyWindow(todayIso: string, weeks: number): string[] {
   const current = weekStartOf(todayIso);
   return Array.from({ length: weeks }, (_, index) => addDays(current, -7 * (weeks - 1 - index)));
@@ -161,7 +169,9 @@ export function weeklyWindow(todayIso: string, weeks: number): string[] {
 
 /** A data civil (fuso das clínicas) de um instante, como `AAAA-MM-DD`. */
 export function civilDateOf(instant: Date, timeZone: string = CLINIC_TIME_ZONE): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    instant,
+  );
 }
 
 export interface WeeklyEntry {
@@ -170,7 +180,9 @@ export interface WeeklyEntry {
   quantity: Quantity;
 }
 
-/** Soma os lançamentos por semana. Semana sem lançamento é zero, total negativo vira zero, lançamento antigo é ignorado. */
+/**
+ * Soma os lançamentos por semana. Semana sem lançamento é zero, total negativo vira zero, lançamento antigo é ignorado.
+ */
 export function buildWeeklySeries(entries: WeeklyEntry[], todayIso: string, weeks: number): WeeklyConsumptionWeekDto[] {
   return weeklyWindow(todayIso, weeks).map((weekStart) => {
     const weekEnd = addDays(weekStart, 7); // exclusive

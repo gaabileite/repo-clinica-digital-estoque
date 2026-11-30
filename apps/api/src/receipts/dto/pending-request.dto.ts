@@ -27,7 +27,10 @@ export class PendingRequestItemDto {
 export class PendingRequestDto {
   @ApiProperty() id!: string;
   @ApiProperty({ example: 'REQ-0001' }) number!: string;
-  @ApiProperty({ example: '2026-10-28', description: 'Data civil do pedido, usada como data do pedido na entrada (RN-03).' })
+  @ApiProperty({
+    example: '2026-10-28',
+    description: 'Data civil do pedido, usada como data do pedido na entrada (RN-03).',
+  })
   requestedOn!: string;
 
   @ApiProperty({ type: () => [PendingRequestItemDto] }) items!: PendingRequestItemDto[];

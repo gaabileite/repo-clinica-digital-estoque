@@ -57,7 +57,8 @@ export class ReturnsService {
         lot = await tx.lot.create({ data: { ...scope, lotCode: newLotCode!, expiresOn } });
       } else if (!body.lotId && lot.expiresOn?.getTime() !== expiresOn?.getTime()) {
         throw new UnprocessableEntityException({
-          code: 'STOCK_LOT_EXPIRY_MISMATCH', detail: 'O lote informado já existe com outra validade.',
+          code: 'STOCK_LOT_EXPIRY_MISMATCH',
+          detail: 'O lote informado já existe com outra validade.',
         });
       }
       const updated = await tx.lot.update({
@@ -66,21 +67,41 @@ export class ReturnsService {
       });
       const movement = await tx.movement.create({
         data: {
-          clinicId, itemId: item.id, lotId: lot.id, lotCode: lot.lotCode, expiresOn: lot.expiresOn,
-          kind: 'RETURN', quantity, returnedBy, userId, reason: body.note?.trim() || null,
+          clinicId,
+          itemId: item.id,
+          lotId: lot.id,
+          lotCode: lot.lotCode,
+          expiresOn: lot.expiresOn,
+          kind: 'RETURN',
+          quantity,
+          returnedBy,
+          userId,
+          reason: body.note?.trim() || null,
         },
       });
       const response = {
-        id: movement.id, itemId: item.id, lotId: lot.id, kind: movement.kind,
-        quantity: quantity.toString(), lotQuantity: updated.quantity.toString(),
-        returnedBy, occurredAt: movement.occurredAt.toISOString(),
+        id: movement.id,
+        itemId: item.id,
+        lotId: lot.id,
+        kind: movement.kind,
+        quantity: quantity.toString(),
+        lotQuantity: updated.quantity.toString(),
+        returnedBy,
+        occurredAt: movement.occurredAt.toISOString(),
       };
       await tx.auditEntry.create({
         data: { clinicId, userId, action: 'create', entity: 'movement', entityId: movement.id, after: response },
       });
-      await this.events.publish('stock.movement.recorded', `${clinicId}:${item.id}`, { ...response, movementId: movement.id, clinicId, userId, kind: 'return' }, { clinicId, tx });
+      await this.events.publish(
+        'stock.movement.recorded',
+        `${clinicId}:${item.id}`,
+        { ...response, movementId: movement.id, clinicId, userId, kind: 'return' },
+        { clinicId, tx },
+      );
       // O interceptor usa o mesmo registro. Gravá-lo sob o lock evita repetir a movimentação concorrente.
-      await tx.idempotencyRecord.create({ data: { key: recordKey, requestHash, response: { status: 201, body: response } } });
+      await tx.idempotencyRecord.create({
+        data: { key: recordKey, requestHash, response: { status: 201, body: response } },
+      });
       return response;
     });
   }

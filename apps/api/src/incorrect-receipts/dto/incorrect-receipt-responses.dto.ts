@@ -8,7 +8,8 @@ export class IncorrectReceiptDto {
   @ApiProperty({ example: '10.000' }) quantity!: string;
   @ApiProperty({ example: 'cx' }) unit!: string;
   @ApiProperty({ example: 'Distribuidora Alfa' }) supplier!: string;
-  @ApiProperty({ example: '2026-10-11', description: 'Data da notificação à empresa; início do prazo.' }) notifiedOn!: string;
+  @ApiProperty({ example: '2026-10-11', description: 'Data da notificação à empresa; início do prazo.' })
+  notifiedOn!: string;
   @ApiProperty({ type: String, nullable: true }) note!: string | null;
 
   @ApiProperty({
@@ -23,13 +24,24 @@ export class IncorrectReceiptDto {
   @ApiProperty({ example: 45, description: 'Prazo configurado (parâmetro incorrectReceiptDeadlineDays).' })
   deadlineDays!: number;
 
-  @ApiProperty({ type: Number, nullable: true, example: 31, description: 'Dias restantes; 0 se vencido; nulo se já resolvido.' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 31,
+    description: 'Dias restantes; 0 se vencido; nulo se já resolvido.',
+  })
   daysRemaining!: number | null;
 
-  @ApiProperty({ type: String, nullable: true, example: '2026-11-20', description: 'Data da troca, da incorporação ou do descarte.' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-11-20',
+    description: 'Data da troca, da incorporação ou do descarte.',
+  })
   resolvedOn!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Justificativa ou observação da decisão.' }) justification!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Justificativa ou observação da decisão.' })
+  justification!: string | null;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }
 

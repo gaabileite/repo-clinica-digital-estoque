@@ -6,7 +6,12 @@ export const CLINIC_TIME_ZONE = 'America/Recife';
  * As funções do domínio (`validityStatus`, `daysUntil`) comparam datas civis, por isso recebem este valor.
  */
 export function civilToday(now: Date = new Date(), timeZone: string = CLINIC_TIME_ZONE): Date {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
   const [y, m, d] = parts.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
@@ -20,7 +25,10 @@ export function civilToIso(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Date para uma coluna DATE do Postgres a partir de uma data civil `AAAA-MM-DD` (meia-noite UTC, como o Prisma devolve). */
+/**
+ * Date para uma coluna DATE do Postgres a partir de uma data civil `AAAA-MM-DD` (meia-noite UTC, como o Prisma
+ * devolve).
+ */
 export const civilToDateColumn = (value: string): Date => new Date(`${value}T00:00:00.000Z`);
 
 /** AAAA-MM-DD que existe no calendário (2026-02-30 não vale). */

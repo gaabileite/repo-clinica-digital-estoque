@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { APP_CONFIG, type AppConfig } from '../config/app.config';
@@ -56,7 +63,10 @@ export class AuthGuard implements CanActivate {
   private async assertActive(userId: string): Promise<void> {
     const cached = await this.users.find(userId);
     if (cached && !cached.active) {
-      throw new ForbiddenException({ code: 'USER_INACTIVE', detail: 'Usuário inativado no IAM: ele não opera mais o módulo.' });
+      throw new ForbiddenException({
+        code: 'USER_INACTIVE',
+        detail: 'Usuário inativado no IAM: ele não opera mais o módulo.',
+      });
     }
   }
 }
@@ -70,6 +80,9 @@ function readDevAuth(request: Request): AuthContext | undefined {
   const userId = request.header('x-dev-user');
   const profile = request.header('x-dev-profile');
   if (!userId || !isProfile(profile)) return undefined;
-  const clinics = (request.header('x-dev-clinics') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const clinics = (request.header('x-dev-clinics') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return { userId, profile, clinicIds: clinics };
 }

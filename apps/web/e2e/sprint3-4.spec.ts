@@ -5,23 +5,38 @@ const item = { id: 'item-test', code: 'INS-0001', name: 'Luva', unit: 'cx', acti
 const lot = { id: 'lot-test', lotCode: 'L01', quantity: '5', expiresOn: '2027-12-01', usable: true, suggested: true };
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v1/me/permissions', (route) => route.fulfill({ json: {
-    profile: 'warehouse', permissions: ['stock:read', 'stock:receive', 'stock:withdraw'], clinics: [clinic],
-  } }));
+  await page.route('**/api/v1/me/permissions', (route) =>
+    route.fulfill({
+      json: {
+        profile: 'warehouse',
+        permissions: ['stock:read', 'stock:receive', 'stock:withdraw'],
+        clinics: [clinic],
+      },
+    }),
+  );
   await page.route('**/items?*', (route) => route.fulfill({ json: { data: [item], page: { nextCursor: null } } }));
   await page.route('**/items/item-test/lots', (route) => route.fulfill({ json: { data: [lot] } }));
-  await page.route('**/items/item-test/availability?*', (route) => route.fulfill({ json: {
-    usableBalance: '5', available: true, suggestedLot: lot, allocations: [{ lotId: lot.id, lotCode: lot.lotCode, quantity: '1' }],
-    warnings: [{ code: 'QUANTITY_ABOVE_DAILY_AVERAGE', message: 'Quantidade acima da média diária.' }],
-  } }));
+  await page.route('**/items/item-test/availability?*', (route) =>
+    route.fulfill({
+      json: {
+        usableBalance: '5',
+        available: true,
+        suggestedLot: lot,
+        allocations: [{ lotId: lot.id, lotCode: lot.lotCode, quantity: '1' }],
+        warnings: [{ code: 'QUANTITY_ABOVE_DAILY_AVERAGE', message: 'Quantidade acima da média diária.' }],
+      },
+    }),
+  );
 });
 
 test('entrada exige lote e validade e informa nota emitida', async ({ page }) => {
   await page.route('**/clinics/clinic-test/receipts*', async (route) => {
-    if (route.request().method() !== 'POST') return route.fulfill({ json: { data: [], page: { total: 0, nextCursor: null } } });
+    if (route.request().method() !== 'POST')
+      return route.fulfill({ json: { data: [], page: { total: 0, nextCursor: null } } });
     expect(route.request().headers()['idempotency-key']).toBeTruthy();
     expect(route.request().postDataJSON()).toMatchObject({
-      origin: 'central-warehouse', lines: [{ code: item.code, receivedQuantity: '2', lotCode: 'L02', expiresOn: '2027-12-01' }],
+      origin: 'central-warehouse',
+      lines: [{ code: item.code, receivedQuantity: '2', lotCode: 'L02', expiresOn: '2027-12-01' }],
     });
     return route.fulfill({ status: 201, json: { number: 'NR-0001' } });
   });
@@ -39,9 +54,15 @@ test('entrada exige lote e validade e informa nota emitida', async ({ page }) =>
 });
 
 test('mostra avisos antes da saída e exige motivo para desfazer', async ({ page }) => {
-  await page.route('**/clinics/clinic-test/withdrawals', (route) => route.fulfill({ status: 201, json: {
-    movements: [{ id: 'movement-test', lot, quantity: '-1' }], warnings: [],
-  } }));
+  await page.route('**/clinics/clinic-test/withdrawals', (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        movements: [{ id: 'movement-test', lot, quantity: '-1' }],
+        warnings: [],
+      },
+    }),
+  );
   await page.route('**/movements/movement-test/reversals', (route) => {
     expect(route.request().headers()['idempotency-key']).toBeTruthy();
     expect(route.request().postDataJSON()).toEqual({ reason: 'Registro incorreto' });
@@ -60,19 +81,31 @@ test('mostra avisos antes da saída e exige motivo para desfazer', async ({ page
 });
 
 test('painel de almoxarife não mostra movimentações nem consumo semanal', async ({ page }) => {
-  await page.route('**/clinics/clinic-test/dashboard', (route) => route.fulfill({ json: {
-    summary: { controlledItems: 7, criticalItems: 2, expiringItems: 3, itemsWithExpiredLots: 1 },
-    criticalItems: [], expiringLots: [], expiredLots: [], recentMovements: [],
-  } }));
+  await page.route('**/clinics/clinic-test/dashboard', (route) =>
+    route.fulfill({
+      json: {
+        summary: { controlledItems: 7, criticalItems: 2, expiringItems: 3, itemsWithExpiredLots: 1 },
+        criticalItems: [],
+        expiringLots: [],
+        expiredLots: [],
+        recentMovements: [],
+      },
+    }),
+  );
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Itens controlados/ })).toContainText('7');
-  await expect(page.getByRole('link', { name: /Itens a vencer/ })).toHaveAttribute('href', '/stock?clinic=clinic-test&expiry=expiring');
+  await expect(page.getByRole('link', { name: /Itens a vencer/ })).toHaveAttribute(
+    'href',
+    '/stock?clinic=clinic-test&expiry=expiring',
+  );
   await expect(page.getByRole('heading', { name: 'Últimas movimentações' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Consumo semanal' })).toHaveCount(0);
 });
 
 test('Entradas separa os filtros das notas do formulário de recebimento', async ({ page }) => {
-  await page.route('**/clinics/clinic-test/receipts?*', (route) => route.fulfill({ json: { data: [], page: { total: 0, nextCursor: null } } }));
+  await page.route('**/clinics/clinic-test/receipts?*', (route) =>
+    route.fulfill({ json: { data: [], page: { total: 0, nextCursor: null } } }),
+  );
   await page.goto('/receipts');
   await expect(page.getByRole('tab', { name: 'Notas de recebimento' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('combobox', { name: 'Origem', exact: true })).toHaveCount(1);

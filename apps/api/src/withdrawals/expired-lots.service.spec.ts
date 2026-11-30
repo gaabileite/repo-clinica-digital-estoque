@@ -24,7 +24,12 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 
 /** Dublês do banco e do publicador de eventos, para os testes não precisarem de banco de verdade. */
 function setup(rows: unknown[] = []) {
-  const tx = { $queryRaw: vi.fn(), clinic: { findUnique: vi.fn() }, lot: { update: vi.fn() }, movement: { create: vi.fn() } };
+  const tx = {
+    $queryRaw: vi.fn(),
+    clinic: { findUnique: vi.fn() },
+    lot: { update: vi.fn() },
+    movement: { create: vi.fn() },
+  };
   tx.$queryRaw.mockResolvedValue(rows);
   tx.clinic.findUnique.mockResolvedValue({ active: true });
   let sequence = 0;
@@ -134,7 +139,10 @@ describe('ExpiredLotsService.writeOff', () => {
     tx.movement.create.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '5.22.0' }),
     );
-    await expect(writeOff(service)).rejects.toMatchObject({ status: 409, response: { code: 'IDEMPOTENCY_IN_PROGRESS' } });
+    await expect(writeOff(service)).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'IDEMPOTENCY_IN_PROGRESS' },
+    });
   });
 
   it('refuses an inactive clinic with 409 CLINIC_INACTIVE, and writes nothing', async () => {

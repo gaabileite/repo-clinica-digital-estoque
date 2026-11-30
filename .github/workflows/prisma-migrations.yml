@@ -3,19 +3,19 @@ name: Prisma migrations
 on:
   pull_request:
     paths:
-      - "apps/api/prisma/**"
-      - "scripts/db.mjs"
-      - "apps/api/package.json"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/prisma-migrations.yml"
+      - 'apps/api/prisma/**'
+      - 'scripts/db.mjs'
+      - 'apps/api/package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/prisma-migrations.yml'
   push:
     branches: [main]
     paths:
-      - "apps/api/prisma/**"
-      - "scripts/db.mjs"
-      - "apps/api/package.json"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/prisma-migrations.yml"
+      - 'apps/api/prisma/**'
+      - 'scripts/db.mjs'
+      - 'apps/api/package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/prisma-migrations.yml'
 
 permissions:
   contents: read

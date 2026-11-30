@@ -5,12 +5,28 @@ import { classifyLots, computeBalance, type BalanceInput, type ItemInfo } from '
 const today = new Date(2026, 10, 5); // 2026-11-05
 
 const item = (over: Partial<ItemInfo> = {}): ItemInfo => ({
-  id: 'i1', code: 'INS-0001', name: 'Luva de procedimento M (cx 100)', categoryId: 'c1', categoryName: 'EPI', unit: 'cx',
-  tracksLotAndExpiry: true, recordsTemperature: false, active: true, expiryAlertLeadDays: 30, estimatedLeadTimeDays: 7, ...over,
+  id: 'i1',
+  code: 'INS-0001',
+  name: 'Luva de procedimento M (cx 100)',
+  categoryId: 'c1',
+  categoryName: 'EPI',
+  unit: 'cx',
+  tracksLotAndExpiry: true,
+  recordsTemperature: false,
+  active: true,
+  expiryAlertLeadDays: 30,
+  estimatedLeadTimeDays: 7,
+  ...over,
 });
 
 const input = (over: Partial<BalanceInput> = {}): BalanceInput => ({
-  item: item(), lots: [], netConsumptionLast30Days: 0, leadTimeSamples: [], safetyMarginPercent: 20, today, ...over,
+  item: item(),
+  lots: [],
+  netConsumptionLast30Days: 0,
+  leadTimeSamples: [],
+  safetyMarginPercent: 20,
+  today,
+  ...over,
 });
 
 describe('classifyLots (E3-H2)', () => {
@@ -30,7 +46,9 @@ describe('classifyLots (E3-H2)', () => {
   });
 
   it('with includeEmpty, appends the empty lots last, never usable nor suggested', () => {
-    const r = classifyLots([...lots, { id: 'gone', lotCode: 'F', expiresOn: '2026-11-10', quantity: 0 }], 30, today, { includeEmpty: true });
+    const r = classifyLots([...lots, { id: 'gone', lotCode: 'F', expiresOn: '2026-11-10', quantity: 0 }], 30, today, {
+      includeEmpty: true,
+    });
     expect(r.map((l) => l.id)).toEqual(['old', 'soon', 'far', 'none', 'gone', 'empty']);
     const empty = r.filter((l) => l.quantity.isZero());
     expect(empty.map((l) => [l.status, l.usable, l.suggested])).toEqual([
@@ -60,10 +78,12 @@ describe('classifyLots (E3-H2)', () => {
 
 describe('computeBalance (E3-H1)', () => {
   it('the example of the requirements: balance 20, 2 per day, lead 7 days, margin 20% gives level 6', () => {
-    const r = computeBalance(input({
-      lots: [{ id: 'l', lotCode: 'L', expiresOn: '2027-01-01', quantity: 20 }],
-      netConsumptionLast30Days: 60,
-    }));
+    const r = computeBalance(
+      input({
+        lots: [{ id: 'l', lotCode: 'L', expiresOn: '2027-01-01', quantity: 20 }],
+        netConsumptionLast30Days: 60,
+      }),
+    );
     expect(r.criticalLevel).toBe(6);
     expect(r.situation).toBe('reorder');
     expect(r.coverageDays).toBe(10);
@@ -72,13 +92,15 @@ describe('computeBalance (E3-H1)', () => {
   });
 
   it('expired lots stay out of the usable balance, coverage and critical level (RN-05)', () => {
-    const r = computeBalance(input({
-      lots: [
-        { id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: 100 },
-        { id: 'ok', lotCode: 'OK', expiresOn: '2027-01-01', quantity: 3 },
-      ],
-      netConsumptionLast30Days: 60,
-    }));
+    const r = computeBalance(
+      input({
+        lots: [
+          { id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: 100 },
+          { id: 'ok', lotCode: 'OK', expiresOn: '2027-01-01', quantity: 3 },
+        ],
+        netConsumptionLast30Days: 60,
+      }),
+    );
     expect(r.balance.toString()).toBe('103');
     expect(r.usableBalance.toString()).toBe('3');
     expect(r.expiredQuantity.toString()).toBe('100');
@@ -88,25 +110,40 @@ describe('computeBalance (E3-H1)', () => {
   });
 
   it('only expired lots: out of stock, level 10, no nearest expiry', () => {
-    const r = computeBalance(input({ lots: [{ id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: 5 }], netConsumptionLast30Days: 30 }));
+    const r = computeBalance(
+      input({ lots: [{ id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: 5 }], netConsumptionLast30Days: 30 }),
+    );
     expect(r.usableBalance.toString()).toBe('0');
     expect(r).toMatchObject({ criticalLevel: 10, situation: 'out-of-stock', nearestExpiry: null, expiredLots: 1 });
   });
 
   it('the nearest expiry is the earliest date among usable lots', () => {
-    const r = computeBalance(input({
-      lots: [
-        { id: 'a', lotCode: 'A', expiresOn: '2027-03-01', quantity: 1 },
-        { id: 'b', lotCode: 'B', expiresOn: '2026-11-20', quantity: 1 },
-        { id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: 1 },
-      ],
-    }));
-    expect(r.nearestExpiry).toEqual({ lotId: 'b', lotCode: 'B', expiresOn: '2026-11-20', daysToExpiry: 15, status: 'expiring' });
+    const r = computeBalance(
+      input({
+        lots: [
+          { id: 'a', lotCode: 'A', expiresOn: '2027-03-01', quantity: 1 },
+          { id: 'b', lotCode: 'B', expiresOn: '2026-11-20', quantity: 1 },
+          { id: 'v', lotCode: 'V', expiresOn: '2026-10-01', quantity: 1 },
+        ],
+      }),
+    );
+    expect(r.nearestExpiry).toEqual({
+      lotId: 'b',
+      lotCode: 'B',
+      expiresOn: '2026-11-20',
+      daysToExpiry: 15,
+      status: 'expiring',
+    });
     expect(r.expiringLots).toBe(1);
   });
 
   it('an item with no expiry control has no nearest expiry', () => {
-    const r = computeBalance(input({ item: item({ tracksLotAndExpiry: false }), lots: [{ id: 'n', lotCode: '-', expiresOn: null, quantity: 9 }] }));
+    const r = computeBalance(
+      input({
+        item: item({ tracksLotAndExpiry: false }),
+        lots: [{ id: 'n', lotCode: '-', expiresOn: null, quantity: 9 }],
+      }),
+    );
     expect(r.nearestExpiry).toBeNull();
     expect(r.usableBalance.toString()).toBe('9');
   });
@@ -117,16 +154,25 @@ describe('computeBalance (E3-H1)', () => {
   });
 
   it('negative net consumption (more returns than withdrawals) counts as zero', () => {
-    const r = computeBalance(input({ lots: [{ id: 'l', lotCode: 'L', expiresOn: '2027-01-01', quantity: 4 }], netConsumptionLast30Days: -5 }));
+    const r = computeBalance(
+      input({ lots: [{ id: 'l', lotCode: 'L', expiresOn: '2027-01-01', quantity: 4 }], netConsumptionLast30Days: -5 }),
+    );
     expect(r.avgDailyConsumption.toString()).toBe('0');
   });
 
   it('measured lead time replaces the estimate (RN-03) and a bigger safety margin raises the level', () => {
-    const base = { lots: [{ id: 'l', lotCode: 'L', expiresOn: '2027-01-01', quantity: 20 }], netConsumptionLast30Days: 60 };
-    const measured = computeBalance(input({ ...base, leadTimeSamples: [{ orderedOn: '2026-10-01', receivedOn: '2026-10-15' }] }));
+    const base = {
+      lots: [{ id: 'l', lotCode: 'L', expiresOn: '2027-01-01', quantity: 20 }],
+      netConsumptionLast30Days: 60,
+    };
+    const measured = computeBalance(
+      input({ ...base, leadTimeSamples: [{ orderedOn: '2026-10-01', receivedOn: '2026-10-15' }] }),
+    );
     expect(measured).toMatchObject({ leadTimeSource: 'measured', leadTimeDays: 14 });
     expect(measured.criticalLevel).toBeGreaterThan(computeBalance(input(base)).criticalLevel);
-    expect(computeBalance(input({ ...base, safetyMarginPercent: 50 })).criticalLevel).toBeGreaterThan(computeBalance(input(base)).criticalLevel);
+    expect(computeBalance(input({ ...base, safetyMarginPercent: 50 })).criticalLevel).toBeGreaterThan(
+      computeBalance(input(base)).criticalLevel,
+    );
   });
 });
 

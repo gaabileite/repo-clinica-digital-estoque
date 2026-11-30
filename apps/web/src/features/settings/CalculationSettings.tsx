@@ -1,13 +1,29 @@
 import { useId, useState, type FormEvent } from 'react';
 import { ErrorState, LoadingState } from '@/components/ui';
-import { catalogInputClass as inputClass, catalogPrimaryClass as primaryClass } from '@/features/registrations/CatalogDialog';
+import {
+  catalogInputClass as inputClass,
+  catalogPrimaryClass as primaryClass,
+} from '@/features/registrations/CatalogDialog';
 import { settingsErrorMessage, useSaveSettings, useSettings, type Settings } from './api';
 
 const fields = [
   { key: 'safetyMarginPercent', label: 'Margem de segurança (%)', min: 0, max: 100, step: 'any', positive: false },
-  { key: 'highWithdrawalMultiplier', label: 'Múltiplo de retirada acima da média', min: 0, step: 'any', positive: true },
+  {
+    key: 'highWithdrawalMultiplier',
+    label: 'Múltiplo de retirada acima da média',
+    min: 0,
+    step: 'any',
+    positive: true,
+  },
   { key: 'consumptionDropPercent', label: 'Queda de consumo (%)', min: 0, max: 100, step: 'any', positive: true },
-  { key: 'incorrectReceiptDeadlineDays', label: 'Prazo para decidir sobre recebimento incorreto (dias)', min: 1, max: Number.MAX_SAFE_INTEGER, step: 1, positive: true },
+  {
+    key: 'incorrectReceiptDeadlineDays',
+    label: 'Prazo para decidir sobre recebimento incorreto (dias)',
+    min: 1,
+    max: Number.MAX_SAFE_INTEGER,
+    step: 1,
+    positive: true,
+  },
 ] as const;
 
 export function CalculationSettings() {
@@ -16,10 +32,20 @@ export function CalculationSettings() {
 
   return (
     <section aria-labelledby={titleId} className="rounded-xl border border-line bg-surface p-5">
-      <h2 id={titleId} className="mb-4 text-lg font-semibold text-heading">Parâmetros de cálculo e alerta</h2>
-      {query.isPending ? <LoadingState message="Carregando parâmetros..." /> : query.isError && !query.data ? (
-        <ErrorState title="Não foi possível carregar os parâmetros" message={settingsErrorMessage(query.error)} onRetry={() => void query.refetch()} />
-      ) : query.data && <SettingsForm settings={query.data} />}
+      <h2 id={titleId} className="mb-4 text-lg font-semibold text-heading">
+        Parâmetros de cálculo e alerta
+      </h2>
+      {query.isPending ? (
+        <LoadingState message="Carregando parâmetros..." />
+      ) : query.isError && !query.data ? (
+        <ErrorState
+          title="Não foi possível carregar os parâmetros"
+          message={settingsErrorMessage(query.error)}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        query.data && <SettingsForm settings={query.data} />
+      )}
     </section>
   );
 }
@@ -81,8 +107,16 @@ function SettingsForm({ settings }: { settings: Settings }) {
           </label>
         ))}
       </fieldset>
-      {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
-      {saved && <p role="status" className="text-sm text-success-text">Parâmetros salvos.</p>}
+      {error && (
+        <p role="alert" className="text-sm text-danger-text">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="text-sm text-success-text">
+          Parâmetros salvos.
+        </p>
+      )}
       <button type="submit" className={primaryClass} disabled={mutation.isPending || !Object.keys(draft).length}>
         {mutation.isPending ? 'Salvando...' : 'Salvar parâmetros'}
       </button>

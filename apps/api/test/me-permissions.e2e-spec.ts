@@ -36,18 +36,21 @@ describe('GET /me/permissions (e2e)', () => {
   });
 
   // Inclui o controlador orçamentário: a rota não pode exigir stock:read.
-  it.each(Object.keys(USERS) as Token[])('answers 200 with the profile, permissions and clinics for %s', async (token) => {
-    const user = USERS[token];
-    const response = await request(app.getHttpServer())
-      .get('/me/permissions')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-    expect(response.body).toEqual({
-      profile: user.profile,
-      permissions: [...permissionsOf(user.profile)],
-      clinics: user.clinicIds,
-    });
-  });
+  it.each(Object.keys(USERS) as Token[])(
+    'answers 200 with the profile, permissions and clinics for %s',
+    async (token) => {
+      const user = USERS[token];
+      const response = await request(app.getHttpServer())
+        .get('/me/permissions')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(response.body).toEqual({
+        profile: user.profile,
+        permissions: [...permissionsOf(user.profile)],
+        clinics: user.clinicIds,
+      });
+    },
+  );
 
   it('answers 401 without credentials', async () => {
     await request(app.getHttpServer()).get('/me/permissions').expect(401);

@@ -33,7 +33,12 @@ export class ExpiredLotsService {
     private readonly events: EventPublisher,
   ) {}
 
-  async writeOff(clinicId: string, userId: string, idempotencyKey: string, body: WriteOffExpiredLotsDto): Promise<WriteOffDto> {
+  async writeOff(
+    clinicId: string,
+    userId: string,
+    idempotencyKey: string,
+    body: WriteOffExpiredLotsDto,
+  ): Promise<WriteOffDto> {
     const today = civilToIso(civilToday());
     // Mesmo escopo das respostas guardadas: por usuário. Cada lote ganha a própria chave no livro, com o sufixo #n.
     const ledgerKey = storageKey(userId, idempotencyKey);
@@ -65,7 +70,8 @@ export class ExpiredLotsService {
           if (notEligible.length > 0) {
             throw new UnprocessableEntityException({
               code: 'STOCK_LOTS_NOT_ELIGIBLE',
-              detail: 'Alguns lotes não existem nesta clínica, não estão vencidos, não têm saldo ou são de insumo inativo.',
+              detail:
+                'Alguns lotes não existem nesta clínica, não estão vencidos, não têm saldo ou são de insumo inativo.',
               errors: { lotIds: notEligible.map((id) => `Lote ${id}: não pode ser baixado como perda por validade.`) },
             });
           }

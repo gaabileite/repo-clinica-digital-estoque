@@ -22,7 +22,8 @@ export class PermissionsController {
   @Get('me/permissions')
   @ApiOperation({
     summary: 'Permissões efetivas e clínicas do usuário logado (E-50)',
-    description: 'Aberta a qualquer usuário autenticado. Para o superuser, `clinics` vem vazio e significa todas as clínicas.',
+    description:
+      'Aberta a qualquer usuário autenticado. Para o superuser, `clinics` vem vazio e significa todas as clínicas.',
   })
   @ApiOkResponse({ type: MyPermissionsDto })
   mine(@CurrentAuth() auth: AuthContext | undefined): MyPermissionsDto {

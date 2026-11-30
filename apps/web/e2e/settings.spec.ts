@@ -13,9 +13,11 @@ const initialRoles = [
 ];
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v1/me/permissions', (route) => route.fulfill({
-    json: { profile: 'superuser', permissions: ['stock:admin'], clinics: [] },
-  }));
+  await page.route('**/api/v1/me/permissions', (route) =>
+    route.fulfill({
+      json: { profile: 'superuser', permissions: ['stock:admin'], clinics: [] },
+    }),
+  );
   await page.route('**/api/v1/settings', (route) => route.fulfill({ json: initial }));
   await page.route('**/api/v1/roles', (route) => route.fulfill({ json: initialRoles }));
 });
@@ -63,9 +65,11 @@ test('edita as permissões de um perfil e protege o acesso do Superuser à confi
 });
 
 test('restringe Configurações a Superuser mesmo quando outro perfil recebe stock:admin', async ({ page }) => {
-  await page.route('**/api/v1/me/permissions', (route) => route.fulfill({
-    json: { profile: 'admin', permissions: ['stock:admin'], clinics: [] },
-  }));
+  await page.route('**/api/v1/me/permissions', (route) =>
+    route.fulfill({
+      json: { profile: 'admin', permissions: ['stock:admin'], clinics: [] },
+    }),
+  );
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Acesso restrito' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Configurações' })).toHaveCount(0);

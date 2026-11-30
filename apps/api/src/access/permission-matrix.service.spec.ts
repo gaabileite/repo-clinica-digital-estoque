@@ -71,7 +71,7 @@ describe('PermissionMatrixService', () => {
     expect(service.permissionsOf('admin')).toEqual(DEFAULT_PERMISSIONS.admin);
   });
 
-    it('refuses to start when the first read fails, so restricted permissions are not silently reopened', async () => {
+  it('refuses to start when the first read fails, so restricted permissions are not silently reopened', async () => {
     const { service, prisma } = setup();
     prisma.rolePermission.findMany.mockRejectedValue(new Error('db down'));
     await expect(service.onModuleInit()).rejects.toThrow(/role_permissions/);

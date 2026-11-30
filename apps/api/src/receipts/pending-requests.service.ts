@@ -5,7 +5,10 @@ import type { PendingRequestDto } from './dto/pending-request.dto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** E-32 (E5-H6, requisito RF-21): requisições de suprimento em aberto da clínica, para importar a data do pedido numa entrada. */
+/**
+ * E-32 (E5-H6, requisito RF-21): requisições de suprimento em aberto da clínica, para importar a data do pedido numa
+ * entrada.
+ */
 @Injectable()
 export class PendingRequestsService {
   constructor(

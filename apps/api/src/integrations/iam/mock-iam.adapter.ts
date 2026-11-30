@@ -4,11 +4,41 @@ import type { IamAdapter, IamUser, ListUsersFilter } from './iam.adapter';
 
 const USERS: IamUser[] = [
   { id: 'mock-superuser', name: 'Mock Superuser', profile: 'superuser', clinicIds: [], active: true },
-  { id: 'mock-admin-dentistry', name: 'Mock Admin (Dentistry)', profile: 'admin', clinicIds: [MOCK_CLINIC_DENTISTRY_ID], active: true },
-  { id: 'mock-warehouse-dentistry', name: 'Mock Warehouse (Dentistry)', profile: 'warehouse', clinicIds: [MOCK_CLINIC_DENTISTRY_ID], active: true },
-  { id: 'mock-budget-dentistry', name: 'Mock Budget Controller (Dentistry)', profile: 'budget-controller', clinicIds: [MOCK_CLINIC_DENTISTRY_ID], active: true },
-  { id: 'mock-admin-physio', name: 'Mock Admin (Physio)', profile: 'admin', clinicIds: [MOCK_CLINIC_PHYSIO_ID], active: true },
-  { id: 'mock-former-warehouse-dentistry', name: 'Mock Former Warehouse (Dentistry)', profile: 'warehouse', clinicIds: [MOCK_CLINIC_DENTISTRY_ID], active: false },
+  {
+    id: 'mock-admin-dentistry',
+    name: 'Mock Admin (Dentistry)',
+    profile: 'admin',
+    clinicIds: [MOCK_CLINIC_DENTISTRY_ID],
+    active: true,
+  },
+  {
+    id: 'mock-warehouse-dentistry',
+    name: 'Mock Warehouse (Dentistry)',
+    profile: 'warehouse',
+    clinicIds: [MOCK_CLINIC_DENTISTRY_ID],
+    active: true,
+  },
+  {
+    id: 'mock-budget-dentistry',
+    name: 'Mock Budget Controller (Dentistry)',
+    profile: 'budget-controller',
+    clinicIds: [MOCK_CLINIC_DENTISTRY_ID],
+    active: true,
+  },
+  {
+    id: 'mock-admin-physio',
+    name: 'Mock Admin (Physio)',
+    profile: 'admin',
+    clinicIds: [MOCK_CLINIC_PHYSIO_ID],
+    active: true,
+  },
+  {
+    id: 'mock-former-warehouse-dentistry',
+    name: 'Mock Former Warehouse (Dentistry)',
+    profile: 'warehouse',
+    clinicIds: [MOCK_CLINIC_DENTISTRY_ID],
+    active: false,
+  },
 ];
 
 /** Devolve uma cópia, para quem edita o resultado não alterar os dados simulados. */

@@ -31,7 +31,7 @@ export function createDemoInbox(): NotificationInbox {
     demonstration: true,
     list: async () => rows.map((row) => ({ ...row })),
     setRead: async (id, read) => {
-      rows = rows.map((row) => row.id === id ? { ...row, read } : row);
+      rows = rows.map((row) => (row.id === id ? { ...row, read } : row));
     },
   };
 }

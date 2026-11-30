@@ -6,10 +6,15 @@ import { AppModule } from '../src/app.module';
 import { CategoriesService } from '../src/categories/categories.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-/** O verificador real é substituído: 'good-token' é admin de 11111111-1111-4111-8111-111111111111; qualquer outro é inválido. */
+/**
+ * O verificador real é substituído: 'good-token' é admin de 11111111-1111-4111-8111-111111111111; qualquer outro é
+ * inválido.
+ */
 const fakeVerifier = {
   verify: async (token: string) =>
-    token === 'good-token' ? { userId: 'user-1', profile: 'admin' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] } : undefined,
+    token === 'good-token'
+      ? { userId: 'user-1', profile: 'admin' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] }
+      : undefined,
 };
 
 async function createApp() {

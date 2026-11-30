@@ -7,9 +7,5 @@ export const ModuleSessionContext = createContext<MePermissions | undefined>(und
 export function ModuleProviders({ children }: PropsWithChildren) {
   const [queryClient] = useState(() => new QueryClient());
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

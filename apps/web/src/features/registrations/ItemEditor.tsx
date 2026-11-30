@@ -59,14 +59,7 @@ function ExistingItemEditor(props: ItemEditorProps & { itemId: string }) {
         </div>
       </CatalogDialog>
     );
-  return (
-    <ItemForm
-      key={detail.dataUpdatedAt}
-      {...props}
-      detail={detail.data}
-      onReload={() => void detail.refetch()}
-    />
-  );
+  return <ItemForm key={detail.dataUpdatedAt} {...props} detail={detail.data} onReload={() => void detail.refetch()} />;
 }
 
 function ItemForm({
@@ -94,9 +87,7 @@ function ItemForm({
   const [validation, setValidation] = useState<Record<string, string>>({});
   const errors = { ...catalogFieldErrors(mutation.error), ...validation };
   const conflict = mutation.error instanceof ApiError && mutation.error.status === 412;
-  const availableCategories = categories.filter(
-    (category) => category.active || category.id === item?.categoryId,
-  );
+  const availableCategories = categories.filter((category) => category.active || category.id === item?.categoryId);
   const availableUnits = [...new Set([...(units.data ?? []), ...(item?.unit ? [item.unit] : [])])];
   const attributes = (name: string) => ({
     id: `${id}-${name}`,
@@ -122,10 +113,7 @@ function ItemForm({
     if (!availableCategories.some((category) => category.id === values.categoryId))
       invalid.categoryId = 'Selecione uma categoria da clínica.';
     if (!values.unit) invalid.unit = 'Selecione a unidade de medida.';
-    if (
-      !/^\d+$/.test(values.estimatedLeadTimeDays) ||
-      !Number.isSafeInteger(Number(values.estimatedLeadTimeDays))
-    )
+    if (!/^\d+$/.test(values.estimatedLeadTimeDays) || !Number.isSafeInteger(Number(values.estimatedLeadTimeDays)))
       invalid.estimatedLeadTimeDays = 'Informe um número inteiro de dias, a partir de zero.';
     if (
       values.tracksLotAndExpiry &&
@@ -167,9 +155,7 @@ function ItemForm({
     <CatalogDialog title={item ? 'Editar insumo' : 'Novo insumo'} busy={mutation.isPending} onClose={onClose}>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <div className="space-y-5 p-5 sm:p-6">
-          {mutation.isError && (
-            <ErrorState title="Insumo não salvo" message={catalogErrorMessage(mutation.error)} />
-          )}
+          {mutation.isError && <ErrorState title="Insumo não salvo" message={catalogErrorMessage(mutation.error)} />}
           {Object.keys(validation).length > 0 && (
             <p role="alert" className="text-sm text-danger-text">
               Revise os campos indicados.
@@ -222,9 +208,7 @@ function ItemForm({
                   required
                   disabled={units.isPending || units.isError}
                 >
-                  <option value="">
-                    {units.isPending ? 'Carregando unidades...' : 'Selecione a unidade'}
-                  </option>
+                  <option value="">{units.isPending ? 'Carregando unidades...' : 'Selecione a unidade'}</option>
                   {availableUnits.map((unit) => (
                     <option key={unit} value={unit}>
                       {unit}
@@ -320,12 +304,7 @@ function ItemForm({
           )}
         </div>
         <div className="flex flex-wrap justify-end gap-3 border-t border-line px-5 py-4">
-          <button
-            type="button"
-            className={catalogButtonClass}
-            onClick={onClose}
-            disabled={mutation.isPending}
-          >
+          <button type="button" className={catalogButtonClass} onClick={onClose} disabled={mutation.isPending}>
             Cancelar
           </button>
           {conflict && (
@@ -336,13 +315,7 @@ function ItemForm({
           <button
             type="submit"
             className={catalogPrimaryClass}
-            disabled={
-              mutation.isPending ||
-              units.isPending ||
-              units.isError ||
-              !availableCategories.length ||
-              conflict
-            }
+            disabled={mutation.isPending || units.isPending || units.isError || !availableCategories.length || conflict}
           >
             {mutation.isPending ? 'Salvando...' : 'Salvar insumo'}
           </button>

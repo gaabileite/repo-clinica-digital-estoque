@@ -44,7 +44,9 @@ describe('PendingRequestsService.list', () => {
         id: 'r1',
         number: 'REQ-0001',
         requestedOn: '2026-10-28',
-        items: [{ itemId: ITEM_A, quantity: '20.000', item: { id: ITEM_A, code: 'INS-0001', name: 'Luva M', unit: 'cx' } }],
+        items: [
+          { itemId: ITEM_A, quantity: '20.000', item: { id: ITEM_A, code: 'INS-0001', name: 'Luva M', unit: 'cx' } },
+        ],
       },
     ]);
     expect(prisma.item.findMany).toHaveBeenCalledWith({

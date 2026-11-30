@@ -8,7 +8,8 @@ const ID = '33333333-3333-4333-8333-333333333333';
 
 describe('hasDivergence', () => {
   it('é falso sem linhas', () => expect(hasDivergence([])).toBe(false));
-  it('ignora linha sem quantidade pedida', () => expect(hasDivergence([{ orderedQuantity: null, receivedQuantity: dec('5') }])).toBe(false));
+  it('ignora linha sem quantidade pedida', () =>
+    expect(hasDivergence([{ orderedQuantity: null, receivedQuantity: dec('5') }])).toBe(false));
   it('é falso quando pedido e recebido batem, mesmo com escala diferente', () =>
     expect(hasDivergence([{ orderedQuantity: dec('10'), receivedQuantity: dec('10.000') }])).toBe(false));
   it('é verdadeiro quando recebeu menos ou mais', () => {
@@ -44,7 +45,10 @@ describe('cursor das notas', () => {
     ['data civil inexistente', encodeCursor({ ...payload, receivedOn: '2026-02-31' })],
     ['mês inexistente', encodeCursor({ ...payload, receivedOn: '2026-13-01' })],
     ['instante inválido', encodeCursor({ ...payload, createdAt: 'ontem' })],
-    ['preso a outros filtros', encodeCursor({ ...payload, scope: cursorScope(CLINIC, { origin: 'central-warehouse' }) })],
+    [
+      'preso a outros filtros',
+      encodeCursor({ ...payload, scope: cursorScope(CLINIC, { origin: 'central-warehouse' }) }),
+    ],
   ])('rejeita cursor inválido: %s', (_name, cursor) => {
     expect(() => decodeCursor(cursor, scope)).toThrow(BadRequestException);
   });

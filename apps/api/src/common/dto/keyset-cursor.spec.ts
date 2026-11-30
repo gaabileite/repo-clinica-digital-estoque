@@ -3,7 +3,8 @@ import { decodeKeysetCursor, encodeKeysetCursor, isInstant } from './keyset-curs
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const invalid = () => new Error('invalid');
-const decode = (cursor: string | undefined, scope = 's1') => decodeKeysetCursor(cursor, scope, (p) => isInstant(p.occurredAt), invalid);
+const decode = (cursor: string | undefined, scope = 's1') =>
+  decodeKeysetCursor(cursor, scope, (p) => isInstant(p.occurredAt), invalid);
 
 describe('keyset cursor', () => {
   it('round trip and no cursor', () => {

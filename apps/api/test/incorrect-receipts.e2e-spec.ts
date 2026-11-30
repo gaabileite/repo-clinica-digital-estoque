@@ -53,7 +53,12 @@ describe('incorrect receipts routes (e2e)', () => {
     app = moduleRef.createNestApplication();
     // O mesmo pipe do main.ts, para este teste ver o que um cliente de verdade vê.
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
     );
     await app.init();
   });
@@ -76,14 +81,29 @@ describe('incorrect receipts routes (e2e)', () => {
 
   it.each(['token-admin', 'token-warehouse'] as Token[])('lets %s register, exchange and discard', async (token) => {
     await request(app.getHttpServer()).post(base(CLINIC_1)).set(auth(token)).send(NEW_RECEIPT).expect(201);
-    await request(app.getHttpServer()).post(`${base(CLINIC_1)}/${RECEIPT}/exchange`).set(auth(token)).send({}).expect(201);
-    await request(app.getHttpServer()).post(`${base(CLINIC_1)}/${RECEIPT}/disposal`).set(auth(token)).send({}).expect(201);
+    await request(app.getHttpServer())
+      .post(`${base(CLINIC_1)}/${RECEIPT}/exchange`)
+      .set(auth(token))
+      .send({})
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`${base(CLINIC_1)}/${RECEIPT}/disposal`)
+      .set(auth(token))
+      .send({})
+      .expect(201);
   });
 
-  it.each(['token-superuser', 'token-budget'] as Token[])('refuses %s every change (no stock:receive)', async (token) => {
-    await request(app.getHttpServer()).post(base(CLINIC_1)).set(auth(token)).send(NEW_RECEIPT).expect(403);
-    await request(app.getHttpServer()).post(`${base(CLINIC_1)}/${RECEIPT}/disposal`).set(auth(token)).send({}).expect(403);
-  });
+  it.each(['token-superuser', 'token-budget'] as Token[])(
+    'refuses %s every change (no stock:receive)',
+    async (token) => {
+      await request(app.getHttpServer()).post(base(CLINIC_1)).set(auth(token)).send(NEW_RECEIPT).expect(403);
+      await request(app.getHttpServer())
+        .post(`${base(CLINIC_1)}/${RECEIPT}/disposal`)
+        .set(auth(token))
+        .send({})
+        .expect(403);
+    },
+  );
 
   it('incorporation needs the Idempotency-Key header', async () => {
     const withoutKey = await request(app.getHttpServer())
@@ -102,12 +122,24 @@ describe('incorrect receipts routes (e2e)', () => {
   });
 
   it('answers 400 for an invalid body, and 400 for a bad id', async () => {
-    await request(app.getHttpServer()).post(base(CLINIC_1)).set(auth('token-admin')).send({ ...NEW_RECEIPT, quantity: '0' }).expect(400);
-    await request(app.getHttpServer()).post(`${base(CLINIC_1)}/not-a-uuid/disposal`).set(auth('token-admin')).send({}).expect(400);
+    await request(app.getHttpServer())
+      .post(base(CLINIC_1))
+      .set(auth('token-admin'))
+      .send({ ...NEW_RECEIPT, quantity: '0' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(`${base(CLINIC_1)}/not-a-uuid/disposal`)
+      .set(auth('token-admin'))
+      .send({})
+      .expect(400);
   });
 
   it('lets a disposal without justification reach the service (it answers 422 with the contract code)', async () => {
-    await request(app.getHttpServer()).post(`${base(CLINIC_1)}/${RECEIPT}/disposal`).set(auth('token-admin')).send({}).expect(201);
+    await request(app.getHttpServer())
+      .post(`${base(CLINIC_1)}/${RECEIPT}/disposal`)
+      .set(auth('token-admin'))
+      .send({})
+      .expect(201);
   });
 
   it('answers 401 without credentials', async () => {

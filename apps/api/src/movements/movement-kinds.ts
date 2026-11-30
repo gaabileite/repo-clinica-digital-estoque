@@ -26,7 +26,10 @@ const TO_DB: Record<MovementKindName, MovementKind> = {
   return: 'RETURN',
 };
 
-const FROM_DB = Object.fromEntries(Object.entries(TO_DB).map(([name, db]) => [db, name])) as Record<MovementKind, MovementKindName>;
+const FROM_DB = Object.fromEntries(Object.entries(TO_DB).map(([name, db]) => [db, name])) as Record<
+  MovementKind,
+  MovementKindName
+>;
 
 export const kindToDb = (name: MovementKindName): MovementKind => TO_DB[name];
 export const kindFromDb = (kind: MovementKind): MovementKindName => FROM_DB[kind];

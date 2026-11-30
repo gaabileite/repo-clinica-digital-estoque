@@ -35,7 +35,10 @@ function setup() {
   tx.lot.findFirst.mockResolvedValue(lotRow());
   tx.lot.updateMany.mockResolvedValue({ count: 1 });
   tx.movement.create.mockResolvedValue({ id: 'mov-1', occurredAt: OCCURRED_AT });
-  const service = new InventoryAdjustmentsService(prisma as unknown as PrismaService, events as unknown as EventPublisher);
+  const service = new InventoryAdjustmentsService(
+    prisma as unknown as PrismaService,
+    events as unknown as EventPublisher,
+  );
   return { service, prisma, tx, events };
 }
 
@@ -110,14 +113,17 @@ describe('InventoryAdjustmentsService.create', () => {
     expect(events.publish).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, '', '   '])('answers 422 STOCK_JUSTIFICATION_REQUIRED for the justification %j', async (justification) => {
-    const { service, prisma } = setup();
-    await expect(adjust(service, { countedQuantity: '8', justification })).rejects.toMatchObject({
-      status: 422,
-      response: { code: 'STOCK_JUSTIFICATION_REQUIRED' },
-    });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
+  it.each([undefined, '', '   '])(
+    'answers 422 STOCK_JUSTIFICATION_REQUIRED for the justification %j',
+    async (justification) => {
+      const { service, prisma } = setup();
+      await expect(adjust(service, { countedQuantity: '8', justification })).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'STOCK_JUSTIFICATION_REQUIRED' },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
 
   it('only looks inside the clinic from the URL: a lot of another clinic is a 404', async () => {
     const { service, tx } = setup();

@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { findMonetaryKeys, isMonetaryName } from './monetary-fields';
 
 describe('isMonetaryName', () => {
-  it.each(['unitCost', 'cost', 'price', 'valuation', 'stockValue', 'lostValue', 'totalValue', 'valueInStock', 'amount', 'currency'])(
-    'flags %s',
-    (name) => expect(isMonetaryName(name)).toBe(true),
-  );
+  it.each([
+    'unitCost',
+    'cost',
+    'price',
+    'valuation',
+    'stockValue',
+    'lostValue',
+    'totalValue',
+    'valueInStock',
+    'amount',
+    'currency',
+  ])('flags %s', (name) => expect(isMonetaryName(name)).toBe(true));
 
   it.each([
     'quantity',
@@ -24,10 +32,14 @@ describe('isMonetaryName', () => {
 
 describe('findMonetaryKeys', () => {
   it('finds the path of a monetary key, at any depth and inside arrays', () => {
-    expect(findMonetaryKeys({ data: [{ id: 'a', unitCost: '12.50' }, { id: 'b', nested: { price: 3 } }] })).toEqual([
-      '$.data[0].unitCost',
-      '$.data[1].nested.price',
-    ]);
+    expect(
+      findMonetaryKeys({
+        data: [
+          { id: 'a', unitCost: '12.50' },
+          { id: 'b', nested: { price: 3 } },
+        ],
+      }),
+    ).toEqual(['$.data[0].unitCost', '$.data[1].nested.price']);
   });
 
   it('finds nothing in an operational answer', () => {

@@ -345,8 +345,7 @@ function CatalogContent({ clinicId }: { clinicId: string }) {
         ) : (
           <>
             <p className="mb-4 text-sm text-muted">
-              Categorias são próprias de cada clínica. Renomear uma categoria atualiza o nome exibido nos
-              insumos.
+              Categorias são próprias de cada clínica. Renomear uma categoria atualiza o nome exibido nos insumos.
             </p>
             {categories.isPending ? (
               <LoadingState message="Carregando categorias..." />

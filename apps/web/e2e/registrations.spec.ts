@@ -107,9 +107,7 @@ test('editar envia If-Match e mantém os dados ao receber conflito 412', async (
   expect(patch?.body).not.toHaveProperty('code');
   await expect(dialog.getByRole('button', { name: 'Salvar insumo' })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Recarregar dados' }).click();
-  await expect(page.getByRole('dialog').getByLabel('Nome do insumo', { exact: false })).toHaveValue(
-    item.name,
-  );
+  await expect(page.getByRole('dialog').getByLabel('Nome do insumo', { exact: false })).toHaveValue(item.name);
 });
 
 test('inativação exige confirmação e preserva a tela quando o servidor recusa', async ({ page }) => {
@@ -203,11 +201,9 @@ test('mostra validação por campo vinda da API', async ({ page }) => {
 });
 
 test('API indisponível apresenta mensagem e permite tentar novamente', async ({ page }) => {
-  await page.route(
-    `**/api/v1/clinics/${clinicId}/items?*`,
-    (route) => route.fulfill({ status: 501, json: {} }),
-    { times: 1 },
-  );
+  await page.route(`**/api/v1/clinics/${clinicId}/items?*`, (route) => route.fulfill({ status: 501, json: {} }), {
+    times: 1,
+  });
   await page.goto('/registrations');
   await expect(page.getByRole('alert')).toContainText('ainda está em implementação');
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
@@ -287,8 +283,7 @@ for (const dark of [false, true]) {
     await page.evaluate((enabled) => {
       document.documentElement.classList.toggle('dark', enabled);
     }, dark);
-    const analyze = () =>
-      new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const analyze = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect((await analyze()).violations).toEqual([]);
     await page.getByRole('button', { name: 'Novo insumo', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();

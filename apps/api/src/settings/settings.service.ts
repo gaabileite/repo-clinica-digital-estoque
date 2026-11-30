@@ -13,10 +13,14 @@ const keys = Object.keys(defaults) as SettingKey[];
 function valid(key: SettingKey, value: unknown): value is number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return false;
   switch (key) {
-    case 'safetyMarginPercent': return value >= 0 && value <= 100;
-    case 'consumptionDropPercent': return value > 0 && value <= 100;
-    case 'highWithdrawalMultiplier': return value > 0;
-    case 'incorrectReceiptDeadlineDays': return Number.isSafeInteger(value) && value > 0;
+    case 'safetyMarginPercent':
+      return value >= 0 && value <= 100;
+    case 'consumptionDropPercent':
+      return value > 0 && value <= 100;
+    case 'highWithdrawalMultiplier':
+      return value > 0;
+    case 'incorrectReceiptDeadlineDays':
+      return Number.isSafeInteger(value) && value > 0;
   }
 }
 
@@ -55,8 +59,12 @@ export class SettingsService {
         await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
         await tx.auditEntry.create({
           data: {
-            userId, action: 'update', entity: 'setting', entityId: key,
-            before: { value: before[key] }, after: { value },
+            userId,
+            action: 'update',
+            entity: 'setting',
+            entityId: key,
+            before: { value: before[key] },
+            after: { value },
           },
         });
         settings[key] = value;

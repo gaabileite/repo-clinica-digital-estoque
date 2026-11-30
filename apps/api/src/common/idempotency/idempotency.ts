@@ -105,11 +105,15 @@ export class IdempotencyInterceptor implements NestInterceptor {
           response.setHeader('Idempotent-Replayed', 'true');
           return of(stored.body);
         }
-        return next.handle().pipe(
-          mergeMap((body) =>
-            from(this.save(key, hash, { status: response.statusCode, body: body ?? null })).pipe(mergeMap(() => of(body))),
-          ),
-        );
+        return next
+          .handle()
+          .pipe(
+            mergeMap((body) =>
+              from(this.save(key, hash, { status: response.statusCode, body: body ?? null })).pipe(
+                mergeMap(() => of(body)),
+              ),
+            ),
+          );
       }),
     );
   }

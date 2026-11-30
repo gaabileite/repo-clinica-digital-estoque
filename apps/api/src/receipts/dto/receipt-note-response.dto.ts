@@ -6,7 +6,12 @@ export class ReceiptNoteSummaryDto {
   @ApiProperty({ example: 'NR-0001' }) number!: string;
   @ApiProperty({ enum: RECEIPT_ORIGINS }) origin!: ReceiptOrigin;
   @ApiProperty({ example: '2026-11-25', description: 'Data de recebimento, AAAA-MM-DD.' }) receivedOn!: string;
-  @ApiProperty({ type: String, nullable: true, description: 'Instante do estorno (ISO 8601 UTC); nulo se a nota está vigente.' }) reversedAt!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Instante do estorno (ISO 8601 UTC); nulo se a nota está vigente.',
+  })
+  reversedAt!: string | null;
   @ApiProperty({ example: 3 }) lineCount!: number;
   @ApiProperty({ description: 'Alguma linha tem quantidade pedida diferente da recebida.' }) hasDivergence!: boolean;
 }

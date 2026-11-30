@@ -131,6 +131,8 @@ export class PermissionMatrixService implements OnModuleInit {
 
   private async load(): Promise<void> {
     const rows = await this.prisma.rolePermission.findMany();
-    this.matrix = buildMatrix(rows.map((row) => ({ profile: FROM_DB_PROFILE[row.profile], permission: row.permission })));
+    this.matrix = buildMatrix(
+      rows.map((row) => ({ profile: FROM_DB_PROFILE[row.profile], permission: row.permission })),
+    );
   }
 }
