@@ -27,7 +27,8 @@ function ReturnForm({ clinicId }: { clinicId: string }) {
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState('');
   const item = useOperationItem(clinicId, code);
-  const lots = useOperationLots(clinicId, item.data?.id);
+  // Inclui os lotes zerados: o comum é devolver ao lote que a retirada acabou de zerar.
+  const lots = useOperationLots(clinicId, item.data?.id, { includeEmpty: true });
   const mutation = useReturn(clinicId);
   const canSubmit = Boolean(item.data && validQuantity(quantity) && returnedBy.trim() &&
     (newLot ? lotCode.trim() && expiresOn : lots.data?.some((lot) => lot.id === lotId)));
@@ -77,10 +78,10 @@ function ReturnForm({ clinicId }: { clinicId: string }) {
               <label htmlFor={fieldId + "-lot"} className="block text-sm font-medium">Lote original</label>
               <select id={fieldId + "-lot"} className={inputClass} required value={lotId} onChange={(event) => setLotId(event.target.value)}>
                 <option value="">Selecione o lote</option>
-                {lots.data?.map((lot) => <option key={lot.id} value={lot.id}>{lot.lotCode} — {lot.expiresOn ?? 'sem validade'}</option>)}
+                {lots.data?.map((lot) => <option key={lot.id} value={lot.id}>{lot.lotCode} — {lot.expiresOn ?? 'sem validade'}{Number(lot.quantity) === 0 ? ' (sem saldo)' : ''}</option>)}
               </select>
             </div>
-            {lots.isSuccess && !lots.data.length && <p role="status">Não há lotes disponíveis na consulta. Verifique o lote original antes de registrar.</p>}
+            {lots.isSuccess && !lots.data.length && <p role="status">Este insumo ainda não tem lotes. Registre a devolução em um novo lote.</p>}
           </>
         )}
         <label className="block text-sm font-medium">Quem retirou e devolveu<input className={inputClass} required value={returnedBy} onChange={(event) => setReturnedBy(event.target.value)} /></label>

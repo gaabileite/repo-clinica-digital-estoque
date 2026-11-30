@@ -42,7 +42,7 @@ export class ReturnsService {
         return (previous.response as Prisma.JsonObject).body;
       }
       if (previous) await tx.idempotencyRecord.delete({ where: { key: recordKey } });
-      const item = await tx.item.findFirst({ where: { clinicId, code } });
+      const item = await tx.item.findFirst({ where: { clinicId, code: { equals: code, mode: 'insensitive' } } });
       if (!item) throw new NotFoundException({ detail: 'Insumo não encontrado.' });
       if (!item.active) invalid('Insumos inativos não recebem movimentações.');
 
@@ -65,7 +65,7 @@ export class ReturnsService {
       const movement = await tx.movement.create({
         data: {
           clinicId, itemId: item.id, lotId: lot.id, lotCode: lot.lotCode, expiresOn: lot.expiresOn,
-          kind: 'RETURN', quantity, returnedBy, userId, reason: body.note,
+          kind: 'RETURN', quantity, returnedBy, userId, reason: body.note?.trim() || null,
         },
       });
       const response = {

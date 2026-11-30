@@ -29,6 +29,17 @@ describe('classifyLots (E3-H2)', () => {
     expect(r.map((l) => l.daysToExpiry)).toEqual([-35, 15, 116, null]);
   });
 
+  it('with includeEmpty, appends the empty lots last, never usable nor suggested', () => {
+    const r = classifyLots([...lots, { id: 'gone', lotCode: 'F', expiresOn: '2026-11-10', quantity: 0 }], 30, today, { includeEmpty: true });
+    expect(r.map((l) => l.id)).toEqual(['old', 'soon', 'far', 'none', 'gone', 'empty']);
+    const empty = r.filter((l) => l.quantity.isZero());
+    expect(empty.map((l) => [l.status, l.usable, l.suggested])).toEqual([
+      ['expiring', false, false],
+      ['expiring', false, false],
+    ]);
+    expect(r.find((l) => l.suggested)?.id).toBe('soon');
+  });
+
   it('an expired lot is not usable and the suggested lot is the first usable one (RN-04, RN-05)', () => {
     const r = classifyLots(lots, 30, today);
     expect(r.map((l) => l.usable)).toEqual([false, true, true, true]);

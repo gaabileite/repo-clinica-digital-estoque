@@ -7,13 +7,19 @@
  */
 
 export interface CreateReturnDto {
+  /** @maxLength 40 */
   code: string;
   quantity: string;
   /** Lote existente. Sem ele, informe newLotCode e newLotExpiresOn. */
   lotId?: string;
+  /** @maxLength 60 */
   newLotCode?: string;
   newLotExpiresOn?: string;
-  /** Quem retirou e devolveu. */
+  /**
+     * Quem retirou e devolveu.
+     * @maxLength 200
+     */
   returnedBy: string;
+  /** @maxLength 500 */
   note?: string;
 }

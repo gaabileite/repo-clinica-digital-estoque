@@ -102,7 +102,7 @@ export function useStockLots(clinicId: string, itemId: string) {
     queryKey: ['stock', 'lots', clinicId, itemId],
     enabled: Boolean(clinicId && itemId),
     queryFn: async ({ signal }): Promise<StockLot[]> => {
-      const response = await stockControllerLots(clinicId, itemId, { signal });
+      const response = await stockControllerLots(clinicId, itemId, undefined, { signal });
       return response.data.data.map(mapStockLot);
     },
   });

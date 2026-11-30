@@ -48,12 +48,14 @@ export function useOperationItem(clinicId: string, rawCode: string) {
   });
 }
 
-export function useOperationLots(clinicId: string, itemId?: string) {
+/** Lotes do insumo em ordem FEFO. Com `includeEmpty`, vêm também os lotes zerados (a devolução volta ao lote original). */
+export function useOperationLots(clinicId: string, itemId?: string, { includeEmpty = false }: { includeEmpty?: boolean } = {}) {
   return useQuery({
-    queryKey: ['stock', 'operation-lots', clinicId, itemId],
+    queryKey: ['stock', 'operation-lots', clinicId, itemId, includeEmpty],
     enabled: Boolean(itemId),
     retry: false,
-    queryFn: async ({ signal }) => (await stockControllerLots(clinicId, itemId!, { signal })).data.data,
+    queryFn: async ({ signal }) =>
+      (await stockControllerLots(clinicId, itemId!, includeEmpty ? { includeEmpty: 'true' } : undefined, { signal })).data.data,
   });
 }
 

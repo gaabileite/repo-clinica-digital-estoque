@@ -77,18 +77,34 @@ export interface ItemBalance {
   situation: StockSituation;
 }
 
-/** Classifies the lots of one item: status by the item's own alert lead time, FEFO order, suggested lot. */
-export function classifyLots(lots: LotInput[], alertLeadDays: number, today: Date): LotView[] {
-  const ordered = lots.filter((l) => dec(l.quantity).gt(0)).sort(fefoOrder);
-  let suggestedFound = false;
-  return ordered.map((lot) => {
+/**
+ * Classifies the lots of one item: status by the item's own alert lead time, FEFO order, suggested lot.
+ * Lots without balance are left out, unless `includeEmpty`: then they come last, in FEFO order, never usable
+ * nor suggested (a return can go back to the original lot after the withdrawal emptied it).
+ */
+export function classifyLots(lots: LotInput[], alertLeadDays: number, today: Date, { includeEmpty = false }: { includeEmpty?: boolean } = {}): LotView[] {
+  const view = (lot: LotInput, usableIfValid: boolean) => {
     const dated = lot.expiresOn !== null;
     const status: LotStatus = dated ? validityStatus(lot.expiresOn as string, alertLeadDays, today) : 'no-expiry';
-    const usable = status !== 'expired';
-    const suggested = usable && !suggestedFound;
-    if (suggested) suggestedFound = true;
-    return { ...lot, quantity: dec(lot.quantity), status, daysToExpiry: dated ? daysUntil(lot.expiresOn as string, today) : null, usable, suggested };
-  });
+    const daysToExpiry = dated ? daysUntil(lot.expiresOn as string, today) : null;
+    return { ...lot, quantity: dec(lot.quantity), status, daysToExpiry, usable: usableIfValid && status !== 'expired' };
+  };
+  let suggestedFound = false;
+  const withBalance = lots
+    .filter((l) => dec(l.quantity).gt(0))
+    .sort(fefoOrder)
+    .map((lot) => {
+      const classified = view(lot, true);
+      const suggested = classified.usable && !suggestedFound;
+      if (suggested) suggestedFound = true;
+      return { ...classified, suggested };
+    });
+  if (!includeEmpty) return withBalance;
+  const empty = lots
+    .filter((l) => !dec(l.quantity).gt(0))
+    .sort(fefoOrder)
+    .map((lot) => ({ ...view(lot, false), suggested: false }));
+  return [...withBalance, ...empty];
 }
 
 export interface BalanceInput {

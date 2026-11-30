@@ -27,11 +27,16 @@ export class StockService {
     return { data: page.data.map(toBalanceDto), page: page.page };
   }
 
-  /** E-13 (E3-H2): lots with balance, in FEFO order, with status by the item's own alert lead time. */
-  async lots(clinicId: string, itemId: string): Promise<LotListDto> {
+  /**
+   * E-13 (E3-H2): lots with balance, in FEFO order, with status by the item's own alert lead time.
+   * With `includeEmpty`, the emptied lots come after them (the return screen uses it to find the original lot).
+   */
+  async lots(clinicId: string, itemId: string, includeEmpty = false): Promise<LotListDto> {
     const item = await this.prisma.item.findFirst({
       where: { id: itemId, clinicId },
-      include: { lots: { where: { quantity: { gt: 0 } }, select: { id: true, lotCode: true, expiresOn: true, quantity: true } } },
+      include: {
+        lots: { where: includeEmpty ? {} : { quantity: { gt: 0 } }, select: { id: true, lotCode: true, expiresOn: true, quantity: true } },
+      },
     });
     if (!item) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Insumo não encontrado nesta clínica.' });
 
@@ -39,6 +44,7 @@ export class StockService {
       item.lots.map((l) => ({ id: l.id, lotCode: l.lotCode, expiresOn: dateColumnToCivil(l.expiresOn), quantity: dec(l.quantity) })),
       item.expiryAlertLeadDays,
       civilToday(),
+      { includeEmpty },
     );
     return {
       item: { id: item.id, code: item.code, name: item.name, unit: item.unit, expiryAlertLeadDays: item.expiryAlertLeadDays },

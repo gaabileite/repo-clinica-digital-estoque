@@ -9,7 +9,8 @@ test.beforeEach(async ({ page }) => {
     json: { profile: 'warehouse', permissions: ['stock:read', 'stock:withdraw'], clinics: [clinic] },
   }));
   await page.route('**/items?*', (route) => route.fulfill({ json: { data: [item], page: { nextCursor: null } } }));
-  await page.route('**/items/item-test/lots', (route) => route.fulfill({ json: { data: [lot] } }));
+  // `lots*` also matches the return screen, which asks for ?includeEmpty=true.
+  await page.route('**/items/item-test/lots*', (route) => route.fulfill({ json: { data: [lot] } }));
   await page.route('**/items/item-test/availability?*', (route) => {
     const quantity = new URL(route.request().url()).searchParams.get('quantity') ?? '';
     return route.fulfill({ json: { requestedQuantity: quantity, usableBalance: '5', available: Number(quantity) <= 5, shortfall: '1',
@@ -43,6 +44,29 @@ test('devolução para lote original envia os dados obrigatórios', async ({ pag
   await page.getByLabel('Código do insumo').fill(item.code);
   await page.getByLabel('Quantidade').fill('1');
   await page.getByRole('combobox', { name: 'Lote original', exact: true }).selectOption(lot.id);
+  await page.getByLabel('Quem retirou e devolveu').fill('Ana');
+  await page.getByRole('button', { name: 'Confirmar devolução' }).click();
+  await expect(page.getByText('Devolução registrada com sucesso.')).toBeVisible();
+});
+
+test('devolução lista o lote original mesmo zerado pela retirada', async ({ page }) => {
+  const emptied = { ...lot, id: 'lot-empty', lotCode: 'L00', quantity: '0.000', usable: false, suggested: false };
+  let asked = '';
+  await page.route('**/items/item-test/lots*', (route) => {
+    asked = route.request().url();
+    return route.fulfill({ json: { data: [lot, emptied] } });
+  });
+  await page.route('**/clinics/clinic-test/returns', (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ lotId: emptied.id });
+    return route.fulfill({ status: 201, json: {} });
+  });
+  await page.goto('/returns');
+  await page.getByLabel('Código do insumo').fill(item.code);
+  await page.getByLabel('Quantidade').fill('1');
+  const lotSelect = page.getByRole('combobox', { name: 'Lote original', exact: true });
+  await expect(lotSelect.getByRole('option', { name: /L00 .*\(sem saldo\)/ })).toBeAttached();
+  expect(new URL(asked).searchParams.get('includeEmpty')).toBe('true');
+  await lotSelect.selectOption(emptied.id);
   await page.getByLabel('Quem retirou e devolveu').fill('Ana');
   await page.getByRole('button', { name: 'Confirmar devolução' }).click();
   await expect(page.getByText('Devolução registrada com sucesso.')).toBeVisible();

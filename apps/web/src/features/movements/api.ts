@@ -54,7 +54,7 @@ export function useAdjustmentLots(clinicId: string, itemId: string) {
     // A tela Estoque guarda uma projeção diferente; não reutilizar seu valor de cache.
     queryKey: ['stock', 'lots', clinicId, itemId, 'adjustment'],
     enabled: Boolean(itemId),
-    queryFn: async ({ signal }) => (await stockControllerLots(clinicId, itemId, { signal })).data,
+    queryFn: async ({ signal }) => (await stockControllerLots(clinicId, itemId, undefined, { signal })).data,
     retry: false,
     staleTime: 0,
   });

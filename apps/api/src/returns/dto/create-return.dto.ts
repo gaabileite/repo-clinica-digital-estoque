@@ -1,10 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 /** Corpo de POST /clinics/{clinicId}/returns (E-24, RF-13). */
 export class CreateReturnDto {
-  @ApiProperty({ example: 'INS-0001' })
-  @IsString() @IsNotEmpty()
+  @ApiProperty({ example: 'INS-0001', maxLength: 40 })
+  @IsString() @IsNotEmpty() @MaxLength(40)
   code!: string;
 
   @ApiProperty({ example: '1.000' })
@@ -15,16 +15,16 @@ export class CreateReturnDto {
   @IsOptional() @IsUUID()
   lotId?: string;
 
-  @ApiPropertyOptional() @IsOptional() @IsString()
+  @ApiPropertyOptional({ maxLength: 60 }) @IsOptional() @IsString() @MaxLength(60)
   newLotCode?: string;
 
   @ApiPropertyOptional({ example: '2027-03-01' }) @IsOptional() @IsString()
   newLotExpiresOn?: string;
 
-  @ApiProperty({ description: 'Quem retirou e devolveu.' })
-  @IsString() @IsNotEmpty()
+  @ApiProperty({ description: 'Quem retirou e devolveu.', maxLength: 200 })
+  @IsString() @IsNotEmpty() @MaxLength(200)
   returnedBy!: string;
 
-  @ApiPropertyOptional() @IsOptional() @IsString()
+  @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @MaxLength(500)
   note?: string;
 }
