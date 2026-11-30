@@ -5,6 +5,7 @@ import { catalogInputClass, catalogButtonClass } from '@/features/registrations/
 import { operationError } from '@/features/stock/operation';
 import { useDashboard, useWeeklyConsumption } from './api';
 import type { DashboardLotDto } from '@/lib/api-client/models';
+import { clinicLabel } from '@/lib/dev-session';
 
 const qty = (value: string) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(Number(value));
 const civil = (value: string) => value.split('-').reverse().join('/');
@@ -26,7 +27,7 @@ export function DashboardPage() {
       <PageHeader title="Painel" />
       {canRead && clinics.length > 1 && <label className="mb-4 block max-w-md text-sm font-medium">Clínica
         <select className={catalogInputClass} value={clinic} onChange={(event) => setSelected(event.target.value)}>
-          {clinics.map((id) => <option key={id} value={id}>{id}</option>)}
+          {clinics.map((id) => <option key={id} value={id}>{clinicLabel(id)}</option>)}
         </select>
       </label>}
       {clinic && canRead ? <DashboardContent key={clinic} clinic={clinic} canReport={canReport}

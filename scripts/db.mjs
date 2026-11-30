@@ -1,4 +1,4 @@
-// Banco do módulo: `node scripts/db.mjs <setup|up|down|migrate|seed|studio|check|deploy>`.
+// Banco do módulo: `node scripts/db.mjs <setup|up|down|migrate|seed|reset|studio|check|deploy>`.
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { dispatch, runStep, validateEnv, validateRuntime } from './lib.mjs';
@@ -54,6 +54,22 @@ const commands = {
     validateEnv();
     await runStep('Executando seed de desenvolvimento', 'pnpm', ['--dir', 'apps/api', 'exec', 'node', 'prisma/seed.mjs']);
     console.log('Seed concluído.');
+  },
+
+  /**
+   * Recria o banco local do zero: apaga os dados, reaplica as migrations e roda o seed.
+   * Só em desenvolvimento, e só num banco em localhost.
+   */
+  async reset() {
+    const env = validateEnv();
+    if (env.NODE_ENV === 'production') throw new Error('db:reset não roda com NODE_ENV=production.');
+    const host = new URL(env.DATABASE_URL).hostname;
+    if (!['localhost', '127.0.0.1', '::1'].includes(host)) {
+      throw new Error(`db:reset só apaga banco local; DATABASE_URL aponta para ${host}.`);
+    }
+    await runStep('Recriando o banco local (apaga todos os dados)', 'pnpm', [...prisma('migrate', 'reset', '--force', '--skip-seed')]);
+    await commands.seed();
+    console.log('Banco local recriado com os dados de demonstração.');
   },
 
   /** Abre o Prisma Studio. */

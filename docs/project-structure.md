@@ -56,10 +56,10 @@ Cada script agrupa subcomandos relacionados; os comandos do `package.json` (`pnp
 | Arquivo | Para quê |
 | --- | --- |
 | `lib.mjs` | Funções comuns: validar versões de Node e pnpm, ler e validar o `.env`, checar porta livre e executar comandos. |
-| `db.mjs` | Banco do módulo: `setup` (tudo de uma vez), `up`, `down`, `migrate`, `seed`, `studio`, `check` (esquema x migrations, usado na CI) e `deploy` (produção). |
+| `db.mjs` | Banco do módulo: `setup` (tudo de uma vez; rode `pnpm run setup`), `up`, `down`, `migrate`, `seed`, `reset` (apaga o banco local e o recria com o seed), `studio`, `check` (esquema x migrations, usado na CI) e `deploy` (produção). |
 | `api.mjs` | Contrato da API: `generate` (gera o `openapi.json` e o cliente do web) e `check` (falha se algo está desatualizado, usado na CI). |
 | `check.mjs` | Verificações de ambiente: `runtime` (versões) e `env` (`.env`). |
-| `dev.mjs` | Sobe a API e o módulo juntos (`pnpm dev`), checando versões, `.env` e portas livres. |
+| `dev.mjs` | Sobe a API e o módulo juntos (`pnpm dev`), checando versões, `.env` e portas livres. Ctrl+C (ou a parada de um dos dois) encerra a árvore inteira de processos, sem deixar a API presa na porta. |
 
 ## Documentação (`docs/`)
 
@@ -88,7 +88,7 @@ Configuração, banco e testes:
 | `prisma/migrations/20261126000000_receipt_reversal/migration.sql` | Estorno da nota (E-31): liga o lançamento de entrada à nota (`receiptId`) e guarda o contador de lançamentos do lote (`lotMovementCount`), que prova que o lote não foi movimentado depois da entrada; preenche os dois nas entradas já gravadas. |
 | `prisma/migrations/migration_lock.toml` | Trava o provedor de banco das migrations (PostgreSQL). Gerado pelo Prisma. |
 | `prisma/schema.prisma` | Esquema do banco: clínicas, insumos, lotes, livro de movimentações, notas, alertas, auditoria, outbox, fila de descarte e outros (19 tabelas). |
-| `prisma/seed.mjs` | Seed de desenvolvimento: parâmetros padrão e três clínicas; Odontologia e Fisioterapia com categorias, insumos, lotes (inclusive um vencido e um a vencer) e movimentações coerentes com os saldos. Pode rodar de novo sem duplicar. |
+| `prisma/seed.mjs` | Seed de desenvolvimento: parâmetros padrão, os usuários da sessão de desenvolvimento no cache de usuários e três clínicas com IDs fixos; Odontologia e Fisioterapia com categorias, insumos, lotes (inclusive um vencido e um a vencer) e movimentações coerentes com os saldos. Pode rodar de novo sem duplicar; avisa se o banco tem clínicas de demonstração com IDs antigos. |
 | `test/*.e2e-spec.ts` | Testes e2e (ver a tabela abaixo). Os que dizem "banco" só rodam com `TEST_DATABASE_URL`, num banco com as migrations aplicadas; os demais simulam o banco. |
 | `tsconfig.build.json` | TypeScript do build: exclui os testes. |
 | `tsconfig.json` | TypeScript da API (decorators ligados, modo estrito). |
@@ -272,13 +272,14 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `components/ui/page-header.tsx` | Cabeçalho de página no padrão do shell. |
 | `components/ui/state-feedback.tsx` | Estados vazio, carregando e erro no padrão do shell. |
 | `lib/api-client/README.md` | Explica o cliente gerado. |
-| `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e cabeçalhos de desenvolvimento). |
+| `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e os cabeçalhos da sessão de desenvolvimento). |
 | `lib/api-client/index.ts` | Funções de chamada da API, geradas pelo Orval. Não editar. |
+| `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*` (padrão: Administrador nas clínicas do seed), e o nome das clínicas do seed nos seletores. Fora do `pnpm dev` não existe. |
 | `lib/me-permissions.ts` | Chamada e tipo provisório de `/me/permissions` (E-50). |
 | `lib/shell-navigation.spec.ts` | Testes da leitura e montagem de caminhos. |
 | `lib/shell-navigation.ts` | Protocolo com o shell: eventos `mfe-navigated` e `shell-navigated` e caminhos `/supplies/<tela>`. |
 | `lib/use-shell-page.ts` | Hook que mantém a tela atual sincronizada com a URL do shell. |
-| `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo). |
+| `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo): tema e, no `pnpm dev`, o seletor do perfil de desenvolvimento. |
 | `styles/module.css` | Utilitários do Tailwind sobre os tokens de cor do shell. Não redefine tokens. |
 | `styles/standalone.css` | Tokens do shell copiados, só para a execução isolada. |
 | `vite-env.d.ts` | Tipos do Vite. |

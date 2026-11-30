@@ -8,6 +8,7 @@ import { catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './Ca
 import { CategoryEditor } from './CategoryEditor';
 import { ItemEditor } from './ItemEditor';
 import { StatusDialog, type StatusTarget } from './StatusDialog';
+import { clinicLabel } from '@/lib/dev-session';
 
 type Editor =
   | { kind: 'item'; id?: string }
@@ -52,7 +53,7 @@ export function RegistrationsPage() {
           >
             {clinics.map((clinic) => (
               <option key={clinic} value={clinic}>
-                {clinic}
+                {clinicLabel(clinic)}
               </option>
             ))}
           </select>

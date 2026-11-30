@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { stockControllerBalances, stockControllerLots } from '@/lib/api-client';
+import { devClinicId } from '@/lib/dev-session';
 import type {
   BalancePageDto, ItemBalanceDto, LotDto, LotDtoStatus,
   StockControllerBalancesParams,
@@ -133,11 +134,4 @@ export function useStockCategories(clinicId: string) {
 }
 
 /** Mantém a seleção inicial de clínica usada pelos Cadastros em desenvolvimento. */
-export function getDevClinicId(): string {
-  try {
-    const data = JSON.parse(localStorage.getItem('estoque-dev-session') ?? '{}') as { clinicIds?: string[] };
-    return data.clinicIds?.[0] ?? '';
-  } catch {
-    return '';
-  }
-}
+export const getDevClinicId = devClinicId;

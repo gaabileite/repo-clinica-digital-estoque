@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { HelpCircle, Search, X } from 'lucide-react';
 import type { StockControllerBalancesParams } from '@/lib/api-client/models';
+import { clinicLabel, devClinicIds } from '@/lib/dev-session';
 import { getMePermissions } from '@/lib/me-permissions';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui';
 import { useStock, useStockCategories, useStockLots, type StockItem, type StockLot } from './api';
@@ -71,21 +72,9 @@ function LotsDialog({ item, clinicId, onClose }: { item: StockItem; clinicId: st
   );
 }
 
-function developmentClinics(): string[] {
-  if (!import.meta.env.DEV) return [];
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem('estoque-dev-session') ?? '{}');
-    if (typeof value !== 'object' || value === null || !('clinicIds' in value)) return [];
-    const ids = value.clinicIds;
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 function StockContent() {
   const session = useQuery({ queryKey: ['me', 'permissions'], queryFn: ({ signal }) => getMePermissions(signal), retry: false });
-  const clinicIds = session.data?.clinics ?? developmentClinics();
+  const clinicIds = session.data?.clinics ?? devClinicIds();
   const [chosenClinic, setChosenClinic] = useState(() => new URLSearchParams(window.location.search).get('clinic') ?? '');
   const clinicId = clinicIds.includes(chosenClinic) ? chosenClinic : (clinicIds[0] ?? '');
 
@@ -130,7 +119,7 @@ function StockContent() {
     </section>}
     {clinicIds.length > 1 && <label className="mb-4 block max-w-xs text-sm text-muted">Clínica
       <select className={fieldClass} value={clinicId} onChange={(event) => { setChosenClinic(event.target.value); setSelected(null); }}>
-        {clinicIds.map((id) => <option key={id} value={id}>{id}</option>)}
+        {clinicIds.map((id) => <option key={id} value={id}>{clinicLabel(id)}</option>)}
       </select>
     </label>}
     <section aria-label="Filtros do estoque" className="mb-4 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">

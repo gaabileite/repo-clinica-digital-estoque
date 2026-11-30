@@ -4,6 +4,7 @@ import { ModuleSessionContext } from '@/app/ModuleProviders';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { itemsControllerList, stockControllerLots } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-client/custom-fetch';
+import { clinicLabel } from '@/lib/dev-session';
 
 export const inputClass = 'min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body';
 export const submitClass = 'min-h-11 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-on-brand disabled:opacity-50';
@@ -22,7 +23,7 @@ export function OperationClinic({ children }: { children: (id: string) => ReactN
         <label className="mb-4 block max-w-md text-sm font-medium">
           Clínica
           <select className={inputClass} value={clinicId} onChange={(event) => setSelected(event.target.value)}>
-            {clinics.map((clinic) => <option key={clinic} value={clinic}>{clinic}</option>)}
+            {clinics.map((clinic) => <option key={clinic} value={clinic}>{clinicLabel(clinic)}</option>)}
           </select>
         </label>
       )}

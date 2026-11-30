@@ -24,15 +24,26 @@ pnpm install
 cp .env.example .env
 pnpm db:up        # PostgreSQL na porta 5434
 pnpm db:migrate   # aplica as migrations
-pnpm db:seed      # parâmetros padrão e clínicas de demonstração
-pnpm dev          # API em :3002 e módulo em :5175
+pnpm db:seed      # parâmetros padrão, usuários de desenvolvimento e clínicas de demonstração
+pnpm dev          # API em :3002 e módulo em :5175 (Ctrl+C encerra os dois)
 ```
+
+Os três passos do banco também saem de uma vez com `pnpm run setup` (com `run`: `pnpm setup` sozinho é um comando do próprio pnpm).
+
+Abra http://localhost:5175. Sem shell e sem IAM, o módulo entra com uma **sessão de desenvolvimento**: o Administrador nas clínicas de Odontologia e Fisioterapia do seed. O seletor "Perfil de desenvolvimento", no topo da página, troca para Almoxarife, Controlador orçamentário ou Superuser. A sessão vira os cabeçalhos `x-dev-*`, que a API só aceita com `DEV_AUTH_ENABLED=true` (o padrão do `.env.example`, recusado em produção). Os parâmetros `?demo-notificacoes=1` e `?demo-orcamento=1` mostram dados de demonstração nessas telas.
 
 Swagger da API: http://localhost:3002/api/v1/docs.
 
 Com o shell em `:5173`, o módulo aparece em `/supplies` (o shell já tem a rota e o remote configurados).
 
-Comandos úteis: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm api:generate` (regenera o contrato e o cliente) e `pnpm check:all`.
+Comandos úteis: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm api:generate` (regenera o contrato e o cliente), `pnpm db:reset` (apaga o banco local e o recria com o seed) e `pnpm check:all`.
+
+### Problemas comuns
+
+- **"A porta 3002 (ou 5175) já está em uso":** outro `pnpm dev` ainda está rodando, ou outro programa usa a porta. Encerre-o ou troque `API_PORT`/`WEB_PORT` no `.env`.
+- **Telas vazias ou 403 com o banco de antes desta versão:** as clínicas de demonstração passaram a ter IDs fixos, e o seed avisa quando o banco tem as antigas. Rode `pnpm db:reset` (só apaga banco em localhost).
+- **Sem Docker:** use um PostgreSQL 16 seu, ajuste `DATABASE_URL` (e `POSTGRES_*`) no `.env` e pule o `pnpm db:up`.
+- **"Versão incompatível do Node.js":** os scripts exigem Node 24 (`.nvmrc`); com nvm, `nvm use`.
 
 ## Convenções
 

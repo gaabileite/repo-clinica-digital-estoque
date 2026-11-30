@@ -23,12 +23,35 @@ const civil = (n) => {
 };
 
 /**
+ * IDs fixos das clínicas de demonstração: a execução isolada do web (apps/web/src/lib/dev-session.ts) já nasce
+ * com uma sessão de desenvolvimento ligada a elas, sem precisar copiar IDs do banco.
+ */
+const SEED_CLINIC_IDS = {
+  odontologia: '0d0d0001-5eed-4000-8000-000000000001',
+  fisioterapia: '0d0d0001-5eed-4000-8000-000000000002',
+  npi: '0d0d0001-5eed-4000-8000-000000000003',
+};
+
+/**
+ * Usuários da sessão de desenvolvimento (cabeçalhos x-dev-*), no cache de usuários para os nomes aparecerem
+ * no livro. `seed` é o autor das movimentações de demonstração.
+ */
+const DEV_USERS = [
+  { id: 'seed', name: 'Dados de demonstração', profile: 'ADMIN' },
+  { id: 'dev-superuser', name: 'Sara Superuser (dev)', profile: 'SUPERUSER' },
+  { id: 'dev-admin', name: 'Ana Administradora (dev)', profile: 'ADMIN' },
+  { id: 'dev-warehouse', name: 'Wagner Almoxarife (dev)', profile: 'WAREHOUSE' },
+  { id: 'dev-budget', name: 'Bruna Controladora (dev)', profile: 'BUDGET_CONTROLLER' },
+];
+
+/**
  * Cada insumo: categoria, unidade, controle de lote, prazos e os lotes.
  * `qty`: saldo atual do lote. `consumed`: quanto saiu do lote nos últimos 25 dias (vira consumos no livro).
  * `exp`: dias até a validade (negativo = vencido).
  */
 const CLINICS = [
   {
+    id: SEED_CLINIC_IDS.odontologia,
     name: 'Clínica-Escola de Odontologia',
     items: [
       { name: 'Luva de procedimento M (cx 100)', cat: 'EPI', un: 'cx', lead: 7, lots: [{ code: 'LV-210', exp: 210, qty: 3, consumed: 17 }] },
@@ -44,6 +67,7 @@ const CLINICS = [
     ],
   },
   {
+    id: SEED_CLINIC_IDS.fisioterapia,
     name: 'Clínica-Escola de Fisioterapia',
     items: [
       { name: 'Gel condutor (frasco 1 kg)', cat: 'Consumo', un: 'frasco', lead: 7, lots: [{ code: 'GC-400', exp: 400, qty: 12, consumed: 6 }] },
@@ -51,14 +75,15 @@ const CLINICS = [
       { name: 'Atadura elástica 10 cm (un)', cat: 'Curativo', un: 'un', lead: 7, noLot: true, lots: [{ code: '-', exp: null, qty: 40, consumed: 20 }] },
     ],
   },
-  { name: 'NPI — Núcleo da Pessoa Idosa', items: [] },
+  { id: SEED_CLINIC_IDS.npi, name: 'NPI — Núcleo da Pessoa Idosa', items: [] },
 ];
 
 async function seedClinic(def) {
   let clinic = await prisma.clinic.findFirst({ where: { name: def.name } });
-  if (!clinic) clinic = await prisma.clinic.create({ data: { name: def.name } });
-  if (def.items.length === 0) return { name: def.name, items: 0, skipped: false };
-  if ((await prisma.item.count({ where: { clinicId: clinic.id } })) > 0) return { name: def.name, items: 0, skipped: true };
+  if (!clinic) clinic = await prisma.clinic.create({ data: { id: def.id, name: def.name } });
+  const staleId = clinic.id !== def.id;
+  if (def.items.length === 0) return { name: def.name, items: 0, skipped: false, staleId };
+  if ((await prisma.item.count({ where: { clinicId: clinic.id } })) > 0) return { name: def.name, items: 0, skipped: true, staleId };
 
   const categories = {};
   for (const name of new Set(def.items.map((i) => i.cat))) {
@@ -112,18 +137,29 @@ async function seedClinic(def) {
     }
   }
   await prisma.clinic.update({ where: { id: clinic.id }, data: { itemSeq: seq } });
-  return { name: def.name, items: seq, skipped: false };
+  return { name: def.name, items: seq, skipped: false, staleId };
 }
 
 async function main() {
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.setting.upsert({ where: { key }, update: {}, create: { key, value } });
   }
+  for (const user of DEV_USERS) {
+    await prisma.userCache.upsert({ where: { id: user.id }, update: {}, create: { ...user, active: true } });
+  }
+  let stale = false;
   for (const def of CLINICS) {
     const r = await seedClinic(def);
+    stale ||= r.staleId;
     console.log(`- ${r.name}: ${r.skipped ? 'já tinha dados, nada a fazer' : `${r.items} insumo(s)`}`);
   }
-  console.log('Seed concluído: parâmetros padrão e dados de demonstração.');
+  if (stale) {
+    console.warn([
+      'Atenção: este banco tem clínicas de demonstração criadas antes dos IDs fixos do seed.',
+      'A sessão de desenvolvimento do web não vai enxergá-las. Para recriar o banco local do zero: pnpm db:reset',
+    ].join('\n'));
+  }
+  console.log('Seed concluído: parâmetros padrão, usuários de desenvolvimento e dados de demonstração.');
 }
 
 main()

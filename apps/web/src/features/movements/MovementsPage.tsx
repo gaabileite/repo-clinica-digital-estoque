@@ -7,6 +7,7 @@ import { movementErrorMessage, useMovements } from './api';
 import { InventoryAdjustmentDialog } from './InventoryAdjustmentDialog';
 import { MovementReversalDialog } from './MovementReversalDialog';
 import { emptyMovementFilters, formatCivilDate, formatMovementTime, formatQuantity, movementLabels, type Movement, type MovementFilters } from './model';
+import { clinicLabel } from '@/lib/dev-session';
 
 const reversibleKinds = new Set<Movement['kind']>(['consumption', 'expiry-loss', 'damage-discard', 'loan', 'donation']);
 
@@ -23,7 +24,7 @@ export function MovementsPage() {
         <div className="mb-4 max-w-md text-sm font-medium text-heading">
           <label className="block" htmlFor={clinicSelectId}>Clínica</label>
           <select id={clinicSelectId} className={`${inputClass} mt-1`} value={clinicId} onChange={(event) => setSelectedClinic(event.target.value)}>
-            {clinics.map((clinic) => <option key={clinic} value={clinic}>{clinic}</option>)}
+            {clinics.map((clinic) => <option key={clinic} value={clinic}>{clinicLabel(clinic)}</option>)}
           </select>
         </div>
       )}

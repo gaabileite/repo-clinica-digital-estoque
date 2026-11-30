@@ -4,6 +4,7 @@ import { EmptyState, PageHeader } from '@/components/ui';
 import { catalogInputClass } from '@/features/registrations/CatalogDialog';
 import { NewReceipt } from './NewReceipt';
 import { ReceiptNotes } from './ReceiptNotes';
+import { clinicLabel } from '@/lib/dev-session';
 
 type Tab = 'new' | 'notes' | 'incorrect';
 
@@ -68,7 +69,7 @@ export function ReceiptsPage() {
           <label htmlFor={clinicSelectId}>Clínica</label>
           <select id={clinicSelectId} className={catalogInputClass} value={clinic}
             onChange={(event) => setSelectedClinic(event.target.value)}>
-            {clinics.map((value) => <option key={value} value={value}>{value}</option>)}
+            {clinics.map((value) => <option key={value} value={value}>{clinicLabel(value)}</option>)}
           </select>
         </div>
       )}

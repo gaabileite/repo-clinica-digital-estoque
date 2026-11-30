@@ -24,6 +24,7 @@
     "db:check": "node scripts/db.mjs check",
     "db:deploy": "node scripts/db.mjs deploy",
     "db:seed": "node scripts/db.mjs seed",
+    "db:reset": "node scripts/db.mjs reset",
     "db:studio": "node scripts/db.mjs studio",
     "api:dev": "pnpm --dir apps/api dev",
     "api:generate": "node scripts/api.mjs generate",
