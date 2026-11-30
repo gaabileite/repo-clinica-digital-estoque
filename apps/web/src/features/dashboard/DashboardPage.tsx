@@ -81,13 +81,16 @@ function DashboardContent({ clinic, canReport, showMovements }: { clinic: string
         {code && weekly.isPending && <LoadingState />}
         {weekly.isError && <ErrorState title="Consumo indisponível" message={operationError(weekly.error)} onRetry={() => void weekly.refetch()} />}
         {weekly.data && <div><p className="mb-3 font-medium">{weekly.data.item.name} ({weekly.data.item.unit})</p>
-          <ul className="space-y-2">{weekly.data.weeks.map((week) => <li key={week.weekStart} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-2 text-sm">
-            <span>{civil(week.weekStart)}</span><div className="h-3 rounded bg-surface-muted"><div className="h-3 rounded bg-brand-primary" style={{ width: (100 * Number(week.quantity) / Math.max(1, ...weekly.data.weeks.map((entry) => Number(entry.quantity)))) + '%' }} /></div><span>{qty(week.quantity)}</span>
-          </li>)}</ul><p className="mt-2 text-xs text-muted">A última semana ainda está em andamento.</p></div>}
+          <WeeklyBars weeks={weekly.data.weeks} />
+          <p className="mt-2 text-xs text-muted">A última semana ainda está em andamento.</p></div>}
       </section>}
       {showMovements && data.recentMovements && <section className="rounded-xl border border-line bg-surface p-4">
         <h2 className="mb-3 font-bold text-heading">Últimas movimentações</h2>
-        {data.recentMovements.length ? <ul className="divide-y divide-line">{data.recentMovements.map((move) => <li key={move.id} className="py-2 text-sm">{move.itemCode} · {move.itemName} · {qty(move.quantity)} · {move.userName ?? 'Usuário não identificado'} · {new Date(move.occurredAt).toLocaleString('pt-BR', { timeZone: 'America/Recife' })}</li>)}</ul> : <p>Nenhuma movimentação registrada.</p>}
+        {data.recentMovements.length ? <ul className="divide-y divide-line">{data.recentMovements.map((move) => (
+          <li key={move.id} className="py-2 text-sm">
+            {move.itemCode} · {move.itemName} · {qty(move.quantity)} · {move.userName ?? 'Usuário não identificado'} · {recifeDateTime(move.occurredAt)}
+          </li>
+        ))}</ul> : <p>Nenhuma movimentação registrada.</p>}
       </section>}
     </div>
   );
@@ -101,4 +104,25 @@ function LotList({ clinic, title, lots }: { clinic: string; title: string; lots:
       <p>{civil(lot.expiresOn)} · {qty(lot.quantity)} {lot.unit} · <span className={lot.status === 'expired' ? 'text-danger-text' : 'text-warning-text'}>{lot.status === 'expired' ? 'Vencido' : 'A vencer'}</span></p>
     </li>)}</ul> : <p className="text-muted">Nenhum lote nesta situação.</p>}
   </section>;
+}
+
+const recifeDateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Recife' });
+
+/** Barras do consumo semanal, proporcionais à maior semana; semana com mais devoluções que consumo fica sem barra. */
+function WeeklyBars({ weeks }: { weeks: { weekStart: string; quantity: string }[] }) {
+  const largest = Math.max(1, ...weeks.map((week) => Number(week.quantity)));
+  const widthOf = (quantity: string) => `${Math.max(0, (100 * Number(quantity)) / largest)}%`;
+  return (
+    <ul className="space-y-2">
+      {weeks.map((week) => (
+        <li key={week.weekStart} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-2 text-sm">
+          <span>{civil(week.weekStart)}</span>
+          <div className="h-3 rounded bg-surface-muted">
+            <div className="h-3 rounded bg-brand-primary" style={{ width: widthOf(week.quantity) }} />
+          </div>
+          <span>{qty(week.quantity)}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }

@@ -7,7 +7,7 @@ import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { civilToDateColumn as civilDate, civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
+import { civilToDateColumn as civilDate, civilToday, civilToIso, dateColumnToCivil, isCivilDate } from '../stock/civil-date';
 import type { IncorrectReceiptDto, IncorporationDto } from './dto/incorrect-receipt-responses.dto';
 import type {
   CreateIncorrectReceiptDto,
@@ -15,7 +15,7 @@ import type {
   ExchangeIncorrectReceiptDto,
   IncorporateIncorrectReceiptDto,
 } from './dto/incorrect-receipt-requests.dto';
-import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached, isValidCivilDate } from './incorrect-receipt-rules';
+import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached} from './incorrect-receipt-rules';
 
 type FieldErrors = Record<string, string[]>;
 
@@ -79,7 +79,7 @@ export class IncorrectReceiptsService {
   async create(clinicId: string, auth: AuthContext, body: CreateIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
     await this.assertClinicExists(clinicId);
     const today = civilToIso(civilToday());
-    if (!isValidCivilDate(body.notifiedOn)) throw invalid({ notifiedOn: ['Data inválida.'] });
+    if (!isCivilDate(body.notifiedOn)) throw invalid({ notifiedOn: ['Data inválida.'] });
     if (body.notifiedOn > today) throw invalid({ notifiedOn: ['A data da notificação não pode ser futura.'] });
     const deadlineDays = await this.deadlineDays();
 
@@ -108,7 +108,7 @@ export class IncorrectReceiptsService {
   async exchange(clinicId: string, id: string, auth: AuthContext, body: ExchangeIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
     const today = civilToIso(civilToday());
     const exchangedOn = body.exchangedOn ?? today;
-    if (!isValidCivilDate(exchangedOn)) throw invalid({ exchangedOn: ['Data inválida.'] });
+    if (!isCivilDate(exchangedOn)) throw invalid({ exchangedOn: ['Data inválida.'] });
     if (exchangedOn > today) throw invalid({ exchangedOn: ['A data da troca não pode ser futura.'] });
     const deadlineDays = await this.deadlineDays();
 
@@ -159,7 +159,7 @@ export class IncorrectReceiptsService {
     body: IncorporateIncorrectReceiptDto,
   ): Promise<IncorporationDto> {
     const today = civilToIso(civilToday());
-    if (body.expiresOn !== undefined && !isValidCivilDate(body.expiresOn)) throw invalid({ expiresOn: ['Data inválida.'] });
+    if (body.expiresOn !== undefined && !isCivilDate(body.expiresOn)) throw invalid({ expiresOn: ['Data inválida.'] });
     const deadlineDays = await this.deadlineDays();
     // Same scope as the stored responses: per user. It is also what the ledger stores.
     const ledgerKey = storageKey(auth.userId, idempotencyHeader.trim());

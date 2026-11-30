@@ -1,4 +1,5 @@
 import {
+  DAY_MS,
   daysUntil,
   dec,
   sumQuantities,
@@ -19,7 +20,6 @@ import type {
 
 /** Each list of the dashboard shows at most this many rows; the summary counts everything. */
 export const LIST_LIMIT = 20;
-const DAY_MS = 864e5;
 
 export interface DashboardBalanceInput {
   item: { id: string; code: string; name: string; unit: string };

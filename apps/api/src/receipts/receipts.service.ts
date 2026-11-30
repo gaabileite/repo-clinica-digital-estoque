@@ -217,57 +217,117 @@ export class ReceiptsService {
   document(_clinicId: string, _receiptId: string): Promise<never> {
     return notImplemented('E-30', 'PDF da nota (URL assinada do módulo de Arquivos)');
   }
+  /**
+   * E-31 (E5-H4): estorna a nota inteira. Só passa se nenhum lote da nota teve movimentação depois da entrada
+   * (o contador `lotMovementCount` gravado na entrada é a prova); senão, 409 STOCK_RECEIPT_LOT_MOVED.
+   * Grava um lançamento de estorno por linha, marca a nota, audita e publica os eventos na mesma transação.
+   */
   async reverse(clinicId: string, receiptId: string, userId: string, recordKey: string, hash: string, justification: string) {
     const reason = justification.trim();
-    if (!reason) throw new UnprocessableEntityException({ code: 'STOCK_JUSTIFICATION_REQUIRED', detail: 'Informe o motivo do estorno.' });
+    if (!reason) {
+      throw new UnprocessableEntityException({ code: 'STOCK_JUSTIFICATION_REQUIRED', detail: 'Informe o motivo do estorno.' });
+    }
 
     return catalogTransaction(this.prisma, clinicId, async (tx) => {
+      // Idempotência sob a trava da clínica: um reenvio simultâneo com a mesma chave não estorna duas vezes.
       const previous = await tx.idempotencyRecord.findUnique({ where: { key: recordKey } });
-      if (previous && Date.now() - previous.createdAt.getTime() <= IDEMPOTENCY_RETENTION_MS) {
-        if (previous.requestHash !== hash) throw new UnprocessableEntityException({ code: 'IDEMPOTENCY_CONFLICT', detail: 'Chave já usada com outro conteúdo.' });
+      const previousIsValid = previous && Date.now() - previous.createdAt.getTime() <= IDEMPOTENCY_RETENTION_MS;
+      if (previousIsValid) {
+        if (previous.requestHash !== hash) {
+          throw new UnprocessableEntityException({ code: 'IDEMPOTENCY_CONFLICT', detail: 'Chave já usada com outro conteúdo.' });
+        }
         return;
       }
       if (previous) await tx.idempotencyRecord.delete({ where: { key: recordKey } });
+
       const receipt = await tx.receipt.findFirst({ where: { id: receiptId, clinicId }, include: { lines: true } });
       if (!receipt) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Nota não encontrada nesta clínica.' });
       if (receipt.reversedAt) throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Nota já estornada.' });
-      const moved = () => new ConflictException({ code: 'STOCK_RECEIPT_LOT_MOVED', detail: 'Não foi possível confirmar que todos os lotes da nota estão intactos.' });
-      const entries = await tx.movement.findMany({ where: { receiptId, clinicId, kind: 'ENTRY' }, orderBy: { id: 'asc' } });
-      if (!entries.length || entries.length !== receipt.lines.length) throw moved();
 
-      const checkpoints = new Map<string, number>();
+      const lotMoved = () =>
+        new ConflictException({
+          code: 'STOCK_RECEIPT_LOT_MOVED',
+          detail: 'Não foi possível confirmar que todos os lotes da nota estão intactos.',
+        });
+
+      // Um lançamento de entrada por linha da nota, cada um com o lote e o contador do lote na hora da entrada.
+      const entryRows = await tx.movement.findMany({ where: { receiptId, clinicId, kind: 'ENTRY' }, orderBy: { id: 'asc' } });
+      if (entryRows.length === 0 || entryRows.length !== receipt.lines.length) throw lotMoved();
+      const entries = entryRows.map((entry) => {
+        if (!entry.lotId || entry.lotMovementCount === null) throw lotMoved();
+        return { ...entry, lotId: entry.lotId, lotMovementCount: entry.lotMovementCount };
+      });
+
+      // Quantos lançamentos cada lote tinha depois da última entrada desta nota (duas linhas podem usar o mesmo lote).
+      const expectedCountByLot = new Map<string, number>();
       for (const entry of entries) {
-        if (!entry.lotId || entry.lotMovementCount === null) throw moved();
-        checkpoints.set(entry.lotId, Math.max(checkpoints.get(entry.lotId) ?? 0, entry.lotMovementCount));
+        const current = expectedCountByLot.get(entry.lotId) ?? 0;
+        expectedCountByLot.set(entry.lotId, Math.max(current, entry.lotMovementCount));
       }
+      const lotIds = [...expectedCountByLot.keys()];
+
       // Mesma ordem de trava da retirada (validade e depois id), para que as duas nunca se esperem em ciclo.
-      const ids = [...checkpoints.keys()];
-      const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-        SELECT id FROM lots WHERE "clinicId" = ${clinicId}::uuid AND id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})
-        ORDER BY "expiresOn" ASC NULLS LAST, id FOR UPDATE
+      const lockedLots = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT id FROM lots
+        WHERE "clinicId" = ${clinicId}::uuid AND id IN (${Prisma.join(lotIds.map((id) => Prisma.sql`${id}::uuid`))})
+        ORDER BY "expiresOn" ASC NULLS LAST, id
+        FOR UPDATE
       `);
-      if (locked.length !== ids.length) throw moved();
-      const counts = await tx.movement.groupBy({ by: ['lotId'], where: { lotId: { in: ids } }, _count: { _all: true } });
-      if (counts.some(row => row._count._all !== checkpoints.get(row.lotId!))) throw moved();
+      if (lockedLots.length !== lotIds.length) throw lotMoved();
+
+      // Com os lotes travados, qualquer lançamento além do contador da entrada significa lote movimentado.
+      const currentCounts = await tx.movement.groupBy({ by: ['lotId'], where: { lotId: { in: lotIds } }, _count: { _all: true } });
+      const someLotMoved = currentCounts.some((row) => row.lotId === null || row._count._all !== expectedCountByLot.get(row.lotId));
+      if (someLotMoved) throw lotMoved();
 
       for (const entry of entries) {
-        const lotId = entry.lotId!;
-        const changed = await tx.lot.updateMany({ where: { id: lotId, clinicId, quantity: { gte: entry.quantity } }, data: { quantity: { decrement: entry.quantity } } });
-        if (!changed.count) throw moved();
-        const reversal = await tx.movement.create({ data: {
-          clinicId, itemId: entry.itemId, lotId, lotCode: entry.lotCode, expiresOn: entry.expiresOn,
-          kind: 'REVERSAL', quantity: entry.quantity.negated(), reason, userId, origin: 'manual', reversalOfId: entry.id,
-        } });
-        await this.events.publish('stock.movement.recorded', `${clinicId}:${entry.itemId}`, {
-          clinicId, receiptId, movementId: reversal.id, itemId: entry.itemId, lotId, kind: 'reversal',
-          quantity: toQuantityString(reversal.quantity), reversalOfId: entry.id, userId, occurredAt: reversal.occurredAt.toISOString(),
-        }, { clinicId, tx });
+        const decremented = await tx.lot.updateMany({
+          where: { id: entry.lotId, clinicId, quantity: { gte: entry.quantity } },
+          data: { quantity: { decrement: entry.quantity } },
+        });
+        if (decremented.count === 0) throw lotMoved();
+
+        // Lote e validade ficam copiados no lançamento (RNF-14).
+        const reversal = await tx.movement.create({
+          data: {
+            clinicId,
+            itemId: entry.itemId,
+            lotId: entry.lotId,
+            lotCode: entry.lotCode,
+            expiresOn: entry.expiresOn,
+            kind: 'REVERSAL',
+            quantity: entry.quantity.negated(),
+            reason,
+            userId,
+            origin: 'manual',
+            reversalOfId: entry.id,
+          },
+        });
+        await this.events.publish(
+          'stock.movement.recorded',
+          `${clinicId}:${entry.itemId}`,
+          {
+            clinicId,
+            receiptId,
+            movementId: reversal.id,
+            itemId: entry.itemId,
+            lotId: entry.lotId,
+            kind: 'reversal',
+            quantity: toQuantityString(reversal.quantity),
+            reversalOfId: entry.id,
+            userId,
+            occurredAt: reversal.occurredAt.toISOString(),
+          },
+          { clinicId, tx },
+        );
       }
+
       const reversedAt = new Date();
       await tx.receipt.update({ where: { id: receiptId }, data: { reversedAt, reversalReason: reason } });
       const after = { receiptId, clinicId, number: receipt.number, userId, justification: reason, reversedAt: reversedAt.toISOString() };
       await tx.auditEntry.create({ data: { clinicId, userId, action: 'reverse', entity: 'receipt', entityId: receiptId, after } });
       await this.events.publish('stock.receipt.reversed', `${clinicId}:${receiptId}`, after, { clinicId, tx });
+      // A mesma chave que o interceptor usa: gravada aqui, sob a trava, ela vale também para o reenvio simultâneo.
       await tx.idempotencyRecord.create({ data: { key: recordKey, requestHash: hash, response: { status: 201, body: null } } });
     });
   }

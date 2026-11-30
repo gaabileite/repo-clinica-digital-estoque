@@ -1,3 +1,5 @@
+import { DAY_MS } from './time';
+
 export interface LeadTimeSample {
   /** Data do pedido (ausente em doações). */
   orderedOn?: string;
@@ -22,7 +24,7 @@ const civil = (value: string) => {
 export function leadTime(samples: LeadTimeSample[], estimatedDays: number): LeadTime {
   const days = samples
     .filter((s) => s.orderedOn)
-    .map((s) => Math.round((civil(s.receivedOn) - civil(s.orderedOn as string)) / 864e5))
+    .map((s) => Math.round((civil(s.receivedOn) - civil(s.orderedOn as string)) / DAY_MS))
     .filter((d) => d >= 0);
   if (days.length === 0) return { days: estimatedDays, samples: 0, source: 'estimated' };
   return { days: days.reduce((a, b) => a + b, 0) / days.length, samples: days.length, source: 'measured' };

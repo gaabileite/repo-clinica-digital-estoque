@@ -2,7 +2,7 @@ import { HttpException, Injectable, NotFoundException, UnprocessableEntityExcept
 import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
 import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
-import { averageDailyConsumption, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString } from '../domain';
+import { averageDailyConsumption, DAY_MS, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString } from '../domain';
 import { raiseUsageAlert } from '../alerts/usage-alerts';
 import { netConsumption, numberSetting } from '../stock/consumption-query';
 import { EventPublisher } from '../events/event-publisher.service';
@@ -82,7 +82,7 @@ export class WithdrawalsService {
         let warnings: ReturnType<typeof buildWithdrawalWarnings> = [];
         if (body.kind !== 'expiry-loss') {
           const now = new Date();
-          const net30 = await netConsumption(tx, clinicId, item.id, new Date(now.getTime() - 30 * 864e5), now);
+          const net30 = await netConsumption(tx, clinicId, item.id, new Date(now.getTime() - 30 * DAY_MS), now);
           warnings = buildWithdrawalWarnings({
             quantity: body.quantity,
             unit: item.unit,

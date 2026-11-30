@@ -27,7 +27,7 @@ describe('hasDivergence', () => {
 
 describe('cursor das notas', () => {
   const scope = cursorScope(CLINIC, { origin: 'other' });
-  const payload = { scope, r: '2026-11-20', c: '2026-11-20T15:00:00.000Z', id: ID };
+  const payload = { scope, receivedOn: '2026-11-20', createdAt: '2026-11-20T15:00:00.000Z', id: ID };
 
   it('ida e volta', () => expect(decodeCursor(encodeCursor(payload), scope)).toEqual(payload));
   it('sem cursor devolve nulo', () => expect(decodeCursor(undefined, scope)).toBeNull());
@@ -41,9 +41,9 @@ describe('cursor das notas', () => {
     ['lixo', 'não-é-base64!'],
     ['json inválido', Buffer.from('{').toString('base64url')],
     ['id fora do formato', encodeCursor({ ...payload, id: 'abc' })],
-    ['data civil inexistente', encodeCursor({ ...payload, r: '2026-02-31' })],
-    ['mês inexistente', encodeCursor({ ...payload, r: '2026-13-01' })],
-    ['instante inválido', encodeCursor({ ...payload, c: 'ontem' })],
+    ['data civil inexistente', encodeCursor({ ...payload, receivedOn: '2026-02-31' })],
+    ['mês inexistente', encodeCursor({ ...payload, receivedOn: '2026-13-01' })],
+    ['instante inválido', encodeCursor({ ...payload, createdAt: 'ontem' })],
     ['preso a outros filtros', encodeCursor({ ...payload, scope: cursorScope(CLINIC, { origin: 'central-warehouse' }) })],
   ])('rejeita cursor inválido: %s', (_name, cursor) => {
     expect(() => decodeCursor(cursor, scope)).toThrow(BadRequestException);

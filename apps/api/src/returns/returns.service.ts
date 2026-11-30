@@ -4,6 +4,7 @@ import { IDEMPOTENCY_RETENTION_MS } from '../common/idempotency/idempotency';
 import { catalogTransaction } from '../common/catalog-transaction';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { civilToDateColumn, isCivilDate } from '../stock/civil-date';
 import { CreateReturnDto } from './dto/create-return.dto';
 
 function invalid(detail: string): never {
@@ -21,15 +22,16 @@ export class ReturnsService {
     const code = body.code.trim();
     const returnedBy = body.returnedBy.trim();
     const newLotCode = body.newLotCode?.trim();
-    const date = body.newLotExpiresOn;
+    const newLotExpiry = body.newLotExpiresOn;
     if (!code || !returnedBy) invalid('Informe o código do insumo e quem o devolveu.');
     if (!/^\d{1,11}(\.\d{1,3})?$/.test(body.quantity)) invalid('Informe uma quantidade com até três casas decimais.');
     const quantity = new Prisma.Decimal(body.quantity);
     if (quantity.lte(0)) invalid('A quantidade devolvida deve ser positiva.');
-    const expiresOn = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : null;
-    if (body.lotId ? newLotCode || date : !newLotCode || !expiresOn || Number.isNaN(expiresOn.getTime()) || expiresOn.toISOString().slice(0, 10) !== date) {
-      invalid('Informe um lote existente ou o código e a validade de um lote novo.');
-    }
+    // O destino é um lote existente (só lotId) ou um lote novo (código e validade que existe no calendário, sem lotId).
+    const toExistingLot = Boolean(body.lotId) && !newLotCode && !newLotExpiry;
+    const toNewLot = !body.lotId && Boolean(newLotCode) && newLotExpiry !== undefined && isCivilDate(newLotExpiry);
+    if (!toExistingLot && !toNewLot) invalid('Informe um lote existente ou o código e a validade de um lote novo.');
+    const expiresOn = toNewLot ? civilToDateColumn(newLotExpiry as string) : null;
     return catalogTransaction(this.prisma, clinicId, async (tx) => {
       const previous = await tx.idempotencyRecord.findUnique({ where: { key: recordKey } });
       if (previous && Date.now() - previous.createdAt.getTime() <= IDEMPOTENCY_RETENTION_MS) {

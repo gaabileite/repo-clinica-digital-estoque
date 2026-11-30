@@ -5,7 +5,7 @@ import { notImplemented } from '../common/not-implemented';
 import { netConsumption, numberSetting } from './consumption-query';
 import { computeAvailability } from './availability';
 import { computeConsumptionProfile, DEFAULT_CONSUMPTION_DROP_PERCENT, LEARNED_WINDOW, RECENT_DAYS } from './consumption-profile';
-import { averageDailyConsumption, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString, type LeadTimeSample } from '../domain';
+import { averageDailyConsumption, DAY_MS, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString, type LeadTimeSample } from '../domain';
 import { buildWithdrawalWarnings } from '../withdrawals/withdrawal-warnings';
 import { applyBalanceQuery } from './balance-list';
 import { civilToday, civilToIso, dateColumnToCivil } from './civil-date';
@@ -13,7 +13,6 @@ import type { ListBalancesQueryDto } from './dto/list-balances-query.dto';
 import type { AvailabilityDto, BalancePageDto, ConsumptionProfileDto, ItemBalanceDto, LotListDto } from './dto/stock-responses.dto';
 import { classifyLots, computeBalance, type ItemBalance } from './stock-metrics';
 
-const DAY_MS = 864e5;
 const DEFAULT_SAFETY_MARGIN_PERCENT = 20;
 
 @Injectable()

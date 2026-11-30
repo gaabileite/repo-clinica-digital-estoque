@@ -1,10 +1,11 @@
+import { isCivilDate } from '../stock/civil-date';
 import { describe, expect, it } from 'vitest';
-import { civilDaysBetween, describeIncorrectReceipt, isDeadlineReached, isValidCivilDate } from './incorrect-receipt-rules';
+import { civilDaysBetween, describeIncorrectReceipt, isDeadlineReached} from './incorrect-receipt-rules';
 
 describe('isValidCivilDate', () => {
-  it.each(['2026-11-25', '2028-02-29'])('accepts %s', (iso) => expect(isValidCivilDate(iso)).toBe(true));
+  it.each(['2026-11-25', '2028-02-29'])('accepts %s', (iso) => expect(isCivilDate(iso)).toBe(true));
   it.each(['2026-02-31', '2026-13-01', '2026-11-5', '25/11/2026', 'abc', ''])('rejects %j', (iso) =>
-    expect(isValidCivilDate(iso)).toBe(false),
+    expect(isCivilDate(iso)).toBe(false),
   );
 });
 

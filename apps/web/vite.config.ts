@@ -12,11 +12,11 @@ import { defineConfig } from 'vite';
  */
 // No Codespaces, o navegador acessa o módulo pela URL da porta encaminhada.
 // A origem fixa em localhost continua valendo para a integração local com o shell.
-const emCodespaces = Boolean(process.env.CODESPACE_NAME);
+const inCodespaces = Boolean(process.env.CODESPACE_NAME);
 
 export default defineConfig(({ command }) => ({
   // O build mantém a origem contratada com o shell; só o servidor local usa a URL encaminhada.
-  base: emCodespaces && command === 'serve' ? '/' : 'http://localhost:5175/',
+  base: inCodespaces && command === 'serve' ? '/' : 'http://localhost:5175/',
   plugins: [
     tailwindcss(),
     react(),
@@ -38,7 +38,7 @@ export default defineConfig(({ command }) => ({
     port: 5175,
     strictPort: true,
     cors: true,
-    origin: emCodespaces ? undefined : 'http://localhost:5175',
+    origin: inCodespaces ? undefined : 'http://localhost:5175',
     // O shell encaminha /api/v1/supplies para cá; daqui segue para a API do módulo (porta 3002).
     proxy: { '/api/v1': { target: process.env.API_BASE_URL || 'http://localhost:3002', changeOrigin: true } },
   },

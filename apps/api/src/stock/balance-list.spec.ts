@@ -115,7 +115,7 @@ describe('pagination by cursor', () => {
 
   it('rejects a cursor that is not ours', () => {
     expect(() => decodeCursor('lixo')).toThrow();
-    expect(() => decodeCursor(Buffer.from('{"o":-1}').toString('base64url'))).toThrow();
+    expect(() => decodeCursor(Buffer.from('{"offset":-1}').toString('base64url'))).toThrow();
     expect(decodeCursor(undefined)).toBe(0);
   });
 });

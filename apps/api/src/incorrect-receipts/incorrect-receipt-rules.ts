@@ -1,3 +1,5 @@
+import { DAY_MS } from '../domain';
+
 /** Status as the database stores it. */
 export type IncorrectReceiptDbStatus = 'AWAITING_EXCHANGE' | 'EXCHANGED' | 'INCORPORATED' | 'DISCARDED';
 
@@ -8,15 +10,7 @@ export type IncorrectReceiptApiStatus = (typeof INCORRECT_RECEIPT_STATUSES)[numb
 /** RF-04 / RN-12: days to wait for the exchange, counted from the notification date. */
 export const DEFAULT_DEADLINE_DAYS = 45;
 
-const DAY_MS = 864e5;
 const parse = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
-
-/** True for a real calendar date written as YYYY-MM-DD (2026-02-31 is not). */
-export function isValidCivilDate(iso: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
-  const date = parse(iso);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso;
-}
 
 /** Whole days from one civil date to another (negative when `toIso` is earlier). */
 export const civilDaysBetween = (fromIso: string, toIso: string): number =>

@@ -43,17 +43,23 @@ export function parseSort(sort: string | undefined): { field: BalanceSortField; 
   return { field, dir: desc ? -1 : 1 };
 }
 
-export const encodeCursor = (offset: number): string => Buffer.from(JSON.stringify({ o: offset })).toString('base64url');
+export const encodeCursor = (offset: number): string => Buffer.from(JSON.stringify({ offset })).toString('base64url');
 
 export function decodeCursor(cursor: string | undefined): number {
   if (!cursor) return 0;
   try {
-    const offset = (JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { o?: unknown }).o;
+    const { offset } = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { offset?: unknown };
     if (typeof offset === 'number' && Number.isInteger(offset) && offset >= 0) return offset;
   } catch {
     /* falls through */
   }
   throw new BadRequestException({ code: 'INVALID_CURSOR', detail: 'Cursor de paginação inválido.' });
+}
+
+/** -1, 0 ou 1 para números e datas ISO, que se comparam direto. */
+function compareValues<T extends string | number>(a: T, b: T): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }
 
 function matches(b: ItemBalance, q: BalanceListQuery): boolean {
@@ -98,8 +104,8 @@ export function applyBalanceQuery(rows: ItemBalance[], q: BalanceListQuery): Bal
     if (vb === null && va !== null) return -1;
     if (va !== null && vb !== null) {
       // Text sorts with the pt-BR collation (accents and case ignored); numbers and ISO dates compare directly.
-      const c = typeof va === 'string' && typeof vb === 'string' ? COLLATOR.compare(va, vb) : va === vb ? 0 : va < vb ? -1 : 1;
-      if (c !== 0) return c * dir;
+      const order = typeof va === 'string' && typeof vb === 'string' ? COLLATOR.compare(va, vb) : compareValues(va, vb);
+      if (order !== 0) return order * dir;
     }
     return COLLATOR.compare(a.item.name, b.item.name) || a.item.code.localeCompare(b.item.code);
   });

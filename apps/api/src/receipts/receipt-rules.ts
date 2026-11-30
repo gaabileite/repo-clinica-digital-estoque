@@ -1,4 +1,7 @@
+import { isCivilDate } from '../stock/civil-date';
 import type { ReceiptOrigin } from './dto/create-receipt.dto';
+
+export { isCivilDate };
 
 /** Erros por campo, no formato do problem+json (`errors`). */
 export type FieldErrors = Record<string, string[]>;
@@ -23,14 +26,6 @@ export type ReceiptHeaderResult =
   | { ok: false; code: 'STOCK_DONOR_LETTER_REQUIRED' | 'VALIDATION_ERROR'; detail: string; errors: FieldErrors };
 
 const blank = (value: string | undefined) => !value || value.trim() === '';
-
-/** AAAA-MM-DD que existe no calendário (2026-02-30 não vale). */
-export function isCivilDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-}
 
 /**
  * RF-18: regras do cabeçalho da entrada. Pura: `today` é a data civil de hoje (America/Recife).

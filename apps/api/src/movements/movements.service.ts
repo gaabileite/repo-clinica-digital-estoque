@@ -15,7 +15,7 @@ import { assertClinicActive } from '../common/catalog-transaction';
 import { decodeKeysetCursor, encodeKeysetCursor, isInstant } from '../common/dto/keyset-cursor';
 import { storageKey } from '../common/idempotency/idempotency';
 import { isUniqueViolation, translateLedgerConflict } from '../common/idempotency/ledger-conflict';
-import { toQuantityString } from '../domain';
+import { DAY_MS, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import type { ReverseMovementDto } from './dto/reverse-movement.dto';
 import type { ListMovementsQueryDto } from './dto/list-movements-query.dto';
@@ -27,10 +27,9 @@ const DEFAULT_LIMIT = 50;
 /** Saídas: as únicas que o estorno aceita (RF-16). */
 const REVERSIBLE_KINDS: MovementKind[] = ['CONSUMPTION', 'EXPIRY_LOSS', 'DAMAGE_DISCARD', 'LOAN', 'DONATION'];
 /** RN-07: quem não tem a permissão de estorno só estorna a própria saída em até 24 horas. */
-const REVERSAL_WINDOW_MS = 24 * 3600_000;
+const REVERSAL_WINDOW_MS = DAY_MS;
 /** Os dias das clínicas são civis em America/Recife (UTC-03:00, sem horário de verão). */
 const RECIFE_OFFSET = '-03:00';
-const DAY_MS = 864e5;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface Period {
@@ -62,7 +61,8 @@ function parseTo(value: string): { date: Date; inclusive: boolean } {
 
 interface CursorPayload {
   scope: string;
-  t: string;
+  /** Instante do último lançamento da página, ISO 8601. */
+  occurredAt: string;
   id: string;
 }
 
@@ -112,7 +112,7 @@ export class MovementsService {
           ? {
               AND: [
                 filters,
-                { OR: [{ occurredAt: { lt: new Date(after.t) } }, { occurredAt: new Date(after.t), id: { lt: after.id } }] },
+                { OR: [{ occurredAt: { lt: new Date(after.occurredAt) } }, { occurredAt: new Date(after.occurredAt), id: { lt: after.id } }] },
               ],
             }
           : filters,
@@ -131,7 +131,7 @@ export class MovementsService {
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
       rows.length > limit && last
-        ? encodeKeysetCursor({ scope, t: last.occurredAt.toISOString(), id: last.id } satisfies CursorPayload)
+        ? encodeKeysetCursor({ scope, occurredAt: last.occurredAt.toISOString(), id: last.id } satisfies CursorPayload)
         : null;
 
     return { data: pageRows.map((r) => toMovementDto(r, names.get(r.userId) ?? null)), page: { nextCursor, total } };
@@ -235,6 +235,6 @@ export class MovementsService {
   }
 
   private decodeCursor(cursor: string | undefined, scope: string): CursorPayload | null {
-    return decodeKeysetCursor<CursorPayload>(cursor, scope, (p) => isInstant(p.t), () => new BadRequestException({ detail: 'Cursor inválido para esta consulta.' }));
+    return decodeKeysetCursor<CursorPayload>(cursor, scope, (p) => isInstant(p.occurredAt), () => new BadRequestException({ detail: 'Cursor inválido para esta consulta.' }));
   }
 }

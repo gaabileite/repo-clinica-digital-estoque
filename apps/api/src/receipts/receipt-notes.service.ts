@@ -24,10 +24,10 @@ export function hasDivergence(lines: { orderedQuantity: { equals(other: unknown)
 
 export interface ReceiptCursor extends KeysetCursor {
   scope: string;
-  /** receivedOn, AAAA-MM-DD. */
-  r: string;
-  /** createdAt, ISO 8601. */
-  c: string;
+  /** Data de recebimento do último registro da página, AAAA-MM-DD. */
+  receivedOn: string;
+  /** Criação do último registro da página, ISO 8601. */
+  createdAt: string;
   id: string;
 }
 
@@ -43,7 +43,7 @@ export const decodeCursor = (cursor: string | undefined, scope: string): Receipt
   decodeKeysetCursor<ReceiptCursor>(
     cursor,
     scope,
-    (p) => typeof p.r === 'string' && isCivilDate(p.r) && isInstant(p.c),
+    (p) => typeof p.receivedOn === 'string' && isCivilDate(p.receivedOn) && isInstant(p.createdAt),
     () => invalid('Cursor inválido para esta consulta.'),
   );
 
@@ -78,9 +78,9 @@ export class ReceiptNotesService {
             filters,
             {
               OR: [
-                { receivedOn: { lt: civilDate(after.r) } },
-                { receivedOn: civilDate(after.r), createdAt: { lt: new Date(after.c) } },
-                { receivedOn: civilDate(after.r), createdAt: new Date(after.c), id: { lt: after.id } },
+                { receivedOn: { lt: civilDate(after.receivedOn) } },
+                { receivedOn: civilDate(after.receivedOn), createdAt: { lt: new Date(after.createdAt) } },
+                { receivedOn: civilDate(after.receivedOn), createdAt: new Date(after.createdAt), id: { lt: after.id } },
               ],
             },
           ],
@@ -101,7 +101,7 @@ export class ReceiptNotesService {
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
       rows.length > limit && last
-        ? encodeCursor({ scope, r: dateColumnToCivil(last.receivedOn) as string, c: last.createdAt.toISOString(), id: last.id })
+        ? encodeCursor({ scope, receivedOn: dateColumnToCivil(last.receivedOn) as string, createdAt: last.createdAt.toISOString(), id: last.id })
         : null;
 
     return { data: pageRows.map((r) => this.summary(r)), page: { nextCursor, total } };
