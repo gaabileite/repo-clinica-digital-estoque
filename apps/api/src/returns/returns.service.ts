@@ -4,7 +4,8 @@ import { IDEMPOTENCY_RETENTION_MS } from '../common/idempotency/idempotency';
 import { catalogTransaction } from '../common/catalog-transaction';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { civilToDateColumn, isCivilDate } from '../stock/civil-date';
+import { isCivilDate } from '../stock/civil-date';
+import { addToLot } from '../stock/lot-entry';
 import { CreateReturnDto } from './dto/create-return.dto';
 
 function invalid(detail: string): never {
@@ -31,7 +32,6 @@ export class ReturnsService {
     const toExistingLot = Boolean(body.lotId) && !newLotCode && !newLotExpiry;
     const toNewLot = !body.lotId && Boolean(newLotCode) && newLotExpiry !== undefined && isCivilDate(newLotExpiry);
     if (!toExistingLot && !toNewLot) invalid('Informe um lote existente ou o código e a validade de um lote novo.');
-    const expiresOn = toNewLot ? civilToDateColumn(newLotExpiry as string) : null;
     return catalogTransaction(this.prisma, clinicId, async (tx) => {
       const previous = await tx.idempotencyRecord.findUnique({ where: { key: recordKey } });
       if (previous && Date.now() - previous.createdAt.getTime() <= IDEMPOTENCY_RETENTION_MS) {
@@ -48,23 +48,27 @@ export class ReturnsService {
       if (!item) throw new NotFoundException({ detail: 'Insumo não encontrado.' });
       if (!item.active) invalid('Insumos inativos não recebem movimentações.');
 
-      const scope = { clinicId, itemId: item.id };
-      let lot = await tx.lot.findFirst({
-        where: body.lotId ? { ...scope, id: body.lotId } : { ...scope, lotCode: newLotCode },
-      });
-      if (!lot) {
-        if (body.lotId) throw new NotFoundException({ detail: 'Lote não encontrado para este insumo.' });
-        lot = await tx.lot.create({ data: { ...scope, lotCode: newLotCode!, expiresOn } });
-      } else if (!body.lotId && lot.expiresOn?.getTime() !== expiresOn?.getTime()) {
-        throw new UnprocessableEntityException({
-          code: 'STOCK_LOT_EXPIRY_MISMATCH',
-          detail: 'O lote informado já existe com outra validade.',
+      // Lote escolhido (soma nele) ou lote novo pelo código, com a mesma regra da entrada (validade única por código).
+      let lotId: string;
+      if (body.lotId) {
+        const chosen = await tx.lot.findFirst({
+          where: { clinicId, itemId: item.id, id: body.lotId },
+          select: { id: true },
         });
+        if (!chosen) throw new NotFoundException({ detail: 'Lote não encontrado para este insumo.' });
+        await tx.lot.update({ where: { id: chosen.id }, data: { quantity: { increment: quantity } } });
+        lotId = chosen.id;
+      } else {
+        const entry = {
+          clinicId,
+          itemId: item.id,
+          lotCode: newLotCode as string,
+          expiresOn: newLotExpiry as string,
+          quantity,
+        };
+        ({ lotId } = await addToLot(tx, entry, 'newLotExpiresOn'));
       }
-      const updated = await tx.lot.update({
-        where: { id: lot.id },
-        data: { quantity: { increment: quantity } },
-      });
+      const lot = await tx.lot.findUniqueOrThrow({ where: { id: lotId } });
       const movement = await tx.movement.create({
         data: {
           clinicId,
@@ -85,7 +89,7 @@ export class ReturnsService {
         lotId: lot.id,
         kind: movement.kind,
         quantity: quantity.toString(),
-        lotQuantity: updated.quantity.toString(),
+        lotQuantity: lot.quantity.toString(),
         returnedBy,
         occurredAt: movement.occurredAt.toISOString(),
       };

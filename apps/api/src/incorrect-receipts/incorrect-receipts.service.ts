@@ -21,6 +21,7 @@ import type {
   ExchangeIncorrectReceiptDto,
   IncorporateIncorrectReceiptDto,
 } from './dto/incorrect-receipt-requests.dto';
+import { addToLot } from '../stock/lot-entry';
 import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached } from './incorrect-receipt-rules';
 
 type FieldErrors = Record<string, string[]>;
@@ -256,36 +257,7 @@ export class IncorrectReceiptsService {
         const resolved = await this.resolve(tx, clinicId, id, 'INCORPORATED', today, body.justification);
 
         const quantity = dec(current.quantity);
-        const existing = await tx.lot.findFirst({ where: { clinicId, itemId: item.id, lotCode } });
-        let lotId: string;
-        if (existing) {
-          const existingExpiry = dateColumnToCivil(existing.expiresOn);
-          if (existingExpiry !== expiresOn) {
-            throw new UnprocessableEntityException({
-              code: 'STOCK_LOT_EXPIRY_MISMATCH',
-              detail: `O lote ${lotCode} já existe com outra validade (${existingExpiry ?? 'sem validade'}).`,
-              errors: {
-                expiresOn: [
-                  `O lote ${lotCode} já existe com a validade ${existingExpiry ?? 'sem validade'}. Use outro código de lote.`,
-                ],
-              },
-            });
-          }
-          await tx.lot.update({ where: { id: existing.id }, data: { quantity: { increment: quantity.toFixed(3) } } });
-          lotId = existing.id;
-        } else {
-          const created = await tx.lot.create({
-            data: {
-              clinicId,
-              itemId: item.id,
-              lotCode,
-              expiresOn: expiresOn ? civilDate(expiresOn) : null,
-              quantity: quantity.toFixed(3),
-            },
-            select: { id: true },
-          });
-          lotId = created.id;
-        }
+        const { lotId } = await addToLot(tx, { clinicId, itemId: item.id, lotCode, expiresOn, quantity }, 'expiresOn');
 
         // Lote e validade ficam copiados no lançamento (RNF-14).
         const movement = await tx.movement.create({
