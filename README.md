@@ -36,7 +36,7 @@ Swagger da API: http://localhost:3002/api/v1/docs.
 
 Com o shell em `:5173`, o módulo aparece em `/supplies` (o shell já tem a rota e o remote configurados).
 
-Comandos úteis: `pnpm lint`, `pnpm format`, `pnpm typecheck`, `pnpm test`, `pnpm api:generate` (regenera o contrato e o cliente), `pnpm db:reset` (apaga o banco local e o recria com o seed) e `pnpm check:all`.
+Comandos úteis: `pnpm lint`, `pnpm format`, `pnpm typecheck`, `pnpm test`, `pnpm api:generate` (regenera o contrato e o cliente), `pnpm db:reset` (apaga o banco local e o recria com o seed), `pnpm --dir apps/api test:coverage` (cobertura dos testes unitários; idem em `apps/web`) e `pnpm check:all`.
 
 ### Problemas comuns
 

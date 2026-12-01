@@ -107,7 +107,8 @@ Arquivos de base:
 | --- | --- |
 | `app.module.ts` | Módulo raiz: junta configuração, banco, acesso, eventos e todas as funcionalidades, filtro de erro e interceptadores. |
 | `generate-openapi.ts` | Gera o `openapi.json` sem precisar de banco (usado por `pnpm api:generate`). |
-| `main.ts` | Inicia a API: prefixo `/api/v1`, validação, CORS para o shell e Swagger. |
+| `main.ts` | Inicia a API: aplica a configuração HTTP, liga o Swagger fora de produção e o despachante do outbox. |
+| `http-setup.ts` | Configuração HTTP usada pelo `main.ts` e pelos testes: prefixo `/api/v1`, cabeçalhos de segurança (helmet), validação e CORS para o shell. |
 | `openapi.ts` | Monta o documento OpenAPI e a página do Swagger (`/api/v1/docs`). |
 
 Testes e2e (`apps/api/test/`):
@@ -121,6 +122,7 @@ Testes e2e (`apps/api/test/`):
 | `dashboard.e2e-spec.ts` | Quem acessa o painel e o consumo semanal (banco simulado). |
 | `entries-reversals-warnings.e2e-spec.ts` | Banco: avisos da retirada (RN-09, RN-10), estorno de saída (E-25), entrada (E-27) e nível crítico. |
 | `expired-lots-write-off.e2e-spec.ts` | Rota da baixa de lotes vencidos (E-23): permissão e corpo (banco simulado). |
+| `http-setup.e2e-spec.ts` | Configuração HTTP de produção: cabeçalhos de segurança, CSP desligada só com o Swagger, CORS do shell e prefixo `/api/v1` (banco simulado). |
 | `health.e2e-spec.ts` | `/health/live` sem login e rota de negócio com 401; com banco, também `/health/ready`. |
 | `idempotency.e2e-spec.ts` | Banco: `Idempotency-Key` (repetição, conflito, retenção de 72 h e reenvio simultâneo). |
 | `incorrect-receipts.e2e-spec.ts` | Rotas dos recebimentos incorretos: permissão e corpo (banco simulado). |
@@ -208,6 +210,7 @@ Pastas de apoio:
 | `prisma/prisma.service.ts` | Cliente do Prisma com conexão no início e desconexão no fim. |
 | `stock/availability.ts` | Disponibilidade para consumo e lote sugerido (E-14), pura; com teste ao lado. |
 | `stock/civil-date.ts` | Data civil no fuso das clínicas (America/Recife): "hoje", leitura e gravação das colunas DATE. |
+| `stock/lot-entry.ts` | `addToLot`: soma no lote do insumo com o código, ou o cria; recusa código existente com outra validade. Usado pela entrada, pela incorporação e pela devolução a lote novo. Com teste ao lado. |
 | `stock/consumption-profile.ts` | Médias de consumo de 30 dias, aprendida e dos últimos 14 dias, com o indicador de queda (RN-11); com teste ao lado. |
 | `stock/consumption-query.ts` | Consumo líquido no livro (consumo menos devoluções, sem estornados) e leitura de parâmetros numéricos. |
 | `stock/stock-metrics.ts` | Regras de leitura do estoque, puras: classifica os lotes (status pela antecedência do insumo, ordem FEFO, lote sugerido) e monta o saldo de um insumo (saldo utilizável, validade mais próxima, cobertura, nível crítico, situação). |
@@ -290,7 +293,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 
 ### Telas (`src/features/`)
 
-Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Só Relatórios ainda mostra "Em construção". `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes e a chave de idempotência.
+Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Só Relatórios ainda mostra "Em construção". As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes e a chave de idempotência.
 
 | Pasta | Tela | Requisitos |
 | --- | --- | --- |
