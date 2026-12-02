@@ -47,8 +47,7 @@ export function StatusDialog({
         )}
         {blocked && (
           <p role="alert" className="text-sm text-danger-text">
-            Esta categoria tem {activeItemCount} insumo(s) ativo(s). Mova-os para outra categoria antes de
-            inativar.
+            Esta categoria tem {activeItemCount} insumo(s) ativo(s). Mova-os para outra categoria antes de inativar.
           </p>
         )}
         {mutation.isError && (

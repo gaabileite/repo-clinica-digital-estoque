@@ -10,7 +10,12 @@ import {
   requestHash,
 } from './idempotency';
 
-interface Row { key: string; requestHash: string; response: unknown; createdAt: Date }
+interface Row {
+  key: string;
+  requestHash: string;
+  response: unknown;
+  createdAt: Date;
+}
 
 function setup(rows: Row[] = []) {
   const prisma = {
@@ -28,8 +33,21 @@ function setup(rows: Row[] = []) {
   };
   const reflector = { getAllAndOverride: vi.fn(() => true) } as unknown as Reflector;
   const interceptor = new IdempotencyInterceptor(reflector, prisma as never);
-  const call = (opts: { key?: string; body?: unknown; userId?: string; handler?: () => unknown; required?: boolean }) => {
-    const res = { statusCode: 201, status: vi.fn(function (this: { statusCode: number }, s: number) { this.statusCode = s; return this; }), setHeader: vi.fn() };
+  const call = (opts: {
+    key?: string;
+    body?: unknown;
+    userId?: string;
+    handler?: () => unknown;
+    required?: boolean;
+  }) => {
+    const res = {
+      statusCode: 201,
+      status: vi.fn(function (this: { statusCode: number }, s: number) {
+        this.statusCode = s;
+        return this;
+      }),
+      setHeader: vi.fn(),
+    };
     const req = {
       method: 'POST',
       path: '/clinics/c1/withdrawals',
@@ -60,7 +78,9 @@ describe('Idempotency-Key', () => {
 
   it('sem o cabeçalho devolve 400 IDEMPOTENCY_KEY_REQUIRED', () => {
     const { call } = setup();
-    expect(() => call({}).run()).toThrowError(expect.objectContaining({ response: expect.objectContaining({ code: 'IDEMPOTENCY_KEY_REQUIRED' }) }));
+    expect(() => call({}).run()).toThrowError(
+      expect.objectContaining({ response: expect.objectContaining({ code: 'IDEMPOTENCY_KEY_REQUIRED' }) }),
+    );
   });
 
   it('primeira chamada executa e guarda a resposta', async () => {
@@ -107,7 +127,12 @@ describe('Idempotency-Key', () => {
 
   it('erro não é guardado: a mesma chave pode ser reenviada', async () => {
     const { call, rows } = setup();
-    const failing = call({ key: 'k1', handler: () => { throw new Error('saldo insuficiente'); } });
+    const failing = call({
+      key: 'k1',
+      handler: () => {
+        throw new Error('saldo insuficiente');
+      },
+    });
     await expect(failing.run()).rejects.toThrow('saldo insuficiente');
     expect(rows).toHaveLength(0);
   });

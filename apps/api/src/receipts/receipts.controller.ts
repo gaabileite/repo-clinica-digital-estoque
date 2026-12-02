@@ -28,7 +28,11 @@ export class ReceiptsController {
   @RequirePermissions('stock:receive')
   @Idempotent()
   @ApiOperation({ summary: 'Registra a entrada e emite a nota de recebimento (E-27)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Reenviar com o mesmo corpo devolve a resposta original.' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Reenviar com o mesmo corpo devolve a resposta original.',
+  })
   @ApiCreatedResponse({ type: ReceiptDto })
   create(
     @Param('clinicId', new ParseUUIDPipe()) clinicId: string,
@@ -51,7 +55,10 @@ export class ReceiptsController {
   @RequirePermissions('stock:read')
   @ApiOperation({ summary: 'Detalhe da nota, linhas e divergências (E-29)' })
   @ApiOkResponse({ type: ReceiptNoteDetailDto })
-  detail(@Param('clinicId', new ParseUUIDPipe()) clinicId: string, @Param('receiptId', new ParseUUIDPipe()) receiptId: string) {
+  detail(
+    @Param('clinicId', new ParseUUIDPipe()) clinicId: string,
+    @Param('receiptId', new ParseUUIDPipe()) receiptId: string,
+  ) {
     return this.notes.detail(clinicId, receiptId);
   }
 

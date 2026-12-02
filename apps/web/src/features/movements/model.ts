@@ -45,7 +45,12 @@ export interface MovementFilters {
 }
 
 export const emptyMovementFilters: MovementFilters = {
-  code: '', kind: '', userId: '', lot: '', from: '', to: '',
+  code: '',
+  kind: '',
+  userId: '',
+  lot: '',
+  from: '',
+  to: '',
 };
 
 export function movementQuery(filters: MovementFilters, cursor?: string): string {
@@ -75,9 +80,13 @@ export function formatCivilDate(value: string | null): string {
 
 export function formatMovementTime(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Data indisponível' : date.toLocaleString('pt-BR', {
-    timeZone: 'America/Recife', dateStyle: 'short', timeStyle: 'short',
-  });
+  return Number.isNaN(date.getTime())
+    ? 'Data indisponível'
+    : date.toLocaleString('pt-BR', {
+        timeZone: 'America/Recife',
+        dateStyle: 'short',
+        timeStyle: 'short',
+      });
 }
 
 export function normalizeCount(value: string): string | null {

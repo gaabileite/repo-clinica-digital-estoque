@@ -16,13 +16,13 @@ import {
   type ValidityStatus,
 } from '../domain';
 
-/** A lot without an expiry date (items that do not track expiry) has no validity status. */
+/** Lote sem data de validade (insumos que não controlam validade) não tem situação de validade. */
 export type LotStatus = ValidityStatus | 'no-expiry';
 
 export interface LotInput {
   id: string;
   lotCode: string;
-  /** Civil date `YYYY-MM-DD`, or null when the item does not track expiry. */
+  /** Data civil `AAAA-MM-DD`, ou nula quando o insumo não controla validade. */
   expiresOn: string | null;
   quantity: Quantity;
 }
@@ -30,11 +30,11 @@ export interface LotInput {
 export interface LotView extends Omit<LotInput, 'quantity'> {
   quantity: Decimal;
   status: LotStatus;
-  /** Days until expiry (negative when already expired); null when there is no expiry date. */
+  /** Dias até a validade (negativo quando já venceu); nulo quando não há data de validade. */
   daysToExpiry: number | null;
-  /** RN-05: an expired lot is not usable. */
+  /** RN-05: lote vencido não é utilizável. */
   usable: boolean;
-  /** First usable lot in FEFO order (RN-04). */
+  /** Primeiro lote utilizável na ordem FEFO (RN-04). */
   suggested: boolean;
 }
 
@@ -48,7 +48,7 @@ export interface ItemInfo {
   tracksLotAndExpiry: boolean;
   recordsTemperature: boolean;
   active: boolean;
-  /** RF-08 / E2-H4: how many days before expiry a lot becomes "expiring". Per item. */
+  /** RF-08 / E2-H4: quantos dias antes da validade um lote passa a "a vencer". Por insumo. */
   expiryAlertLeadDays: number;
   estimatedLeadTimeDays: number;
 }
@@ -77,35 +77,56 @@ export interface ItemBalance {
   situation: StockSituation;
 }
 
-/** Classifies the lots of one item: status by the item's own alert lead time, FEFO order, suggested lot. */
-export function classifyLots(lots: LotInput[], alertLeadDays: number, today: Date): LotView[] {
-  const ordered = lots.filter((l) => dec(l.quantity).gt(0)).sort(fefoOrder);
-  let suggestedFound = false;
-  return ordered.map((lot) => {
+/**
+ * Classifica os lotes de um insumo: situação pela antecedência de alerta do próprio insumo, ordem FEFO, lote sugerido.
+ * Lotes sem saldo ficam de fora, a menos que `includeEmpty`: aí vêm por último, na ordem FEFO, nunca utilizáveis
+ * nem sugeridos (a devolução pode voltar ao lote original depois que a retirada o zerou).
+ */
+export function classifyLots(
+  lots: LotInput[],
+  alertLeadDays: number,
+  today: Date,
+  { includeEmpty = false }: { includeEmpty?: boolean } = {},
+): LotView[] {
+  const view = (lot: LotInput, usableIfValid: boolean) => {
     const dated = lot.expiresOn !== null;
     const status: LotStatus = dated ? validityStatus(lot.expiresOn as string, alertLeadDays, today) : 'no-expiry';
-    const usable = status !== 'expired';
-    const suggested = usable && !suggestedFound;
-    if (suggested) suggestedFound = true;
-    return { ...lot, quantity: dec(lot.quantity), status, daysToExpiry: dated ? daysUntil(lot.expiresOn as string, today) : null, usable, suggested };
-  });
+    const daysToExpiry = dated ? daysUntil(lot.expiresOn as string, today) : null;
+    return { ...lot, quantity: dec(lot.quantity), status, daysToExpiry, usable: usableIfValid && status !== 'expired' };
+  };
+  let suggestedFound = false;
+  const withBalance = lots
+    .filter((l) => dec(l.quantity).gt(0))
+    .sort(fefoOrder)
+    .map((lot) => {
+      const classified = view(lot, true);
+      const suggested = classified.usable && !suggestedFound;
+      if (suggested) suggestedFound = true;
+      return { ...classified, suggested };
+    });
+  if (!includeEmpty) return withBalance;
+  const empty = lots
+    .filter((l) => !dec(l.quantity).gt(0))
+    .sort(fefoOrder)
+    .map((lot) => ({ ...view(lot, false), suggested: false }));
+  return [...withBalance, ...empty];
 }
 
 export interface BalanceInput {
   item: ItemInfo;
-  /** Lots of the item (zero-quantity lots are ignored). */
+  /** Lotes do insumo (lotes com quantidade zero são ignorados). */
   lots: LotInput[];
-  /** RN-02: consumption minus returns over the last 30 days, in the item's unit. */
+  /** RN-02: consumo menos devoluções nos últimos 30 dias, na unidade do insumo. */
   netConsumptionLast30Days: Quantity;
-  /** RN-03: order and receipt dates of the item's non-reversed receipts. */
+  /** RN-03: datas de pedido e de recebimento das entradas não estornadas do insumo. */
   leadTimeSamples: LeadTimeSample[];
-  /** RF-04: safety margin in percent (default 20). */
+  /** RF-04: margem de segurança em % (padrão 20). */
   safetyMarginPercent: number;
-  /** Today's civil date (see `civilToday`). */
+  /** Data civil de hoje (ver `civilToday`). */
   today: Date;
 }
 
-/** Builds the stock balance of one item from raw data. Pure: no database, no clock. */
+/** Monta o saldo de um insumo a partir dos dados brutos. Pura: sem banco e sem relógio. */
 export function computeBalance(input: BalanceInput): ItemBalance {
   const { item, today } = input;
   const lots = classifyLots(input.lots, item.expiryAlertLeadDays, today);

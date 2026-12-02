@@ -22,18 +22,23 @@ const lotRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Fakes for the database and the event publisher, so the tests need no real database. */
+/** Dublês do banco e do publicador de eventos, para os testes não precisarem de banco de verdade. */
 function setup() {
   const tx = {
+    clinic: { findUnique: vi.fn() },
     lot: { findFirst: vi.fn(), updateMany: vi.fn() },
     movement: { create: vi.fn() },
   };
+  tx.clinic.findUnique.mockResolvedValue({ active: true });
   const prisma = { $transaction: vi.fn(async (work: (client: unknown) => unknown) => work(tx)) };
   const events = { publish: vi.fn() };
   tx.lot.findFirst.mockResolvedValue(lotRow());
   tx.lot.updateMany.mockResolvedValue({ count: 1 });
   tx.movement.create.mockResolvedValue({ id: 'mov-1', occurredAt: OCCURRED_AT });
-  const service = new InventoryAdjustmentsService(prisma as unknown as PrismaService, events as unknown as EventPublisher);
+  const service = new InventoryAdjustmentsService(
+    prisma as unknown as PrismaService,
+    events as unknown as EventPublisher,
+  );
   return { service, prisma, tx, events };
 }
 
@@ -108,14 +113,17 @@ describe('InventoryAdjustmentsService.create', () => {
     expect(events.publish).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, '', '   '])('answers 422 STOCK_JUSTIFICATION_REQUIRED for the justification %j', async (justification) => {
-    const { service, prisma } = setup();
-    await expect(adjust(service, { countedQuantity: '8', justification })).rejects.toMatchObject({
-      status: 422,
-      response: { code: 'STOCK_JUSTIFICATION_REQUIRED' },
-    });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
+  it.each([undefined, '', '   '])(
+    'answers 422 STOCK_JUSTIFICATION_REQUIRED for the justification %j',
+    async (justification) => {
+      const { service, prisma } = setup();
+      await expect(adjust(service, { countedQuantity: '8', justification })).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'STOCK_JUSTIFICATION_REQUIRED' },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
 
   it('only looks inside the clinic from the URL: a lot of another clinic is a 404', async () => {
     const { service, tx } = setup();
@@ -146,15 +154,26 @@ describe('InventoryAdjustmentsService.create', () => {
     expect(events.publish).not.toHaveBeenCalled();
   });
 
-  it('answers 409 IDEMPOTENCY_KEY_IN_USE when the key is already in the ledger of the clinic', async () => {
+  it('answers 409 IDEMPOTENCY_IN_PROGRESS when the key is already in the ledger of the clinic', async () => {
     const { service, tx } = setup();
     tx.movement.create.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: '5.22.0' }),
     );
     await expect(adjust(service, { countedQuantity: '8', justification: 'x' })).rejects.toMatchObject({
       status: 409,
-      response: { code: 'IDEMPOTENCY_KEY_IN_USE' },
+      response: { code: 'IDEMPOTENCY_IN_PROGRESS' },
     });
+  });
+
+  it('refuses an inactive clinic with 409 CLINIC_INACTIVE, and writes nothing', async () => {
+    const { service, tx } = setup();
+    tx.clinic.findUnique.mockResolvedValue({ active: false });
+    await expect(adjust(service, { countedQuantity: '8', justification: 'x' })).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'CLINIC_INACTIVE' },
+    });
+    expect(tx.lot.updateMany).not.toHaveBeenCalled();
+    expect(tx.movement.create).not.toHaveBeenCalled();
   });
 
   it('lets other database errors through untouched', async () => {

@@ -22,20 +22,38 @@ export class ItemBalanceDto {
   @ApiProperty() tracksLotAndExpiry!: boolean;
   @ApiProperty() recordsTemperature!: boolean;
   @ApiProperty() active!: boolean;
-  @ApiProperty({ example: '3.000', description: 'Saldo total, com lotes vencidos. Decimal em string.' }) balance!: string;
-  @ApiProperty({ example: '3.000', description: 'Saldo utilizável: sem lotes vencidos (RN-05).' }) usableBalance!: string;
+  @ApiProperty({ example: '3.000', description: 'Saldo total, com lotes vencidos. Decimal em string.' })
+  balance!: string;
+  @ApiProperty({ example: '3.000', description: 'Saldo utilizável: sem lotes vencidos (RN-05).' })
+  usableBalance!: string;
   @ApiProperty({ example: '0.000' }) expiredQuantity!: string;
   @ApiProperty({ description: 'Número de lotes vencidos com saldo.' }) expiredLots!: number;
   @ApiProperty({ description: 'Número de lotes a vencer, dentro da antecedência do insumo.' }) expiringLots!: number;
-  @ApiProperty({ type: () => NearestExpiryDto, nullable: true, description: 'Validade mais próxima entre os lotes utilizáveis.' })
+  @ApiProperty({
+    type: () => NearestExpiryDto,
+    nullable: true,
+    description: 'Validade mais próxima entre os lotes utilizáveis.',
+  })
   nearestExpiry!: NearestExpiryDto | null;
-  @ApiProperty({ example: '0.567', description: 'Consumo médio diário, líquido de devoluções, dos últimos 30 dias (RN-02).' }) avgDailyConsumption!: string;
-  @ApiProperty({ type: Number, nullable: true, example: 2.31, description: 'Dias de cobertura; nulo quando não há consumo.' }) coverageDays!: number | null;
+  @ApiProperty({
+    example: '0.567',
+    description: 'Consumo médio diário, líquido de devoluções, dos últimos 30 dias (RN-02).',
+  })
+  avgDailyConsumption!: string;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 2.31,
+    description: 'Dias de cobertura; nulo quando não há consumo.',
+  })
+  coverageDays!: number | null;
   @ApiProperty({ example: 7, description: 'Tempo de reposição em dias (RN-03).' }) leadTimeDays!: number;
   @ApiProperty({ enum: ['measured', 'estimated'] }) leadTimeSource!: 'measured' | 'estimated';
-  @ApiProperty({ minimum: 0, maximum: 10, example: 9, description: 'Nível crítico de 0 a 10 (RN-01).' }) criticalLevel!: number;
+  @ApiProperty({ minimum: 0, maximum: 10, example: 9, description: 'Nível crítico de 0 a 10 (RN-01).' })
+  criticalLevel!: number;
   @ApiProperty({ enum: SITUATIONS }) situation!: (typeof SITUATIONS)[number];
-  @ApiProperty({ example: 30, description: 'Antecedência do alerta de validade deste insumo, em dias (RF-08).' }) expiryAlertLeadDays!: number;
+  @ApiProperty({ example: 30, description: 'Antecedência do alerta de validade deste insumo, em dias (RF-08).' })
+  expiryAlertLeadDays!: number;
 }
 
 export class BalancePageMetaDto {
@@ -54,8 +72,10 @@ export class LotDto {
   @ApiProperty({ example: 'LV-210' }) lotCode!: string;
   @ApiProperty({ type: String, nullable: true, example: '2027-06-02' }) expiresOn!: string | null;
   @ApiProperty({ example: '3.000' }) quantity!: string;
-  @ApiProperty({ enum: LOT_STATUS, description: 'Situação da validade (RN-08): sempre mostrar com cor e rótulo.' }) status!: (typeof LOT_STATUS)[number];
-  @ApiProperty({ type: Number, nullable: true, description: 'Dias até a validade; negativo se vencido.' }) daysToExpiry!: number | null;
+  @ApiProperty({ enum: LOT_STATUS, description: 'Situação da validade (RN-08): sempre mostrar com cor e rótulo.' })
+  status!: (typeof LOT_STATUS)[number];
+  @ApiProperty({ type: Number, nullable: true, description: 'Dias até a validade; negativo se vencido.' })
+  daysToExpiry!: number | null;
   @ApiProperty({ description: 'Lote vencido não é utilizável (RN-05).' }) usable!: boolean;
   @ApiProperty({ description: 'Primeiro lote utilizável na ordem FEFO (RN-04).' }) suggested!: boolean;
 }
@@ -89,24 +109,52 @@ export class LotAllocationDto {
 
 export class AvailabilityDto {
   @ApiProperty({ example: '2.500' }) requestedQuantity!: string;
-  @ApiProperty({ example: '12.000', description: 'Saldo utilizável, sem lotes vencidos (RN-05).' }) usableBalance!: string;
-  @ApiProperty({ example: '0.000', description: 'Quantidade em lotes vencidos, fora da disponibilidade.' }) expiredQuantity!: string;
+  @ApiProperty({ example: '12.000', description: 'Saldo utilizável, sem lotes vencidos (RN-05).' })
+  usableBalance!: string;
+  @ApiProperty({ example: '0.000', description: 'Quantidade em lotes vencidos, fora da disponibilidade.' })
+  expiredQuantity!: string;
   @ApiProperty({ description: 'O saldo utilizável cobre a quantidade pedida.' }) available!: boolean;
   @ApiProperty({ example: '0.000', description: 'Quanto falta para cobrir o pedido.' }) shortfall!: string;
-  @ApiProperty({ type: () => SuggestedLotDto, nullable: true, description: 'Primeiro lote utilizável na ordem FEFO (RN-04).' })
+  @ApiProperty({
+    type: () => SuggestedLotDto,
+    nullable: true,
+    description: 'Primeiro lote utilizável na ordem FEFO (RN-04).',
+  })
   suggestedLot!: SuggestedLotDto | null;
-  @ApiProperty({ description: 'RN-09: o lote escolhido (`lotId`) não é o de validade mais próxima.' }) notNearest!: boolean;
-  @ApiProperty({ type: () => [LotAllocationDto], description: 'Como a retirada sairia dos lotes; vazio sem saldo suficiente.' })
+  @ApiProperty({ description: 'RN-09: o lote escolhido (`lotId`) não é o de validade mais próxima.' })
+  notNearest!: boolean;
+  @ApiProperty({
+    type: () => [LotAllocationDto],
+    description: 'Como a retirada sairia dos lotes; vazio sem saldo suficiente.',
+  })
   allocations!: LotAllocationDto[];
-  @ApiProperty({ type: () => [WithdrawalWarningDto], description: 'Avisos que a retirada geraria (RN-09 e RN-10), para a tela mostrar antes de confirmar.' })
+  @ApiProperty({
+    type: () => [WithdrawalWarningDto],
+    description: 'Avisos que a retirada geraria (RN-09 e RN-10), para a tela mostrar antes de confirmar.',
+  })
   warnings!: WithdrawalWarningDto[];
 }
 
 export class ConsumptionProfileDto {
-  @ApiProperty({ example: '0.567', description: 'Média diária dos últimos 30 dias, líquida de devoluções e estornos (RN-02).' }) avgDailyLast30Days!: string;
-  @ApiProperty({ example: '0.800', description: 'Média diária aprendida nos dias 15 a 90 antes de hoje (RN-11).' }) learnedAvgDaily!: string;
+  @ApiProperty({
+    example: '0.567',
+    description: 'Média diária dos últimos 30 dias, líquida de devoluções e estornos (RN-02).',
+  })
+  avgDailyLast30Days!: string;
+  @ApiProperty({ example: '0.800', description: 'Média diária aprendida nos dias 15 a 90 antes de hoje (RN-11).' })
+  learnedAvgDaily!: string;
   @ApiProperty({ example: '0.286', description: 'Média diária dos últimos 14 dias.' }) avgDailyLast14Days!: string;
-  @ApiProperty({ type: Number, nullable: true, example: 64.3, description: 'Queda da média recente sobre a aprendida, em %; nulo sem média aprendida.' }) dropPercent!: number | null;
-  @ApiProperty({ example: 50, description: 'Limite de queda configurado (`consumptionDropPercent`).' }) dropThresholdPercent!: number;
-  @ApiProperty({ description: 'Indicador de queda: média aprendida de pelo menos 0,15 por dia e queda igual ou maior que o limite.' }) dropDetected!: boolean;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 64.3,
+    description: 'Queda da média recente sobre a aprendida, em %; nulo sem média aprendida.',
+  })
+  dropPercent!: number | null;
+  @ApiProperty({ example: 50, description: 'Limite de queda configurado (`consumptionDropPercent`).' })
+  dropThresholdPercent!: number;
+  @ApiProperty({
+    description: 'Indicador de queda: média aprendida de pelo menos 0,15 por dia e queda igual ou maior que o limite.',
+  })
+  dropDetected!: boolean;
 }

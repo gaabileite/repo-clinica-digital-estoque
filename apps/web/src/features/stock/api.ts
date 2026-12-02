@@ -1,7 +1,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { stockControllerBalances, stockControllerLots } from '@/lib/api-client';
+import { devClinicId } from '@/lib/dev-session';
 import type {
-  BalancePageDto, ItemBalanceDto, LotDto, LotDtoStatus,
+  BalancePageDto,
+  ItemBalanceDto,
+  LotDto,
+  LotDtoStatus,
   StockControllerBalancesParams,
 } from '@/lib/api-client/models';
 
@@ -102,7 +106,7 @@ export function useStockLots(clinicId: string, itemId: string) {
     queryKey: ['stock', 'lots', clinicId, itemId],
     enabled: Boolean(clinicId && itemId),
     queryFn: async ({ signal }): Promise<StockLot[]> => {
-      const response = await stockControllerLots(clinicId, itemId, { signal });
+      const response = await stockControllerLots(clinicId, itemId, undefined, { signal });
       return response.data.data.map(mapStockLot);
     },
   });
@@ -118,26 +122,24 @@ export function useStockCategories(clinicId: string) {
       const categories = new Map<string, string>();
       let cursor: string | undefined;
       do {
-        const response = await stockControllerBalances(clinicId, {
-          limit: 200, sort: 'name', cursor,
-        }, { signal });
+        const response = await stockControllerBalances(
+          clinicId,
+          {
+            limit: 200,
+            sort: 'name',
+            cursor,
+          },
+          { signal },
+        );
         for (const item of response.data.data) {
           if (item.categoryId) categories.set(item.categoryId, item.categoryName);
         }
         cursor = response.data.page.nextCursor ?? undefined;
       } while (cursor);
-      return [...categories].map(([id, name]) => ({ id, name }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      return [...categories].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     },
   });
 }
 
 /** Mantém a seleção inicial de clínica usada pelos Cadastros em desenvolvimento. */
-export function getDevClinicId(): string {
-  try {
-    const data = JSON.parse(localStorage.getItem('estoque-dev-session') ?? '{}') as { clinicIds?: string[] };
-    return data.clinicIds?.[0] ?? '';
-  } catch {
-    return '';
-  }
-}
+export const getDevClinicId = devClinicId;

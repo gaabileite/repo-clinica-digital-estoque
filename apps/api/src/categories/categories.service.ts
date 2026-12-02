@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { catalogTransaction } from '../common/catalog-transaction';
 import { PrismaService } from '../prisma/prisma.service';
@@ -72,12 +67,7 @@ export class CategoriesService {
     });
   }
 
-  update(
-    clinicId: string,
-    categoryId: string,
-    body: UpdateCategoryDto,
-    userId: string,
-  ): Promise<CategoryDto> {
+  update(clinicId: string, categoryId: string, body: UpdateCategoryDto, userId: string): Promise<CategoryDto> {
     if (Object.values(body).every((value) => value === undefined))
       throw new BadRequestException({
         detail: 'Informe nome ou situação da categoria.',

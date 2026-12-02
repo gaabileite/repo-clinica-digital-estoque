@@ -35,14 +35,22 @@ export class ProcedureConsumptionsController {
   @RequirePermissions('stock:withdraw')
   @Idempotent()
   @ApiOperation({ summary: 'Confirma a proposta, com ajustes e justificativa (E-22)' })
-  confirmPending(@Param('clinicId') clinicId: string, @Param('pendingId') pendingId: string, @Body() body: Record<string, unknown>) {
+  confirmPending(
+    @Param('clinicId') clinicId: string,
+    @Param('pendingId') pendingId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
     return this.service.confirmPending(clinicId, pendingId, body);
   }
 
   @Post('clinics/:clinicId/pending-consumptions/:pendingId/dismissal')
   @RequirePermissions('stock:withdraw')
   @ApiOperation({ summary: 'Descarta a proposta, com motivo (E-22)' })
-  dismissPending(@Param('clinicId') clinicId: string, @Param('pendingId') pendingId: string, @Body() body: Record<string, unknown>) {
+  dismissPending(
+    @Param('clinicId') clinicId: string,
+    @Param('pendingId') pendingId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
     return this.service.dismissPending(clinicId, pendingId, body);
   }
 }

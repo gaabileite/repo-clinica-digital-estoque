@@ -7,11 +7,11 @@ import { PermissionsGuard } from './permissions.guard';
 import { createTokenVerifier, TokenVerifier } from './token-verifier';
 import { UserCacheService } from './user-cache.service';
 
-/** Global (like PrismaModule) so other modules can use these services without importing this one. */
+/** Global (como o PrismaModule): os outros módulos usam estes serviços sem importar este módulo. */
 @Global()
 @Module({
   providers: [
-    // Built from the configuration: without IAM_ISSUER it accepts no token.
+    // Montado a partir da configuração: sem IAM_ISSUER, não aceita token nenhum.
     { provide: TokenVerifier, useFactory: (config: AppConfig) => createTokenVerifier(config), inject: [APP_CONFIG] },
     UserCacheService,
     PermissionMatrixService,

@@ -4,9 +4,11 @@ import { ModuleSessionContext } from '@/app/ModuleProviders';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { itemsControllerList, stockControllerLots } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-client/custom-fetch';
+import { clinicLabel } from '@/lib/dev-session';
 
 export const inputClass = 'min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body';
-export const submitClass = 'min-h-11 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-on-brand disabled:opacity-50';
+export const submitClass =
+  'min-h-11 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-on-brand disabled:opacity-50';
 
 export function OperationClinic({ children }: { children: (id: string) => ReactNode }) {
   const session = useContext(ModuleSessionContext);
@@ -22,7 +24,11 @@ export function OperationClinic({ children }: { children: (id: string) => ReactN
         <label className="mb-4 block max-w-md text-sm font-medium">
           Clínica
           <select className={inputClass} value={clinicId} onChange={(event) => setSelected(event.target.value)}>
-            {clinics.map((clinic) => <option key={clinic} value={clinic}>{clinic}</option>)}
+            {clinics.map((clinic) => (
+              <option key={clinic} value={clinic}>
+                {clinicLabel(clinic)}
+              </option>
+            ))}
           </select>
         </label>
       )}
@@ -48,20 +54,40 @@ export function useOperationItem(clinicId: string, rawCode: string) {
   });
 }
 
-export function useOperationLots(clinicId: string, itemId?: string) {
+/**
+ * Lotes do insumo em ordem FEFO. Com `includeEmpty`, vêm também os lotes zerados (a devolução volta ao lote original).
+ */
+export function useOperationLots(
+  clinicId: string,
+  itemId?: string,
+  { includeEmpty = false }: { includeEmpty?: boolean } = {},
+) {
   return useQuery({
-    queryKey: ['stock', 'operation-lots', clinicId, itemId],
+    queryKey: ['stock', 'operation-lots', clinicId, itemId, includeEmpty],
     enabled: Boolean(itemId),
     retry: false,
-    queryFn: async ({ signal }) => (await stockControllerLots(clinicId, itemId!, { signal })).data.data,
+    queryFn: async ({ signal }) =>
+      (await stockControllerLots(clinicId, itemId!, includeEmpty ? { includeEmpty: 'true' } : undefined, { signal }))
+        .data.data,
   });
 }
 
 export function OperationItemStatus({ query }: { query: ReturnType<typeof useOperationItem> }) {
   if (query.isFetching) return <LoadingState message="Consultando insumo..." />;
-  if (query.isError) return <ErrorState title="Erro ao consultar insumo" message={operationError(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError)
+    return (
+      <ErrorState
+        title="Erro ao consultar insumo"
+        message={operationError(query.error)}
+        onRetry={() => void query.refetch()}
+      />
+    );
   if (query.isSuccess && !query.data) return <p role="status">Insumo não encontrado.</p>;
-  return query.data ? <p role="status">{query.data.name} · {query.data.unit}</p> : null;
+  return query.data ? (
+    <p role="status">
+      {query.data.name} · {query.data.unit}
+    </p>
+  ) : null;
 }
 
 export function operationError(error: unknown) {

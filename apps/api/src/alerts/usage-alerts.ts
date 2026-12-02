@@ -17,7 +17,11 @@ export interface UsageAlert {
  * Cada ocorrência vira um evento `stock.alert.raised` (P-05) para a Notificações; no banco fica um alerta aberto
  * por insumo e tipo (índice `alerts_open_unique`), que mostra a ocorrência mais recente.
  */
-export async function raiseUsageAlert(tx: Prisma.TransactionClient, events: EventPublisher, alert: UsageAlert): Promise<string> {
+export async function raiseUsageAlert(
+  tx: Prisma.TransactionClient,
+  events: EventPublisher,
+  alert: UsageAlert,
+): Promise<string> {
   const open = await tx.alert.findFirst({
     where: { clinicId: alert.clinicId, itemId: alert.itemId, kind: alert.kind, clearedAt: null },
     select: { id: true },
@@ -25,7 +29,10 @@ export async function raiseUsageAlert(tx: Prisma.TransactionClient, events: Even
   const data = { title: alert.title, body: alert.body, profiles: ['ADMIN' as const], raisedAt: new Date() };
   const saved = open
     ? await tx.alert.update({ where: { id: open.id }, data, select: { id: true } })
-    : await tx.alert.create({ data: { clinicId: alert.clinicId, itemId: alert.itemId, kind: alert.kind, ...data }, select: { id: true } });
+    : await tx.alert.create({
+        data: { clinicId: alert.clinicId, itemId: alert.itemId, kind: alert.kind, ...data },
+        select: { id: true },
+      });
 
   await events.publish(
     'stock.alert.raised',

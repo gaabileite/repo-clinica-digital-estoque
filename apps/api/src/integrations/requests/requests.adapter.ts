@@ -3,27 +3,27 @@ export const REQUESTS_ADAPTER = Symbol('REQUESTS_ADAPTER');
 export type SupplyRequestStatus = 'open' | 'approved' | 'cancelled';
 
 export interface SupplyRequestItem {
-  /** Requests reference items by id (contract decision D3). */
+  /** As requisições referenciam os insumos pelo id (decisão D3 do contrato). */
   itemId: string;
-  /** Decimal string, like every quantity in the API (e.g. "20.000"). */
+  /** String decimal, como toda quantidade da API (ex.: "20.000"). */
   quantity: string;
 }
 
-/** A supply request, with the minimum fields the Stock module needs (requirement RF-21). */
+/** Uma requisição de suprimento, com os campos mínimos de que o Estoque precisa (requisito RF-21). */
 export interface SupplyRequest {
   id: string;
   number: string;
   clinicId: string;
-  /** Civil date of the request (YYYY-MM-DD). */
+  /** Data civil da requisição (AAAA-MM-DD). */
   requestedOn: string;
   status: SupplyRequestStatus;
   items: SupplyRequestItem[];
 }
 
 export interface RequestsAdapter {
-  /** D-10: requests of one clinic, optionally filtered by status (the Stock module asks for 'open'). */
+  /** D-10: requisições de uma clínica, com filtro opcional por situação (o Estoque pede as 'open'). */
   listRequests(filter: { clinicId: string; status?: SupplyRequestStatus }): Promise<SupplyRequest[]>;
 
-  /** D-11: one request with its items, or null when the id does not exist. */
+  /** D-11: uma requisição com os itens, ou nula quando o id não existe. */
   getRequest(requestId: string): Promise<SupplyRequest | null>;
 }

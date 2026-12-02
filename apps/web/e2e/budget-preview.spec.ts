@@ -5,9 +5,11 @@ const permissionsUrl = '**/api/v1/me/permissions';
 const demoUrl = '/budget?demo-orcamento=1';
 
 async function budgetSession(page: Page, profile = 'budget-controller') {
-  await page.route(permissionsUrl, (route) => route.fulfill({
-    json: { profile, permissions: ['stock:budget:read'], clinics: ['clinic-test'] },
-  }));
+  await page.route(permissionsUrl, (route) =>
+    route.fulfill({
+      json: { profile, permissions: ['stock:budget:read'], clinics: ['clinic-test'] },
+    }),
+  );
 }
 
 test('demonstra valores em reais, busca por código e filtra a categoria', async ({ page }) => {

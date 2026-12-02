@@ -46,7 +46,12 @@ describe.skipIf(!url)('outbox no banco real', () => {
     expect(row).toMatchObject({ attempts: 0, publishedAt: null, deadAt: null });
 
     expect(await dispatcher.dispatchPending()).toEqual({ sent: 1, failed: 0, dead: 0 });
-    expect(sent[0]).toMatchObject({ id, type: 'stock.movement.recorded', subject: 'c1:i1', data: { quantity: '-2.000' } });
+    expect(sent[0]).toMatchObject({
+      id,
+      type: 'stock.movement.recorded',
+      subject: 'c1:i1',
+      data: { quantity: '-2.000' },
+    });
     expect((await prisma.outboxEvent.findUniqueOrThrow({ where: { id } })).publishedAt).not.toBeNull();
     expect((await dispatcher.dispatchPending()).sent).toBe(0);
   });
@@ -76,7 +81,12 @@ describe.skipIf(!url)('outbox no banco real', () => {
     expect((await dispatcher.dispatchPending(now)).dead).toBe(1);
     const dead = await prisma.deadLetterEvent.findMany();
     expect(dead).toHaveLength(1);
-    expect(dead[0]).toMatchObject({ eventId: id, type: 'stock.alert.raised', attempts: MAX_ATTEMPTS, error: 'fora do ar' });
+    expect(dead[0]).toMatchObject({
+      eventId: id,
+      type: 'stock.alert.raised',
+      attempts: MAX_ATTEMPTS,
+      error: 'fora do ar',
+    });
     expect((await prisma.outboxEvent.findUniqueOrThrow({ where: { id } })).deadAt).not.toBeNull();
     expect((await dispatcher.dispatchPending(now)).sent).toBe(0);
   });

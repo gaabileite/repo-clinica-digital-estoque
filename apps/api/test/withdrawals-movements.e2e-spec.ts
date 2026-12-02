@@ -30,31 +30,63 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
   const users: Record<string, AuthContext> = {};
   let seq = 0;
 
-  const get = (path: string, token = 'admin') => request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
+  const get = (path: string, token = 'admin') =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
   const withdraw = (body: object, key: string | null = randomUUID(), token = 'admin', clinic = () => clinicId) => {
-    const req = request(app.getHttpServer()).post(`/clinics/${clinic()}/withdrawals`).set('Authorization', `Bearer ${token}`);
+    const req = request(app.getHttpServer())
+      .post(`/clinics/${clinic()}/withdrawals`)
+      .set('Authorization', `Bearer ${token}`);
     return (key !== null ? req.set('Idempotency-Key', key) : req).send(body);
   };
-  const newItem = async (name: string, data: Record<string, unknown> = {}, clinic = clinicId, category = categoryId) => {
+  const newItem = async (
+    name: string,
+    data: Record<string, unknown> = {},
+    clinic = clinicId,
+    category = categoryId,
+  ) => {
     seq += 1;
     const item = await prisma.item.create({
-      data: { clinicId: clinic, code: `INS-${String(seq).padStart(4, '0')}`, name, categoryId: category, unit: 'un', ...data },
+      data: {
+        clinicId: clinic,
+        code: `INS-${String(seq).padStart(4, '0')}`,
+        name,
+        categoryId: category,
+        unit: 'un',
+        ...data,
+      },
     });
     ids[name] = item.id;
     return item;
   };
-  const newLot = async (key: string, itemName: string, lotCode: string, expDays: number | null, quantity: string, clinic = clinicId) => {
+  const newLot = async (
+    key: string,
+    itemName: string,
+    lotCode: string,
+    expDays: number | null,
+    quantity: string,
+    clinic = clinicId,
+  ) => {
     const lot = await prisma.lot.create({
-      data: { clinicId: clinic, itemId: ids[itemName], lotCode, expiresOn: expDays === null ? null : civil(expDays), quantity },
+      data: {
+        clinicId: clinic,
+        itemId: ids[itemName],
+        lotCode,
+        expiresOn: expDays === null ? null : civil(expDays),
+        quantity,
+      },
     });
     lots[key] = lot.id;
     return lot;
   };
   const code = (name: string) => `INS-${String(Number(Object.keys(ids).indexOf(name)) + 1).padStart(4, '0')}`;
-  const quantityOf = async (key: string) => (await prisma.lot.findUniqueOrThrow({ where: { id: lots[key] } })).quantity.toFixed(3);
+  const quantityOf = async (key: string) =>
+    (await prisma.lot.findUniqueOrThrow({ where: { id: lots[key] } })).quantity.toFixed(3);
 
   async function cleanup() {
-    const clinics = await prisma.clinic.findMany({ where: { name: { startsWith: 'E2E Withdrawals' } }, select: { id: true } });
+    const clinics = await prisma.clinic.findMany({
+      where: { name: { startsWith: 'E2E Withdrawals' } },
+      select: { id: true },
+    });
     const clinicIds = clinics.map((c) => c.id);
     if (!clinicIds.length) return;
     await prisma.outboxEvent.deleteMany({ where: { clinicId: { in: clinicIds } } });
@@ -76,7 +108,14 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
       .useValue({ verify: async (token: string) => users[token] })
       .compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
     prisma = moduleRef.get(PrismaService);
 
@@ -114,7 +153,9 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
     await newItem('Inativo', { active: false });
     await newLot('inativo', 'Inativo', 'I-1', 100, '5.000');
     const alheio = await newItem('Alheio', {}, otherClinicId, otherCategory.id);
-    await prisma.lot.create({ data: { clinicId: otherClinicId, itemId: alheio.id, lotCode: 'X-1', expiresOn: civil(100), quantity: '9.000' } });
+    await prisma.lot.create({
+      data: { clinicId: otherClinicId, itemId: alheio.id, lotCode: 'X-1', expiresOn: civil(100), quantity: '9.000' },
+    });
   });
 
   afterAll(async () => {
@@ -125,8 +166,10 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
   it('reutiliza o lote na devolução e rejeita outra validade sem alterar o estoque', async () => {
     const item = await newItem('Devolução');
     const postReturn = (newLotExpiresOn: string, key = randomUUID()) =>
-      request(app.getHttpServer()).post(`/clinics/${clinicId}/returns`)
-        .set('Authorization', 'Bearer admin').set('Idempotency-Key', key)
+      request(app.getHttpServer())
+        .post(`/clinics/${clinicId}/returns`)
+        .set('Authorization', 'Bearer admin')
+        .set('Idempotency-Key', key)
         .send({ code: item.code, returnedBy: 'Ana', quantity: '2', newLotCode: 'DEV-1', newLotExpiresOn });
 
     const first = await postReturn('2030-03-01').expect(201);
@@ -165,7 +208,9 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
 
     it('a baixa passa por mais de um lote, na ordem FEFO, e o vencido fica intacto (RN-05)', async () => {
       const res = await withdraw({ code: code('Luva'), quantity: '4.000', kind: 'consumption' }).expect(201);
-      expect(res.body.movements.map((m: { lot: { lotCode: string }; quantity: string }) => [m.lot.lotCode, m.quantity])).toEqual([
+      expect(
+        res.body.movements.map((m: { lot: { lotCode: string }; quantity: string }) => [m.lot.lotCode, m.quantity]),
+      ).toEqual([
         ['L-NEAR', '-1.000'],
         ['L-FAR', '-3.000'],
       ]);
@@ -183,34 +228,79 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
     });
 
     it('o usuário escolhe outro lote (RN-09): sai dele e o lote sugerido fica', async () => {
-      const res = await withdraw({ code: code('Gaze'), quantity: '1.000', kind: 'consumption', lotId: lots.gaze }).expect(201);
+      const res = await withdraw({
+        code: code('Gaze'),
+        quantity: '1.000',
+        kind: 'consumption',
+        lotId: lots.gaze,
+      }).expect(201);
       expect(res.body.movements[0].lot.lotCode).toBe('G-1');
     });
 
     it('lote vencido escolhido: 422 STOCK_LOT_EXPIRED; lote de outro insumo: 404', async () => {
-      expect((await withdraw({ code: code('Luva'), quantity: '1', kind: 'consumption', lotId: lots['luva-old'] }).expect(422)).body.code).toBe('STOCK_LOT_EXPIRED');
+      expect(
+        (
+          await withdraw({ code: code('Luva'), quantity: '1', kind: 'consumption', lotId: lots['luva-old'] }).expect(
+            422,
+          )
+        ).body.code,
+      ).toBe('STOCK_LOT_EXPIRED');
       await withdraw({ code: code('Luva'), quantity: '1', kind: 'consumption', lotId: lots.gaze }).expect(404);
       await withdraw({ code: code('Luva'), quantity: '1', kind: 'consumption', lotId: randomUUID() }).expect(404);
     });
 
     it('empréstimo e doação exigem o destinatário; com ele o lançamento guarda quem recebeu', async () => {
       for (const kind of ['loan', 'donation']) {
-        expect((await withdraw({ code: code('Seringa'), quantity: '1', kind }).expect(422)).body.code).toBe('STOCK_RECIPIENT_REQUIRED');
+        expect((await withdraw({ code: code('Seringa'), quantity: '1', kind }).expect(422)).body.code).toBe(
+          'STOCK_RECIPIENT_REQUIRED',
+        );
       }
-      const res = await withdraw({ code: code('Seringa'), quantity: '1.500', kind: 'loan', recipient: 'Clínica de Fisioterapia' }).expect(201);
-      expect(res.body.movements[0]).toMatchObject({ kind: 'loan', recipient: 'Clínica de Fisioterapia', quantity: '-1.500' });
+      const res = await withdraw({
+        code: code('Seringa'),
+        quantity: '1.500',
+        kind: 'loan',
+        recipient: 'Clínica de Fisioterapia',
+      }).expect(201);
+      expect(res.body.movements[0]).toMatchObject({
+        kind: 'loan',
+        recipient: 'Clínica de Fisioterapia',
+        quantity: '-1.500',
+      });
     });
 
     it('descarte por avaria exige o motivo e fica diferenciado do consumo (RF-15)', async () => {
-      expect((await withdraw({ code: code('Álcool'), quantity: '1', kind: 'damage-discard' }).expect(422)).body.code).toBe('STOCK_JUSTIFICATION_REQUIRED');
-      const res = await withdraw({ code: code('Álcool'), quantity: '1', kind: 'damage-discard', reason: 'Frasco quebrou' }).expect(201);
+      expect(
+        (await withdraw({ code: code('Álcool'), quantity: '1', kind: 'damage-discard' }).expect(422)).body.code,
+      ).toBe('STOCK_JUSTIFICATION_REQUIRED');
+      const res = await withdraw({
+        code: code('Álcool'),
+        quantity: '1',
+        kind: 'damage-discard',
+        reason: 'Frasco quebrou',
+      }).expect(201);
       expect(res.body.movements[0]).toMatchObject({ kind: 'damage-discard', reason: 'Frasco quebrou' });
     });
 
     it('perda por validade sai só de lote vencido escolhido', async () => {
       await withdraw({ code: code('Luva'), quantity: '1', kind: 'expiry-loss', reason: 'Venceu' }).expect(422);
-      expect((await withdraw({ code: code('Luva'), quantity: '1', kind: 'expiry-loss', reason: 'Venceu', lotId: lots['luva-far'] }).expect(422)).body.code).toBe('STOCK_LOT_NOT_EXPIRED');
-      const res = await withdraw({ code: code('Luva'), quantity: '5.000', kind: 'expiry-loss', reason: 'Venceu', lotId: lots['luva-old'] }).expect(201);
+      expect(
+        (
+          await withdraw({
+            code: code('Luva'),
+            quantity: '1',
+            kind: 'expiry-loss',
+            reason: 'Venceu',
+            lotId: lots['luva-far'],
+          }).expect(422)
+        ).body.code,
+      ).toBe('STOCK_LOT_NOT_EXPIRED');
+      const res = await withdraw({
+        code: code('Luva'),
+        quantity: '5.000',
+        kind: 'expiry-loss',
+        reason: 'Venceu',
+        lotId: lots['luva-old'],
+      }).expect(201);
       expect(res.body.movements[0]).toMatchObject({ kind: 'expiry-loss', quantity: '-5.000' });
       expect(await quantityOf('luva-old')).toBe('45.000');
     });
@@ -222,8 +312,12 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
     });
 
     it('código inexistente: 404 STOCK_CODE_NOT_FOUND; insumo inativo: 422; insumo de outra clínica: 404', async () => {
-      expect((await withdraw({ code: 'INS-9999', quantity: '1', kind: 'consumption' }).expect(404)).body.code).toBe('STOCK_CODE_NOT_FOUND');
-      expect((await withdraw({ code: code('Inativo'), quantity: '1', kind: 'consumption' }).expect(422)).body.code).toBe('STOCK_ITEM_INACTIVE');
+      expect((await withdraw({ code: 'INS-9999', quantity: '1', kind: 'consumption' }).expect(404)).body.code).toBe(
+        'STOCK_CODE_NOT_FOUND',
+      );
+      expect(
+        (await withdraw({ code: code('Inativo'), quantity: '1', kind: 'consumption' }).expect(422)).body.code,
+      ).toBe('STOCK_ITEM_INACTIVE');
       const alheio = await prisma.item.findUniqueOrThrow({ where: { id: ids.Alheio } });
       await withdraw({ code: alheio.code, quantity: '1', kind: 'consumption' }).expect(404);
     });
@@ -244,7 +338,9 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
     });
 
     it('sem Idempotency-Key: 400 IDEMPOTENCY_KEY_REQUIRED', async () => {
-      expect((await withdraw({ code: code('Gaze'), quantity: '1', kind: 'consumption' }, null).expect(400)).body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+      expect(
+        (await withdraw({ code: code('Gaze'), quantity: '1', kind: 'consumption' }, null).expect(400)).body.code,
+      ).toBe('IDEMPOTENCY_KEY_REQUIRED');
     });
 
     it('reenvio com a mesma chave devolve a resposta original e baixa uma vez só; corpo diferente dá 422', async () => {
@@ -255,13 +351,17 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
       expect(second.body).toEqual(first.body);
       expect(second.headers['idempotent-replayed']).toBe('true');
       expect(await quantityOf('gaze')).toBe(afterFirst);
-      expect((await withdraw({ code: code('Gaze'), quantity: '3.000', kind: 'consumption' }, key).expect(422)).body.code).toBe('IDEMPOTENCY_CONFLICT');
+      expect(
+        (await withdraw({ code: code('Gaze'), quantity: '3.000', kind: 'consumption' }, key).expect(422)).body.code,
+      ).toBe('IDEMPOTENCY_CONFLICT');
     });
 
     it('duas retiradas simultâneas do mesmo insumo nunca deixam o saldo negativo (lotes travados)', async () => {
       // Saldo 10; cinco pedidos de 3 ao mesmo tempo: só três cabem.
       const results = await Promise.all(
-        Array.from({ length: 5 }, () => withdraw({ code: code('Concorrente'), quantity: '3.000', kind: 'consumption' })),
+        Array.from({ length: 5 }, () =>
+          withdraw({ code: code('Concorrente'), quantity: '3.000', kind: 'consumption' }),
+        ),
       );
       const statuses = results.map((r) => r.status).sort();
       expect(statuses).toEqual([201, 201, 201, 422, 422]);
@@ -272,7 +372,11 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
     it('grava o evento stock.movement.recorded no outbox, na mesma transação', async () => {
       const res = await withdraw({ code: code('Gaze'), quantity: '1.000', kind: 'consumption' }).expect(201);
       const event = await prisma.outboxEvent.findFirst({
-        where: { clinicId, type: 'stock.movement.recorded', payload: { path: ['movementId'], equals: res.body.movements[0].id } },
+        where: {
+          clinicId,
+          type: 'stock.movement.recorded',
+          payload: { path: ['movementId'], equals: res.body.movements[0].id },
+        },
       });
       expect(event).not.toBeNull();
       expect(event?.payload).toMatchObject({ kind: 'consumption', quantity: '-1.000', userId: 'e2e-wd-admin' });
@@ -282,7 +386,12 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
       await withdraw({ code: code('Gaze'), quantity: '1', kind: 'consumption' }, randomUUID(), 'warehouse').expect(201);
       await withdraw({ code: code('Gaze'), quantity: '1', kind: 'consumption' }, randomUUID(), 'budget').expect(403);
       await withdraw({ code: code('Gaze'), quantity: '1', kind: 'consumption' }, randomUUID(), 'super').expect(403);
-      await withdraw({ code: code('Gaze'), quantity: '1', kind: 'consumption' }, randomUUID(), 'admin', () => otherClinicId).expect(403);
+      await withdraw(
+        { code: code('Gaze'), quantity: '1', kind: 'consumption' },
+        randomUUID(),
+        'admin',
+        () => otherClinicId,
+      ).expect(403);
     });
   });
 
@@ -317,7 +426,11 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
       expect(byCode.body.page.total).toBe(byId.body.page.total);
       const byUser = await list('?userId=e2e-wd-wh').expect(200);
       expect(byUser.body.data.length).toBeGreaterThan(0);
-      expect(byUser.body.data.every((m: { userId: string; userName: string }) => m.userId === 'e2e-wd-wh' && m.userName === 'Wagner Almoxarife')).toBe(true);
+      expect(
+        byUser.body.data.every(
+          (m: { userId: string; userName: string }) => m.userId === 'e2e-wd-wh' && m.userName === 'Wagner Almoxarife',
+        ),
+      ).toBe(true);
       const byLot = await list('?lot=l-ne').expect(200);
       expect(byLot.body.data.every((m: { lot: { lotCode: string } }) => m.lot.lotCode === 'L-NEAR')).toBe(true);
       expect(byLot.body.data.length).toBeGreaterThan(0);
@@ -340,7 +453,8 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
       const seen: string[] = [];
       let cursor: string | null = null;
       for (let guard = 0; guard < 50; guard += 1) {
-        const page: { body: { data: { id: string }[]; page: { nextCursor: string | null; total: number } } } = await list(`?limit=4${cursor ? `&cursor=${cursor}` : ''}`).expect(200);
+        const page: { body: { data: { id: string }[]; page: { nextCursor: string | null; total: number } } } =
+          await list(`?limit=4${cursor ? `&cursor=${cursor}` : ''}`).expect(200);
         expect(page.body.page.total).toBe(all.page.total);
         seen.push(...page.body.data.map((m) => m.id));
         cursor = page.body.page.nextCursor;
@@ -359,7 +473,16 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
     });
 
     it('rejeita filtro inválido com 400 e problem+json', async () => {
-      for (const q of ['?kind=transferencia', '?itemId=abc', '?from=ontem', '?from=2026-13-45', '?to=2026-02-30x', '?limit=0', '?limit=201', '?from=2026-12-01&to=2026-11-01']) {
+      for (const q of [
+        '?kind=transferencia',
+        '?itemId=abc',
+        '?from=ontem',
+        '?from=2026-13-45',
+        '?to=2026-02-30x',
+        '?limit=0',
+        '?limit=201',
+        '?from=2026-12-01&to=2026-11-01',
+      ]) {
         const res = await list(q).expect(400);
         expect(res.body).toMatchObject({ status: 400 });
       }
@@ -375,8 +498,10 @@ describe.skipIf(!url)('withdrawals and movements (e2e, real database)', () => {
 
     it('o livro é só de leitura: não há rota para alterar ou apagar lançamentos', async () => {
       const row = await prisma.movement.findFirstOrThrow({ where: { clinicId } });
+      const server = request(app.getHttpServer());
       for (const method of ['patch', 'put', 'delete'] as const) {
-        await request(app.getHttpServer())[method](`/clinics/${clinicId}/movements/${row.id}`).set('Authorization', 'Bearer admin').expect(404);
+        const call = server[method](`/clinics/${clinicId}/movements/${row.id}`);
+        await call.set('Authorization', 'Bearer admin').expect(404);
       }
     });
   });

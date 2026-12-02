@@ -12,7 +12,6 @@ for (const dark of [false, true]) {
 
   for (const screen of pages) {
     test(`${screen.heading} — tema ${theme}`, async ({ page }) => {
-
       const isRegistrations = screen.path === '/registrations';
 
       await page.route('**/api/v1/me/permissions', (route) =>
@@ -51,9 +50,7 @@ for (const dark of [false, true]) {
         document.documentElement.classList.toggle('dark', enabled);
       }, dark);
 
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
 
       expect(results.violations).toEqual([]);
     });

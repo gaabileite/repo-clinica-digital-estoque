@@ -1,6 +1,9 @@
 import { useId, useState, type FormEvent } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
-import { catalogInputClass as inputClass, catalogPrimaryClass as primaryClass } from '@/features/registrations/CatalogDialog';
+import {
+  catalogInputClass as inputClass,
+  catalogPrimaryClass as primaryClass,
+} from '@/features/registrations/CatalogDialog';
 import type { RolePermissionsDto } from '@/lib/api-client/models';
 import { settingsErrorMessage, useRoles, useSaveRole } from './api';
 
@@ -38,12 +41,22 @@ export function RoleSettings() {
 
   return (
     <section aria-labelledby={titleId} className="rounded-xl border border-line bg-surface p-5">
-      <h2 id={titleId} className="mb-4 text-lg font-semibold text-heading">Permissões por perfil</h2>
-      {query.isPending ? <LoadingState message="Carregando perfis..." /> : query.isError && !query.data ? (
-        <ErrorState title="Não foi possível carregar os perfis" message={settingsErrorMessage(query.error)} onRetry={() => void query.refetch()} />
+      <h2 id={titleId} className="mb-4 text-lg font-semibold text-heading">
+        Permissões por perfil
+      </h2>
+      {query.isPending ? (
+        <LoadingState message="Carregando perfis..." />
+      ) : query.isError && !query.data ? (
+        <ErrorState
+          title="Não foi possível carregar os perfis"
+          message={settingsErrorMessage(query.error)}
+          onRetry={() => void query.refetch()}
+        />
       ) : query.data?.length ? (
         <RolesForm roles={query.data} />
-      ) : <EmptyState title="Nenhum perfil disponível" />}
+      ) : (
+        <EmptyState title="Nenhum perfil disponível" />
+      )}
     </section>
   );
 }
@@ -57,7 +70,9 @@ function RolesForm({ roles }: { roles: RolePermissionsDto[] }) {
   const mutation = useSaveRole();
   const role = roles.find(({ role }) => role === selected) ?? roles[0];
   const permissions = draft ?? role.permissions;
-  const dirty = permissions.length !== role.permissions.length || permissions.some((permission) => !role.permissions.includes(permission));
+  const dirty =
+    permissions.length !== role.permissions.length ||
+    permissions.some((permission) => !role.permissions.includes(permission));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -75,16 +90,28 @@ function RolesForm({ roles }: { roles: RolePermissionsDto[] }) {
   return (
     <form aria-label="Permissões por perfil" onSubmit={(event) => void submit(event)} className="space-y-4">
       <div>
-        <label htmlFor={profileId} className="block text-sm font-medium text-heading">Perfil</label>
-        <select id={profileId} className={`${inputClass} mt-1`} value={role.role} disabled={mutation.isPending} onChange={(event) => {
-          const next = roles.find(({ role }) => role === event.target.value);
-          if (!next) return;
-          setSelected(next.role);
-          setDraft(null);
-          setError('');
-          setNotice('');
-        }}>
-          {roles.map(({ role }) => <option key={role} value={role}>{roleLabels[role]}</option>)}
+        <label htmlFor={profileId} className="block text-sm font-medium text-heading">
+          Perfil
+        </label>
+        <select
+          id={profileId}
+          className={`${inputClass} mt-1`}
+          value={role.role}
+          disabled={mutation.isPending}
+          onChange={(event) => {
+            const next = roles.find(({ role }) => role === event.target.value);
+            if (!next) return;
+            setSelected(next.role);
+            setDraft(null);
+            setError('');
+            setNotice('');
+          }}
+        >
+          {roles.map(({ role }) => (
+            <option key={role} value={role}>
+              {roleLabels[role]}
+            </option>
+          ))}
         </select>
       </div>
       <fieldset disabled={mutation.isPending} className="grid gap-x-4 sm:grid-cols-2">
@@ -97,7 +124,11 @@ function RolesForm({ roles }: { roles: RolePermissionsDto[] }) {
               checked={permissions.includes(permission)}
               disabled={role.role === 'superuser' && permission === 'stock:admin'}
               onChange={(event) => {
-                setDraft(event.target.checked ? [...permissions, permission] : permissions.filter((value) => value !== permission));
+                setDraft(
+                  event.target.checked
+                    ? [...permissions, permission]
+                    : permissions.filter((value) => value !== permission),
+                );
                 setNotice('');
                 setError('');
               }}
@@ -106,8 +137,16 @@ function RolesForm({ roles }: { roles: RolePermissionsDto[] }) {
           </label>
         ))}
       </fieldset>
-      {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
-      {notice && <p role="status" className="text-sm text-success-text">{notice}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-danger-text">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-success-text">
+          {notice}
+        </p>
+      )}
       <button type="submit" className={primaryClass} disabled={mutation.isPending || !dirty}>
         {mutation.isPending ? 'Salvando...' : 'Salvar permissões'}
       </button>

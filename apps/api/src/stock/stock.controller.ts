@@ -2,6 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequirePermissions } from '../access/access.decorators';
 import { ListBalancesQueryDto } from './dto/list-balances-query.dto';
+import { ListLotsQueryDto } from './dto/list-lots-query.dto';
 import { AvailabilityQueryDto } from './dto/availability-query.dto';
 import { AvailabilityDto, BalancePageDto, ConsumptionProfileDto, LotListDto } from './dto/stock-responses.dto';
 import { StockService } from './stock.service';
@@ -21,10 +22,14 @@ export class StockController {
 
   @Get('clinics/:clinicId/items/:itemId/lots')
   @RequirePermissions('stock:read')
-  @ApiOperation({ summary: 'Lotes com saldo em ordem de validade (FEFO) (E-13)' })
+  @ApiOperation({ summary: 'Lotes com saldo em ordem de validade (FEFO); com includeEmpty, também os zerados (E-13)' })
   @ApiOkResponse({ type: LotListDto })
-  lots(@Param('clinicId', new ParseUUIDPipe()) clinicId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string) {
-    return this.service.lots(clinicId, itemId);
+  lots(
+    @Param('clinicId', new ParseUUIDPipe()) clinicId: string,
+    @Param('itemId', new ParseUUIDPipe()) itemId: string,
+    @Query() query: ListLotsQueryDto,
+  ) {
+    return this.service.lots(clinicId, itemId, query.includeEmpty === 'true');
   }
 
   @Get('clinics/:clinicId/items/:itemId/availability')
@@ -43,7 +48,10 @@ export class StockController {
   @RequirePermissions('stock:read')
   @ApiOperation({ summary: 'Consumo médio de 30 dias e média aprendida (E-15)' })
   @ApiOkResponse({ type: ConsumptionProfileDto })
-  consumptionProfile(@Param('clinicId', new ParseUUIDPipe()) clinicId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string) {
+  consumptionProfile(
+    @Param('clinicId', new ParseUUIDPipe()) clinicId: string,
+    @Param('itemId', new ParseUUIDPipe()) itemId: string,
+  ) {
     return this.service.consumptionProfile(clinicId, itemId);
   }
 

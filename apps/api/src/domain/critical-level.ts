@@ -24,7 +24,10 @@ export function criticalLevel(input: CriticalLevelInput): number {
   const target = dec(Math.max(0.5, leadTimeDays)).times(dec(safetyMarginPercent).div(100).plus(1));
   const ratio = usableBalance.div(avgDailyConsumption).div(target);
   // Arredonda para o inteiro mais próximo, metades para cima (igual ao Math.round do protótipo).
-  const level = dec(10).times(dec(1).minus(ratio.div(3))).toDecimalPlaces(0, Decimal.ROUND_HALF_CEIL).toNumber();
+  const level = dec(10)
+    .times(dec(1).minus(ratio.div(3)))
+    .toDecimalPlaces(0, Decimal.ROUND_HALF_CEIL)
+    .toNumber();
   return Math.max(0, Math.min(10, level));
 }
 

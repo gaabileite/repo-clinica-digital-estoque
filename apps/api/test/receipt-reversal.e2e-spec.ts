@@ -16,25 +16,34 @@ describe.skipIf(!url)('E-31: estorno da nota com PostgreSQL', () => {
   const userId = `e31-${randomUUID()}`;
   const code = 'INS-0001';
   const post = (path: string, body: object, key = randomUUID()) =>
-    request(app.getHttpServer()).post(`/clinics/${clinicId}/${path}`)
-      .set('Authorization', 'Bearer admin').set('Idempotency-Key', key).send(body);
-  const receive = (...lots: string[]) => post('receipts', {
-    origin: 'central-warehouse', lines: lots.map(lotCode => ({ code, receivedQuantity: '2.500', lotCode, expiresOn: '2030-05-01' })),
-  }).expect(201);
+    request(app.getHttpServer())
+      .post(`/clinics/${clinicId}/${path}`)
+      .set('Authorization', 'Bearer admin')
+      .set('Idempotency-Key', key)
+      .send(body);
+  const receive = (...lots: string[]) =>
+    post('receipts', {
+      origin: 'central-warehouse',
+      lines: lots.map((lotCode) => ({ code, receivedQuantity: '2.500', lotCode, expiresOn: '2030-05-01' })),
+    }).expect(201);
   const reverse = (id: string, key = randomUUID()) =>
     post(`receipts/${id}/reversals`, { justification: 'Conferência da nota' }, key);
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(TokenVerifier).useValue({ verify: async () => ({ userId, profile: 'admin', clinicIds: [clinicId] }) }).compile();
+      .overrideProvider(TokenVerifier)
+      .useValue({ verify: async () => ({ userId, profile: 'admin', clinicIds: [clinicId] }) })
+      .compile();
     app = module.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
     prisma = module.get(PrismaService);
     clinicId = (await prisma.clinic.create({ data: { name: userId } })).id;
     const category = await prisma.itemCategory.create({ data: { clinicId, name: 'EPI' } });
-    await prisma.item.create({ data: { clinicId, categoryId: category.id, code, name: 'Gaze', unit: 'un', tracksLotAndExpiry: true } });
+    await prisma.item.create({
+      data: { clinicId, categoryId: category.id, code, name: 'Gaze', unit: 'un', tracksLotAndExpiry: true },
+    });
   });
 
   afterAll(async () => {
@@ -79,6 +88,6 @@ describe.skipIf(!url)('E-31: estorno da nota com PostgreSQL', () => {
     const saved = await prisma.receipt.findUniqueOrThrow({ where: { id: note.id } });
     expect(saved.reversedAt).toBeNull();
     const lots = await prisma.lot.findMany({ where: { clinicId, lotCode: { in: ['B', 'C'] } } });
-    expect(lots.map(lot => lot.quantity.toFixed(3))).toEqual(['2.500', '2.500']);
+    expect(lots.map((lot) => lot.quantity.toFixed(3))).toEqual(['2.500', '2.500']);
   });
 });

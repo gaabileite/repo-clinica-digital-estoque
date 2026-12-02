@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { PERMISSIONS, type Permission } from '../../access/permissions';
 import { PROFILES, type Profile } from '../../access/profile';
 
-/** Answer of GET /me/permissions (E-50): who is calling and what they can do. */
+/** Resposta de GET /me/permissions (E-50): quem está chamando e o que pode fazer. */
 export class MyPermissionsDto {
   @ApiProperty({ enum: [...PROFILES], example: 'admin', description: 'Profile of the logged user.' })
   profile!: Profile;

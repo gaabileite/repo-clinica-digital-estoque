@@ -91,10 +91,9 @@ export function useCatalogItems(clinicId: string, filters: CatalogFilters) {
       if (filters.q.trim()) query.set('q', filters.q.trim());
       if (filters.category) query.set('category', filters.category);
       if (pageParam) query.set('cursor', pageParam);
-      const response = await customFetch<{ data: unknown }>(
-        `${getItemsControllerListUrl(clinicId)}?${query}`,
-        { signal },
-      );
+      const response = await customFetch<{ data: unknown }>(`${getItemsControllerListUrl(clinicId)}?${query}`, {
+        signal,
+      });
       const data = readList<CatalogItem>(response.data);
       const envelope = response.data as ItemPage | null;
       return { data, page: envelope?.page };
@@ -107,8 +106,7 @@ export function useCatalogItems(clinicId: string, filters: CatalogFilters) {
 export function useCatalogCategories(clinicId: string) {
   return useQuery({
     queryKey: ['registrations', clinicId, 'categories'],
-    queryFn: async ({ signal }) =>
-      readList<ItemCategory>((await categoriesControllerList(clinicId, { signal })).data),
+    queryFn: async ({ signal }) => readList<ItemCategory>((await categoriesControllerList(clinicId, { signal })).data),
     retry: false,
   });
 }
@@ -172,11 +170,7 @@ export function useCatalogChange(clinicId: string) {
             ? categoriesControllerUpdate(clinicId, change.categoryId, { name: change.name })
             : categoriesControllerCreate(clinicId, { name: change.name });
         case 'category-status':
-          return categoriesControllerUpdate(
-            clinicId,
-            change.category.id,
-            { active: !change.category.active },
-          );
+          return categoriesControllerUpdate(clinicId, change.category.id, { active: !change.category.active });
       }
     },
     onSuccess: async () => {

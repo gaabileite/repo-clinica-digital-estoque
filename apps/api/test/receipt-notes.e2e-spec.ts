@@ -23,11 +23,15 @@ describe.skipIf(!url)('lista e detalhe das notas de recebimento (e2e, real datab
   const users: Record<string, AuthContext> = {};
   const noteIds: Record<string, string> = {};
 
-  const get = (path: string, token = 'admin') => request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
+  const get = (path: string, token = 'admin') =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
   const list = (query = '', token = 'admin') => get(`/clinics/${clinicId}/receipts${query}`, token);
 
   async function cleanup() {
-    const clinics = await prisma.clinic.findMany({ where: { name: { startsWith: 'E2E Notes' } }, select: { id: true } });
+    const clinics = await prisma.clinic.findMany({
+      where: { name: { startsWith: 'E2E Notes' } },
+      select: { id: true },
+    });
     const clinicIds = clinics.map((c) => c.id);
     if (!clinicIds.length) return;
     await prisma.receiptLine.deleteMany({ where: { receipt: { clinicId: { in: clinicIds } } } });
@@ -39,7 +43,15 @@ describe.skipIf(!url)('lista e detalhe das notas de recebimento (e2e, real datab
 
   const note = async (
     key: string,
-    data: { receivedOn: string; origin?: 'CENTRAL_WAREHOUSE' | 'OTHER_CLINIC' | 'EXTERNAL_DONATION' | 'OTHER'; reversedAt?: Date; createdAt?: Date; id?: string; clinic?: string; lines?: { ordered?: string; received: string }[] },
+    data: {
+      receivedOn: string;
+      origin?: 'CENTRAL_WAREHOUSE' | 'OTHER_CLINIC' | 'EXTERNAL_DONATION' | 'OTHER';
+      reversedAt?: Date;
+      createdAt?: Date;
+      id?: string;
+      clinic?: string;
+      lines?: { ordered?: string; received: string }[];
+    },
   ) => {
     const clinic = data.clinic ?? clinicId;
     const created = await prisma.receipt.create({
@@ -75,7 +87,14 @@ describe.skipIf(!url)('lista e detalhe das notas de recebimento (e2e, real datab
       .useValue({ verify: async (token: string) => users[token] })
       .compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
     prisma = moduleRef.get(PrismaService);
 
@@ -85,20 +104,35 @@ describe.skipIf(!url)('lista e detalhe das notas de recebimento (e2e, real datab
     users.admin = { userId: 'e2e-notes-admin', profile: 'admin', clinicIds: [clinicId] };
     users.budget = { userId: 'e2e-notes-budget', profile: 'budget-controller', clinicIds: [clinicId] };
     const category = await prisma.itemCategory.create({ data: { clinicId, name: 'EPI' } });
-    itemId = (await prisma.item.create({ data: { clinicId, code: 'INS-9001', name: 'Luva nitrílica', categoryId: category.id, unit: 'cx' } })).id;
+    itemId = (
+      await prisma.item.create({
+        data: { clinicId, code: 'INS-9001', name: 'Luva nitrílica', categoryId: category.id, unit: 'cx' },
+      })
+    ).id;
 
     const sameInstant = new Date('2026-11-10T12:00:00.000Z');
     await note('0001', { receivedOn: '2026-11-01', origin: 'CENTRAL_WAREHOUSE' });
-    await note('0002', { receivedOn: '2026-11-05', origin: 'OTHER_CLINIC', reversedAt: new Date('2026-11-06T10:00:00.000Z') });
-    await note('0003', { receivedOn: '2026-11-10', origin: 'EXTERNAL_DONATION', createdAt: sameInstant, id: 'e2e00000-0000-4000-8000-000000000003' });
-    await note('0004', { receivedOn: '2026-11-10', origin: 'OTHER', createdAt: sameInstant, id: 'e2e00000-0000-4000-8000-000000000004' });
+    await note('0002', {
+      receivedOn: '2026-11-05',
+      origin: 'OTHER_CLINIC',
+      reversedAt: new Date('2026-11-06T10:00:00.000Z'),
+    });
+    await note('0003', {
+      receivedOn: '2026-11-10',
+      origin: 'EXTERNAL_DONATION',
+      createdAt: sameInstant,
+      id: 'e2e00000-0000-4000-8000-000000000003',
+    });
+    await note('0004', {
+      receivedOn: '2026-11-10',
+      origin: 'OTHER',
+      createdAt: sameInstant,
+      id: 'e2e00000-0000-4000-8000-000000000004',
+    });
     await note('0005', { receivedOn: '2026-11-10', origin: 'OTHER', createdAt: new Date('2026-11-10T13:00:00.000Z') });
     await note('0006', {
       receivedOn: '2026-11-20',
-      lines: [
-        { ordered: '10.000', received: '8.000' },
-        { received: '2.500' },
-      ],
+      lines: [{ ordered: '10.000', received: '8.000' }, { received: '2.500' }],
     });
     await note('0007', { receivedOn: '2026-11-21', lines: [{ ordered: '5.000', received: '5.000' }] });
     await note('9001', { receivedOn: '2026-11-30', clinic: otherClinicId });
@@ -128,14 +162,21 @@ describe.skipIf(!url)('lista e detalhe das notas de recebimento (e2e, real datab
 
   it('hasDivergence: pedido igual ao recebido e linha sem pedido não divergem', async () => {
     const res = await list().expect(200);
-    const byNumber = Object.fromEntries(res.body.data.map((n: { number: string; hasDivergence: boolean }) => [n.number, n.hasDivergence]));
+    const byNumber = Object.fromEntries(
+      res.body.data.map((n: { number: string; hasDivergence: boolean }) => [n.number, n.hasDivergence]),
+    );
     expect(byNumber['NR-0007']).toBe(false);
     expect(byNumber['NR-0001']).toBe(false);
     expect(byNumber['NR-0006']).toBe(true);
   });
 
   it('from e to são inclusivos', async () => {
-    expect(numbers(await list('?from=2026-11-05&to=2026-11-10').expect(200))).toEqual(['NR-0005', 'NR-0004', 'NR-0003', 'NR-0002']);
+    expect(numbers(await list('?from=2026-11-05&to=2026-11-10').expect(200))).toEqual([
+      'NR-0005',
+      'NR-0004',
+      'NR-0003',
+      'NR-0002',
+    ]);
     expect(numbers(await list('?from=2026-11-20').expect(200))).toEqual(['NR-0007', 'NR-0006']);
     expect(numbers(await list('?to=2026-11-01').expect(200))).toEqual(['NR-0001']);
   });
@@ -156,7 +197,9 @@ describe.skipIf(!url)('lista e detalhe das notas de recebimento (e2e, real datab
   });
 
   it('combina filtros', async () => {
-    expect(numbers(await list('?origin=other-clinic&status=reversed&from=2026-11-01&to=2026-11-30').expect(200))).toEqual(['NR-0002']);
+    expect(
+      numbers(await list('?origin=other-clinic&status=reversed&from=2026-11-01&to=2026-11-30').expect(200)),
+    ).toEqual(['NR-0002']);
     expect(numbers(await list('?origin=other-clinic&status=active').expect(200))).toEqual([]);
   });
 

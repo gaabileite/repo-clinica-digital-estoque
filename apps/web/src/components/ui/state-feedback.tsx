@@ -10,7 +10,15 @@ export function LoadingState({ message = 'Carregando dados...' }: { message?: st
   );
 }
 
-export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted p-12 text-center">
       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-strong text-body">
@@ -32,7 +40,11 @@ export function ErrorState({ title, message, onRetry }: { title: string; message
           <p className="text-sm font-semibold">{title}</p>
           <p className="mt-1 text-xs">{message}</p>
           {onRetry && (
-            <button type="button" onClick={onRetry} className="mt-3 h-8 rounded-md border border-danger-line px-3 text-xs font-medium hover:bg-danger/10">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-3 h-8 rounded-md border border-danger-line px-3 text-xs font-medium hover:bg-danger/10"
+            >
               Tentar novamente
             </button>
           )}

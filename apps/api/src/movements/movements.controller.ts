@@ -23,11 +23,16 @@ export class MovementsController {
   }
 
   @Post('clinics/:clinicId/movements/:movementId/reversals')
-  // Quem tem `stock:reverse` estorna qualquer saída; quem só tem `stock:withdraw` estorna a própria, em até 24 h (RN-07).
+  // Quem tem `stock:reverse` estorna qualquer saída; quem só tem `stock:withdraw` estorna a própria, em até 24 h
+  // (RN-07).
   @RequirePermissions('stock:withdraw')
   @Idempotent()
   @ApiOperation({ summary: 'Estorna uma saída; o original permanece (E-25)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Reenviar com o mesmo corpo devolve a resposta original.' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Reenviar com o mesmo corpo devolve a resposta original.',
+  })
   @ApiCreatedResponse({ type: MovementDto, description: 'O lançamento de estorno.' })
   reverse(
     @Param('clinicId', new ParseUUIDPipe()) clinicId: string,

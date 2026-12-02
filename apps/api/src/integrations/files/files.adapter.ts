@@ -1,11 +1,11 @@
-/** Injection token: other code asks Nest for this name, never for the mock class. */
+/** Token de injeção: o resto do código pede ao Nest este nome, nunca a classe simulada. */
 export const FILES_ADAPTER = Symbol('FILES_ADAPTER');
 
-/** What the Stock module needs from the Files module (contract D-18 and D-19). */
+/** O que o módulo de Estoque precisa do módulo de Arquivos (contrato, D-18 e D-19). */
 export interface FilesAdapter {
-  /** D-18: starts an upload and returns a pre-signed URL to send the file to. */
+  /** D-18: inicia um upload e devolve uma URL pré-assinada para onde enviar o arquivo. */
   createUpload(input: { fileName: string; contentType: string }): Promise<{ fileId: string; uploadUrl: string }>;
 
-  /** D-19: temporary download link (the contract uses 300 seconds). */
+  /** D-19: link temporário de download (o contrato usa 300 segundos). */
   getSignedUrl(fileId: string, ttlSeconds?: number): Promise<{ url: string; expiresAt: string }>;
 }

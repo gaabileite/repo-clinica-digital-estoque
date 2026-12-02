@@ -11,7 +11,8 @@ export interface PublishOptions {
 
 /**
  * Grava o evento no outbox. Não envia nada: quem envia é o {@link OutboxDispatcher}.
- * Use sempre dentro da transação que altera o saldo: `prisma.$transaction(async (tx) => { ...; publish(..., { tx }) })`.
+ * Use sempre dentro da transação que altera o saldo: `prisma.$transaction(async (tx) => { ...; publish(..., { tx })
+ * })`.
  */
 @Injectable()
 export class EventPublisher {

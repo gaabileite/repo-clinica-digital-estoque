@@ -66,7 +66,11 @@ export function computeAvailability(
       : null,
     notNearest: fefo.ok ? fefo.notNearest : false,
     allocations: fefo.ok
-      ? fefo.allocations.map((a) => ({ lotId: a.lotId, lotCode: byId.get(a.lotId)?.lotCode ?? '', quantity: toQuantityString(a.quantity) }))
+      ? fefo.allocations.map((a) => ({
+          lotId: a.lotId,
+          lotCode: byId.get(a.lotId)?.lotCode ?? '',
+          quantity: toQuantityString(a.quantity),
+        }))
       : [],
   };
 }

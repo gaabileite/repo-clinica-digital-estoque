@@ -1,11 +1,19 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma, type IncorrectReceipt } from '@prisma/client';
 import type { AuthContext } from '../access/auth-context';
+import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
 import { dec, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
+import {
+  civilToDateColumn as civilDate,
+  civilToday,
+  civilToIso,
+  dateColumnToCivil,
+  isCivilDate,
+} from '../stock/civil-date';
 import type { IncorrectReceiptDto, IncorporationDto } from './dto/incorrect-receipt-responses.dto';
 import type {
   CreateIncorrectReceiptDto,
@@ -13,14 +21,17 @@ import type {
   ExchangeIncorrectReceiptDto,
   IncorporateIncorrectReceiptDto,
 } from './dto/incorrect-receipt-requests.dto';
-import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached, isValidCivilDate } from './incorrect-receipt-rules';
+import { addToLot } from '../stock/lot-entry';
+import { DEFAULT_DEADLINE_DAYS, describeIncorrectReceipt, isDeadlineReached } from './incorrect-receipt-rules';
 
 type FieldErrors = Record<string, string[]>;
 
-const civilDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-
 const invalid = (errors: FieldErrors) =>
-  new UnprocessableEntityException({ code: 'VALIDATION_ERROR', detail: 'Um ou mais campos precisam ser corrigidos.', errors });
+  new UnprocessableEntityException({
+    code: 'VALIDATION_ERROR',
+    detail: 'Um ou mais campos precisam ser corrigidos.',
+    errors,
+  });
 
 const closedError = () =>
   new ConflictException({
@@ -57,7 +68,10 @@ export class IncorrectReceiptsService {
     private readonly events: EventPublisher,
   ) {}
 
-  /** E-34: open records first (the oldest notification on top), then the closed ones, newest first. */
+  /**
+   * E-34: registros abertos primeiro (a notificação mais antiga no topo), depois os fechados, do mais novo para o mais
+   * antigo.
+   */
   async list(clinicId: string): Promise<IncorrectReceiptDto[]> {
     await this.assertClinicExists(clinicId);
     const [rows, deadlineDays] = await Promise.all([
@@ -74,11 +88,11 @@ export class IncorrectReceiptsService {
     return [...open, ...closed].map((row) => toDto(row, today, deadlineDays));
   }
 
-  /** E-35 (RF-25): registers a product received wrong that the supplier has not exchanged yet. */
+  /** E-35 (RF-25): registra um produto recebido errado que o fornecedor ainda não trocou. */
   async create(clinicId: string, auth: AuthContext, body: CreateIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
     await this.assertClinicExists(clinicId);
     const today = civilToIso(civilToday());
-    if (!isValidCivilDate(body.notifiedOn)) throw invalid({ notifiedOn: ['Data inválida.'] });
+    if (!isCivilDate(body.notifiedOn)) throw invalid({ notifiedOn: ['Data inválida.'] });
     if (body.notifiedOn > today) throw invalid({ notifiedOn: ['A data da notificação não pode ser futura.'] });
     const deadlineDays = await this.deadlineDays();
 
@@ -103,11 +117,16 @@ export class IncorrectReceiptsService {
     });
   }
 
-  /** E-36: the supplier exchanged the product. Allowed at any time while the record is awaiting. */
-  async exchange(clinicId: string, id: string, auth: AuthContext, body: ExchangeIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
+  /** E-36: o fornecedor trocou o produto. Permitido a qualquer momento enquanto o registro está aguardando. */
+  async exchange(
+    clinicId: string,
+    id: string,
+    auth: AuthContext,
+    body: ExchangeIncorrectReceiptDto,
+  ): Promise<IncorrectReceiptDto> {
     const today = civilToIso(civilToday());
     const exchangedOn = body.exchangedOn ?? today;
-    if (!isValidCivilDate(exchangedOn)) throw invalid({ exchangedOn: ['Data inválida.'] });
+    if (!isCivilDate(exchangedOn)) throw invalid({ exchangedOn: ['Data inválida.'] });
     if (exchangedOn > today) throw invalid({ exchangedOn: ['A data da troca não pode ser futura.'] });
     const deadlineDays = await this.deadlineDays();
 
@@ -118,13 +137,26 @@ export class IncorrectReceiptsService {
         throw invalid({ exchangedOn: ['A troca não pode ser anterior à data da notificação.'] });
       }
       const resolved = await this.resolve(tx, clinicId, id, 'EXCHANGED', exchangedOn, body.note);
-      await this.audit(tx, clinicId, auth, 'update', id, { status: current.status }, { status: 'EXCHANGED', resolvedOn: exchangedOn });
+      await this.audit(
+        tx,
+        clinicId,
+        auth,
+        'update',
+        id,
+        { status: current.status },
+        { status: 'EXCHANGED', resolvedOn: exchangedOn },
+      );
       return toDto(resolved, today, deadlineDays);
     });
   }
 
-  /** E-38: after the deadline, the product is thrown away. It never entered the stock, so the balance does not change. */
-  async discard(clinicId: string, id: string, auth: AuthContext, body: DiscardIncorrectReceiptDto): Promise<IncorrectReceiptDto> {
+  /** E-38: depois do prazo, o produto é descartado. Ele nunca entrou no estoque, então o saldo não muda. */
+  async discard(
+    clinicId: string,
+    id: string,
+    auth: AuthContext,
+    body: DiscardIncorrectReceiptDto,
+  ): Promise<IncorrectReceiptDto> {
     const justification = body.justification?.trim();
     if (!justification) {
       throw new UnprocessableEntityException({
@@ -140,15 +172,23 @@ export class IncorrectReceiptsService {
       this.assertOpen(current);
       this.assertDeadlineReached(current, today, deadlineDays);
       const resolved = await this.resolve(tx, clinicId, id, 'DISCARDED', today, justification);
-      await this.audit(tx, clinicId, auth, 'update', id, { status: current.status }, { status: 'DISCARDED', resolvedOn: today, justification });
+      await this.audit(
+        tx,
+        clinicId,
+        auth,
+        'update',
+        id,
+        { status: current.status },
+        { status: 'DISCARDED', resolvedOn: today, justification },
+      );
       return toDto(resolved, today, deadlineDays);
     });
   }
 
   /**
-   * E-37: after the deadline, the product becomes stock. One transaction closes the record, adds the quantity to the
-   * lot (creating it when it does not exist), writes an ENTRY movement with origin "abandoned-product" and the event.
-   * No receipt note is issued. The record has no item, so the caller says which item receives it.
+   * E-37: depois do prazo, o produto vira estoque. Uma transação fecha o registro, soma a quantidade no lote
+   * (criando-o quando não existe), grava um lançamento de entrada com origem "abandoned-product" e o evento.
+   * Não emite nota de recebimento. O registro não tem insumo, então quem chama diz qual insumo recebe.
    */
   async incorporate(
     clinicId: string,
@@ -158,15 +198,17 @@ export class IncorrectReceiptsService {
     body: IncorporateIncorrectReceiptDto,
   ): Promise<IncorporationDto> {
     const today = civilToIso(civilToday());
-    if (body.expiresOn !== undefined && !isValidCivilDate(body.expiresOn)) throw invalid({ expiresOn: ['Data inválida.'] });
+    if (body.expiresOn !== undefined && !isCivilDate(body.expiresOn)) throw invalid({ expiresOn: ['Data inválida.'] });
     const deadlineDays = await this.deadlineDays();
-    // Same scope as the stored responses: per user. It is also what the ledger stores.
+    // Mesmo escopo das respostas guardadas: por usuário. É também o que o livro grava.
     const ledgerKey = storageKey(auth.userId, idempotencyHeader.trim());
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Locks the clinic row, so a lot is never created twice by two entries at the same time (same idea as E-27).
-        await tx.$queryRaw`SELECT id FROM clinics WHERE id = ${clinicId}::uuid FOR NO KEY UPDATE`;
+        // Trava a linha da clínica, para duas entradas simultâneas nunca criarem o mesmo lote duas vezes (mesma ideia
+        // da E-27).
+        // Clínica inativa não recebe estoque.
+        await assertClinicActive(tx, clinicId, { lock: true });
 
         const current = await this.findOwned(tx, clinicId, id);
         this.assertOpen(current);
@@ -177,10 +219,16 @@ export class IncorrectReceiptsService {
           select: { id: true, code: true, name: true, unit: true, active: true, tracksLotAndExpiry: true },
         });
         if (!item) {
-          throw new NotFoundException({ code: 'STOCK_CODE_NOT_FOUND', detail: `Não há insumo com o código ${body.itemCode} nesta clínica.` });
+          throw new NotFoundException({
+            code: 'STOCK_CODE_NOT_FOUND',
+            detail: `Não há insumo com o código ${body.itemCode} nesta clínica.`,
+          });
         }
         if (!item.active) {
-          throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo e não recebe movimentação.' });
+          throw new UnprocessableEntityException({
+            code: 'STOCK_ITEM_INACTIVE',
+            detail: 'O insumo está inativo e não recebe movimentação.',
+          });
         }
         if (item.unit.trim().toLowerCase() !== current.unit.trim().toLowerCase()) {
           throw new UnprocessableEntityException({
@@ -201,36 +249,17 @@ export class IncorrectReceiptsService {
             errors,
           });
         }
-        // An item without lot control keeps its balance in the lot "-", with no expiry (same as the seed).
+        // Insumo sem controle de lote guarda o saldo no lote "-", sem validade (como no seed).
         const lotCode = tracks ? (body.lotCode as string).trim() : '-';
         const expiresOn = tracks ? (body.expiresOn as string) : null;
 
-        // Closes the record first: if another request already closed it, nothing below runs.
+        // Fecha o registro primeiro: se outra requisição já o fechou, nada abaixo roda.
         const resolved = await this.resolve(tx, clinicId, id, 'INCORPORATED', today, body.justification);
 
         const quantity = dec(current.quantity);
-        const existing = await tx.lot.findFirst({ where: { clinicId, itemId: item.id, lotCode } });
-        let lotId: string;
-        if (existing) {
-          const existingExpiry = dateColumnToCivil(existing.expiresOn);
-          if (existingExpiry !== expiresOn) {
-            throw new UnprocessableEntityException({
-              code: 'STOCK_LOT_EXPIRY_MISMATCH',
-              detail: `O lote ${lotCode} já existe com outra validade (${existingExpiry ?? 'sem validade'}).`,
-              errors: { expiresOn: [`O lote ${lotCode} já existe com a validade ${existingExpiry ?? 'sem validade'}. Use outro código de lote.`] },
-            });
-          }
-          await tx.lot.update({ where: { id: existing.id }, data: { quantity: { increment: quantity.toFixed(3) } } });
-          lotId = existing.id;
-        } else {
-          const created = await tx.lot.create({
-            data: { clinicId, itemId: item.id, lotCode, expiresOn: expiresOn ? civilDate(expiresOn) : null, quantity: quantity.toFixed(3) },
-            select: { id: true },
-          });
-          lotId = created.id;
-        }
+        const { lotId } = await addToLot(tx, { clinicId, itemId: item.id, lotCode, expiresOn, quantity }, 'expiresOn');
 
-        // Lot and expiry are copied into the movement (RNF-14).
+        // Lote e validade ficam copiados no lançamento (RNF-14).
         const movement = await tx.movement.create({
           data: {
             clinicId,
@@ -263,13 +292,21 @@ export class IncorrectReceiptsService {
           },
           { clinicId, tx },
         );
-        await this.audit(tx, clinicId, auth, 'update', id, { status: current.status }, {
-          status: 'INCORPORATED',
-          resolvedOn: today,
-          itemId: item.id,
-          lotId,
-          movementId: movement.id,
-        });
+        await this.audit(
+          tx,
+          clinicId,
+          auth,
+          'update',
+          id,
+          { status: current.status },
+          {
+            status: 'INCORPORATED',
+            resolvedOn: today,
+            itemId: item.id,
+            lotId,
+            movementId: movement.id,
+          },
+        );
 
         return {
           receipt: toDto(resolved, today, deadlineDays),
@@ -282,18 +319,11 @@ export class IncorrectReceiptsService {
         };
       });
     } catch (error) {
-      // Same key already in the ledger: simultaneous resend, or a key reused after its 72 hours expired.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe uma entrada com esta Idempotency-Key. Se ela ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
-      }
-      throw error;
+      throw translateLedgerConflict(error, 'uma entrada');
     }
   }
 
-  /** RF-04: the deadline in days. Falls back to 45 when the parameter is missing or is not a positive integer. */
+  /** RF-04: o prazo em dias. Usa 45 quando o parâmetro falta ou não é um inteiro positivo. */
   private async deadlineDays(): Promise<number> {
     const setting = await this.prisma.setting.findUnique({ where: { key: 'incorrectReceiptDeadlineDays' } });
     const value = setting?.value;
@@ -305,10 +335,11 @@ export class IncorrectReceiptsService {
     if (!clinic) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Clínica não encontrada.' });
   }
 
-  /** Search by id AND clinic: a record of another clinic simply "does not exist" here (RN-13). */
+  /** Busca por id E clínica: registro de outra clínica simplesmente "não existe" aqui (RN-13). */
   private async findOwned(tx: Prisma.TransactionClient, clinicId: string, id: string): Promise<IncorrectReceipt> {
     const row = await tx.incorrectReceipt.findFirst({ where: { id, clinicId } });
-    if (!row) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Recebimento incorreto não encontrado nesta clínica.' });
+    if (!row)
+      throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Recebimento incorreto não encontrado nesta clínica.' });
     return row;
   }
 
@@ -319,7 +350,12 @@ export class IncorrectReceiptsService {
   private assertDeadlineReached(row: IncorrectReceipt, today: string, deadlineDays: number): void {
     const notifiedOn = dateColumnToCivil(row.notifiedOn) as string;
     if (!isDeadlineReached(notifiedOn, today, deadlineDays)) {
-      const remaining = Math.max(0, deadlineDays - describeIncorrectReceipt({ status: row.status, notifiedOn, resolvedOn: null, today, deadlineDays }).daysSinceNotified);
+      const remaining = Math.max(
+        0,
+        deadlineDays -
+          describeIncorrectReceipt({ status: row.status, notifiedOn, resolvedOn: null, today, deadlineDays })
+            .daysSinceNotified,
+      );
       throw new ConflictException({
         code: 'STOCK_DEADLINE_NOT_REACHED',
         detail: `O prazo de ${deadlineDays} dias para a troca ainda não foi completado (faltam ${remaining} dia(s)).`,
@@ -327,7 +363,9 @@ export class IncorrectReceiptsService {
     }
   }
 
-  /** Closes the record only if it is still awaiting. Two requests at once: one wins, the other gets 409. */
+  /**
+   * Fecha o registro só se ele ainda está aguardando. Duas requisições ao mesmo tempo: uma ganha, a outra recebe 409.
+   */
   private async resolve(
     tx: Prisma.TransactionClient,
     clinicId: string,
@@ -344,7 +382,7 @@ export class IncorrectReceiptsService {
     return tx.incorrectReceipt.findUniqueOrThrow({ where: { id } });
   }
 
-  /** The record does not store who created or resolved it, so every change is written to the audit trail. */
+  /** O registro não guarda quem o criou ou resolveu, então toda mudança vai para a trilha de auditoria. */
   private audit(
     tx: Prisma.TransactionClient,
     clinicId: string,

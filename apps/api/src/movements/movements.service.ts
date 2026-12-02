@@ -7,13 +7,15 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma, type MovementKind } from '@prisma/client';
-import { isUUID } from 'class-validator';
+import type { Prisma, MovementKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthContext } from '../access/auth-context';
 import { PermissionMatrixService } from '../access/permission-matrix.service';
+import { assertClinicActive } from '../common/catalog-transaction';
+import { decodeKeysetCursor, encodeKeysetCursor, isInstant } from '../common/dto/keyset-cursor';
 import { storageKey } from '../common/idempotency/idempotency';
-import { toQuantityString } from '../domain';
+import { isUniqueViolation, translateLedgerConflict } from '../common/idempotency/ledger-conflict';
+import { DAY_MS, toQuantityString } from '../domain';
 import { EventPublisher } from '../events/event-publisher.service';
 import type { ReverseMovementDto } from './dto/reverse-movement.dto';
 import type { ListMovementsQueryDto } from './dto/list-movements-query.dto';
@@ -25,10 +27,9 @@ const DEFAULT_LIMIT = 50;
 /** Saídas: as únicas que o estorno aceita (RF-16). */
 const REVERSIBLE_KINDS: MovementKind[] = ['CONSUMPTION', 'EXPIRY_LOSS', 'DAMAGE_DISCARD', 'LOAN', 'DONATION'];
 /** RN-07: quem não tem a permissão de estorno só estorna a própria saída em até 24 horas. */
-const REVERSAL_WINDOW_MS = 24 * 3600_000;
+const REVERSAL_WINDOW_MS = DAY_MS;
 /** Os dias das clínicas são civis em America/Recife (UTC-03:00, sem horário de verão). */
 const RECIFE_OFFSET = '-03:00';
-const DAY_MS = 864e5;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface Period {
@@ -60,7 +61,8 @@ function parseTo(value: string): { date: Date; inclusive: boolean } {
 
 interface CursorPayload {
   scope: string;
-  t: string;
+  /** Instante do último lançamento da página, ISO 8601. */
+  occurredAt: string;
   id: string;
 }
 
@@ -99,7 +101,9 @@ export class MovementsService {
       ...(period.gte || upper ? { occurredAt: period } : {}),
     };
     const { cursor: _cursor, limit: _limit, ...filterQuery } = query;
-    const scope = createHash('sha256').update(JSON.stringify([clinicId, filterQuery])).digest('hex');
+    const scope = createHash('sha256')
+      .update(JSON.stringify([clinicId, filterQuery]))
+      .digest('hex');
 
     const after = this.decodeCursor(query.cursor, scope);
     const limit = query.limit ?? DEFAULT_LIMIT;
@@ -110,7 +114,12 @@ export class MovementsService {
           ? {
               AND: [
                 filters,
-                { OR: [{ occurredAt: { lt: new Date(after.t) } }, { occurredAt: new Date(after.t), id: { lt: after.id } }] },
+                {
+                  OR: [
+                    { occurredAt: { lt: new Date(after.occurredAt) } },
+                    { occurredAt: new Date(after.occurredAt), id: { lt: after.id } },
+                  ],
+                },
               ],
             }
           : filters,
@@ -129,7 +138,7 @@ export class MovementsService {
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
       rows.length > limit && last
-        ? Buffer.from(JSON.stringify({ scope, t: last.occurredAt.toISOString(), id: last.id } satisfies CursorPayload)).toString('base64url')
+        ? encodeKeysetCursor({ scope, occurredAt: last.occurredAt.toISOString(), id: last.id } satisfies CursorPayload)
         : null;
 
     return { data: pageRows.map((r) => toMovementDto(r, names.get(r.userId) ?? null)), page: { nextCursor, total } };
@@ -140,17 +149,31 @@ export class MovementsService {
    * mantém os dois no histórico. Exige motivo. Quem tem a permissão de estorno estorna saídas de qualquer
    * usuário; quem não tem estorna só a própria, em até 24 horas. Uma movimentação não é estornada duas vezes.
    */
-  async reverse(clinicId: string, movementId: string, auth: AuthContext, idempotencyKey: string, body: ReverseMovementDto) {
+  async reverse(
+    clinicId: string,
+    movementId: string,
+    auth: AuthContext,
+    idempotencyKey: string,
+    body: ReverseMovementDto,
+  ) {
     const reason = body.reason?.trim();
     if (!reason) {
-      throw new UnprocessableEntityException({ code: 'STOCK_JUSTIFICATION_REQUIRED', detail: 'Informe o motivo do estorno.' });
+      throw new UnprocessableEntityException({
+        code: 'STOCK_JUSTIFICATION_REQUIRED',
+        detail: 'Informe o motivo do estorno.',
+      });
     }
     const ledgerKey = `${storageKey(auth.userId, idempotencyKey)}#0`;
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const original = await tx.movement.findFirst({ where: { id: movementId, clinicId }, select: { id: true, lotId: true } });
-        if (!original) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Movimentação não encontrada nesta clínica.' });
+        await assertClinicActive(tx, clinicId);
+        const original = await tx.movement.findFirst({
+          where: { id: movementId, clinicId },
+          select: { id: true, lotId: true },
+        });
+        if (!original)
+          throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Movimentação não encontrada nesta clínica.' });
 
         // Trava o lote antes de ler o resto: dois estornos da mesma saída não passam juntos.
         if (original.lotId) await tx.$queryRaw`SELECT id FROM lots WHERE id = ${original.lotId}::uuid FOR UPDATE`;
@@ -163,10 +186,24 @@ export class MovementsService {
           });
         }
         if (movement.reversal) {
-          throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Esta movimentação já foi estornada.' });
+          throw new ConflictException({
+            code: 'STOCK_REVERSAL_NOT_ALLOWED',
+            detail: 'Esta movimentação já foi estornada.',
+          });
         }
         if (!movement.lotId) {
-          throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'O lote desta movimentação não existe mais.' });
+          throw new ConflictException({
+            code: 'STOCK_REVERSAL_NOT_ALLOWED',
+            detail: 'O lote desta movimentação não existe mais.',
+          });
+        }
+        // Insumo inativo não recebe movimentação, nem o estorno de uma saída (mesma regra da retirada e do ajuste).
+        const item = await tx.item.findUnique({ where: { id: movement.itemId }, select: { active: true } });
+        if (!item?.active) {
+          throw new UnprocessableEntityException({
+            code: 'STOCK_ITEM_INACTIVE',
+            detail: 'O insumo está inativo e não recebe movimentação.',
+          });
         }
         // Matriz efetiva (E1-H3), não a padrão: um perfil que perdeu stock:reverse só estorna a própria saída.
         if (!this.matrix.permissionsOf(auth.profile).includes('stock:reverse')) {
@@ -174,7 +211,10 @@ export class MovementsService {
             throw new ForbiddenException({ code: 'FORBIDDEN', detail: 'Você só pode estornar a sua própria saída.' });
           }
           if (Date.now() - movement.occurredAt.getTime() > REVERSAL_WINDOW_MS) {
-            throw new ForbiddenException({ code: 'FORBIDDEN', detail: 'O prazo de 24 horas para estornar a própria saída acabou.' });
+            throw new ForbiddenException({
+              code: 'FORBIDDEN',
+              detail: 'O prazo de 24 horas para estornar a própria saída acabou.',
+            });
           }
         }
 
@@ -219,37 +259,22 @@ export class MovementsService {
         return toMovementDto(reversal, user?.name ?? null);
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const target = String((error.meta as { target?: unknown } | undefined)?.target ?? '');
-        if (target.includes('reversalOfId')) {
-          throw new ConflictException({ code: 'STOCK_REVERSAL_NOT_ALLOWED', detail: 'Esta movimentação já foi estornada.' });
-        }
+      if (isUniqueViolation(error, 'reversalOfId')) {
         throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe um lançamento com esta Idempotency-Key. Se ele ainda está em andamento, aguarde; senão, use uma chave nova.',
+          code: 'STOCK_REVERSAL_NOT_ALLOWED',
+          detail: 'Esta movimentação já foi estornada.',
         });
       }
-      throw error;
+      throw translateLedgerConflict(error, 'um lançamento');
     }
   }
 
   private decodeCursor(cursor: string | undefined, scope: string): CursorPayload | null {
-    if (!cursor) return null;
-    try {
-      if (!/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
-      const payload = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as CursorPayload;
-      if (
-        payload.scope !== scope ||
-        typeof payload.id !== 'string' ||
-        !isUUID(payload.id) ||
-        typeof payload.t !== 'string' ||
-        Number.isNaN(new Date(payload.t).getTime())
-      ) {
-        throw new Error();
-      }
-      return payload;
-    } catch {
-      throw new BadRequestException({ detail: 'Cursor inválido para esta consulta.' });
-    }
+    return decodeKeysetCursor<CursorPayload>(
+      cursor,
+      scope,
+      (p) => isInstant(p.occurredAt),
+      () => new BadRequestException({ detail: 'Cursor inválido para esta consulta.' }),
+    );
   }
 }

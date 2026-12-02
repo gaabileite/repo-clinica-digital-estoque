@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Deduplicação de quem consome (decisão D6): a entrega é "pelo menos uma vez", então o mesmo evento pode chegar duas vezes.
+ * Deduplicação de quem consome (decisão D6): a entrega é "pelo menos uma vez", então o mesmo evento pode chegar duas
+ * vezes.
  * `claim` devolve true na primeira vez que vê o id e false nas seguintes.
  * Para valer de verdade, chame `claim` na mesma transação que aplica o efeito do evento.
  */

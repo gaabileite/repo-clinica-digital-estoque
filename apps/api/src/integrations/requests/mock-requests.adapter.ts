@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { MOCK_CLINIC_DENTISTRY_ID } from '../mock-ids';
 import type { RequestsAdapter, SupplyRequest, SupplyRequestStatus } from './requests.adapter';
 
-/** Fixed requests. They are returned for whichever clinic asks, with that clinic's id filled in. */
+/** Requisições fixas. São devolvidas para qualquer clínica que pedir, com o id dessa clínica preenchido. */
 const TEMPLATES: Array<Omit<SupplyRequest, 'clinicId'>> = [
   {
     id: 'mock-request-1',
@@ -34,8 +34,8 @@ const forClinic = (clinicId: string): SupplyRequest[] =>
   TEMPLATES.map((template) => ({ ...structuredClone(template), clinicId }));
 
 /**
- * Fake Requests module. It answers the same three requests for any clinic, so the receipts screen can
- * be built and tried on any database. Its item ids are invented: the real module will use real ids.
+ * Módulo de Solicitações simulado. Responde as mesmas três requisições para qualquer clínica, para a tela de entradas
+ * poder ser construída e testada em qualquer banco. Os ids de insumo são inventados: o módulo real usará ids reais.
  */
 @Injectable()
 export class MockRequestsAdapter implements RequestsAdapter {
@@ -44,7 +44,7 @@ export class MockRequestsAdapter implements RequestsAdapter {
   }
 
   async getRequest(requestId: string) {
-    // The id does not say which clinic it belongs to, so the answer carries the first mock clinic.
+    // O id não diz a que clínica pertence, então a resposta leva a primeira clínica simulada.
     return forClinic(MOCK_CLINIC_DENTISTRY_ID).find((r) => r.id === requestId) ?? null;
   }
 }

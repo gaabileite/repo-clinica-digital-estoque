@@ -25,7 +25,11 @@ export class PackagesController {
   @Patch('clinics/:clinicId/packages/:packageId')
   @RequirePermissions('stock:catalog:write')
   @ApiOperation({ summary: 'Altera ou inativa pacote (E-11)' })
-  update(@Param('clinicId') clinicId: string, @Param('packageId') packageId: string, @Body() body: Record<string, unknown>) {
+  update(
+    @Param('clinicId') clinicId: string,
+    @Param('packageId') packageId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
     return this.service.update(clinicId, packageId, body);
   }
 }

@@ -1,11 +1,4 @@
-import {
-  allocateFefo,
-  dec,
-  sumQuantities,
-  type Decimal,
-  type LotAllocation,
-  type Quantity,
-} from '../domain';
+import { allocateFefo, dec, sumQuantities, type Decimal, type LotAllocation, type Quantity } from '../domain';
 import type { WithdrawalKind } from './dto/create-withdrawal.dto';
 
 export interface WithdrawalLot {
@@ -46,7 +39,12 @@ export interface WithdrawalPlan {
 
 const blank = (value: string | undefined) => !value || value.trim() === '';
 const isExpired = (lot: WithdrawalLot, today: string) => lot.expiresOn !== null && lot.expiresOn < today;
-const fail = (status: 404 | 422, code: string, detail: string): WithdrawalPlanFailure => ({ ok: false, status, code, detail });
+const fail = (status: 404 | 422, code: string, detail: string): WithdrawalPlanFailure => ({
+  ok: false,
+  status,
+  code,
+  detail,
+});
 
 /**
  * RF-09, RF-10, RN-04 e RN-05: valida o tipo da saída e distribui a quantidade pelos lotes.
@@ -75,7 +73,11 @@ export function planWithdrawal(input: WithdrawalPlanInput): WithdrawalPlan | Wit
       return fail(422, 'STOCK_LOT_NOT_EXPIRED', 'Só lote vencido pode ser baixado como perda por validade.');
     }
     if (quantity.gt(chosen.quantity)) {
-      return fail(422, 'STOCK_INSUFFICIENT', `O lote ${chosen.lotCode} tem ${dec(chosen.quantity).toFixed(3)} em saldo.`);
+      return fail(
+        422,
+        'STOCK_INSUFFICIENT',
+        `O lote ${chosen.lotCode} tem ${dec(chosen.quantity).toFixed(3)} em saldo.`,
+      );
     }
     return { ok: true, allocations: [{ lotId: chosen.id, quantity }], suggestedLotId: chosen.id, notNearest: false };
   }

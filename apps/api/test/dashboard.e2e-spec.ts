@@ -19,10 +19,10 @@ const USERS = {
 type Token = keyof typeof USERS;
 const fakeVerifier = { verify: async (token: string) => USERS[token as Token] };
 
-/** A database that stores nothing: enough for the permission matrix to load its defaults. */
-const fakePrisma = { rolePermission: { findMany: async () => [] } };
+/** Um banco que não guarda nada: basta para a matriz de permissões carregar o padrão. */
+const fakePrisma = { rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } };
 
-/** The service is replaced: these tests are about who may call, not about the numbers. */
+/** O serviço é substituído: estes testes são sobre quem pode chamar, não sobre os números. */
 const fakeService = {
   summary: async () => ({
     summary: { controlledItems: 0, criticalItems: 0, expiringItems: 0, itemsWithExpiredLots: 0 },
@@ -53,14 +53,18 @@ describe('dashboard routes (e2e)', () => {
     await app.close();
   });
 
-  const get = (token: Token, path: string) => request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
+  const get = (token: Token, path: string) =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
 
   const dashboard = (clinic: string) => `/clinics/${clinic}/dashboard`;
   const weekly = (clinic: string) => `/clinics/${clinic}/dashboard/weekly-consumption?itemCode=INS-0001`;
 
-  it.each(['token-superuser', 'token-admin', 'token-warehouse'] as Token[])('lets %s see the dashboard', async (token) => {
-    await get(token, dashboard(CLINIC_1)).expect(200);
-  });
+  it.each(['token-superuser', 'token-admin', 'token-warehouse'] as Token[])(
+    'lets %s see the dashboard',
+    async (token) => {
+      await get(token, dashboard(CLINIC_1)).expect(200);
+    },
+  );
 
   it('refuses the dashboard to the budget controller (no stock:read)', async () => {
     await get('token-budget', dashboard(CLINIC_1)).expect(403);
@@ -75,9 +79,12 @@ describe('dashboard routes (e2e)', () => {
     expect(response.body.item.code).toBe('INS-0001');
   });
 
-  it.each(['token-warehouse', 'token-budget'] as Token[])('refuses the weekly consumption to %s (no stock:reports)', async (token) => {
-    await get(token, weekly(CLINIC_1)).expect(403);
-  });
+  it.each(['token-warehouse', 'token-budget'] as Token[])(
+    'refuses the weekly consumption to %s (no stock:reports)',
+    async (token) => {
+      await get(token, weekly(CLINIC_1)).expect(403);
+    },
+  );
 
   it('answers 401 without credentials', async () => {
     await request(app.getHttpServer()).get(dashboard(CLINIC_1)).expect(401);

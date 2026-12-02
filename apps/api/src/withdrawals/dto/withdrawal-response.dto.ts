@@ -25,11 +25,14 @@ export class WithdrawalDto {
   @ApiProperty({ type: () => WithdrawalItemDto }) item!: WithdrawalItemDto;
   @ApiProperty({ enum: WITHDRAWAL_KINDS }) kind!: WithdrawalKind;
   @ApiProperty({ example: '4.000', description: 'Quantidade total retirada, positiva.' }) quantity!: string;
-  @ApiProperty({ type: () => [MovementDto], description: 'Um lançamento por lote usado, na ordem de saída (FEFO).' }) movements!: MovementDto[];
-  @ApiProperty({ example: '8.000', description: 'Saldo utilizável do insumo depois da retirada (sem lotes vencidos).' }) usableBalance!: string;
+  @ApiProperty({ type: () => [MovementDto], description: 'Um lançamento por lote usado, na ordem de saída (FEFO).' })
+  movements!: MovementDto[];
+  @ApiProperty({ example: '8.000', description: 'Saldo utilizável do insumo depois da retirada (sem lotes vencidos).' })
+  usableBalance!: string;
   @ApiProperty({
     type: () => [WithdrawalWarningDto],
-    description: 'Avisos da retirada (RN-09 e RN-10). Cada um gerou um alerta ao Administrador. A tela os mostra antes de confirmar pela E-14.',
+    description:
+      'Avisos da retirada (RN-09 e RN-10). Cada um gerou um alerta ao Administrador. A tela os mostra antes de confirmar pela E-14.',
   })
   warnings!: WithdrawalWarningDto[];
 }

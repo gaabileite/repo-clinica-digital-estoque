@@ -56,17 +56,27 @@ describe('E4-H2 avisos de retirada', () => {
 
     it('usa o múltiplo configurado', () => {
       expect(codes({ avgDailyConsumption: '2', quantity: '6.001', highWithdrawalMultiplier: 5 })).toEqual([]);
-      expect(codes({ avgDailyConsumption: '2', quantity: '4', highWithdrawalMultiplier: 1 })).toEqual(['QUANTITY_ABOVE_DAILY_AVERAGE']);
+      expect(codes({ avgDailyConsumption: '2', quantity: '4', highWithdrawalMultiplier: 1 })).toEqual([
+        'QUANTITY_ABOVE_DAILY_AVERAGE',
+      ]);
     });
 
     it('os detalhes trazem a quantidade, a média e o limite', () => {
       const [w] = buildWithdrawalWarnings({ ...base, avgDailyConsumption: '2', quantity: '7' });
-      expect(w.details).toEqual({ quantity: '7.000', avgDailyConsumption: '2.000', threshold: '6.000', multiplier: '3' });
+      expect(w.details).toEqual({
+        quantity: '7.000',
+        avgDailyConsumption: '2.000',
+        threshold: '6.000',
+        multiplier: '3',
+      });
       expect(w.message).toContain('7.000 cx');
     });
   });
 
   it('os dois avisos juntos saem na ordem lote, quantidade', () => {
-    expect(codes({ notNearest: true, quantity: '50' })).toEqual(['LOT_NOT_NEAREST_EXPIRY', 'QUANTITY_ABOVE_DAILY_AVERAGE']);
+    expect(codes({ notNearest: true, quantity: '50' })).toEqual([
+      'LOT_NOT_NEAREST_EXPIRY',
+      'QUANTITY_ABOVE_DAILY_AVERAGE',
+    ]);
   });
 });

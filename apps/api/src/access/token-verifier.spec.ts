@@ -7,7 +7,7 @@ const AUDIENCE = 'estoque';
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
 let privateKey: KeyLike;
-let strangerPrivateKey: KeyLike; // a key the IAM never published
+let strangerPrivateKey: KeyLike; // uma chave que o IAM nunca publicou
 let verifier: TokenVerifier;
 
 beforeAll(async () => {
@@ -15,7 +15,11 @@ beforeAll(async () => {
   privateKey = pair.privateKey;
   strangerPrivateKey = (await generateKeyPair('RS256')).privateKey;
   const publicJwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };
-  verifier = new TokenVerifier({ issuer: ISSUER, audience: AUDIENCE, getKey: createLocalJWKSet({ keys: [publicJwk] }) });
+  verifier = new TokenVerifier({
+    issuer: ISSUER,
+    audience: AUDIENCE,
+    getKey: createLocalJWKSet({ keys: [publicJwk] }),
+  });
 });
 
 interface SignOptions {
@@ -26,7 +30,7 @@ interface SignOptions {
   key?: KeyLike;
 }
 
-/** Signs a fake IAM token. By default it is a valid admin token. */
+/** Assina um token falso do IAM. Por padrão, é um token válido de admin. */
 function sign({
   claims = { profile: 'admin', clinic_ids: ['clinic-1'] },
   issuer = ISSUER,

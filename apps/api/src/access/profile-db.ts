@@ -1,7 +1,7 @@
 import type { Profile as DbProfile } from '@prisma/client';
 import type { Profile } from './profile';
 
-/** Our profiles are lowercase text; the database enum is uppercase. These maps convert both ways. */
+/** Nossos perfis são texto em minúsculas; o enum do banco é em maiúsculas. Estes mapas convertem nos dois sentidos. */
 export const TO_DB_PROFILE: Record<Profile, DbProfile> = {
   superuser: 'SUPERUSER',
   admin: 'ADMIN',

@@ -11,12 +11,24 @@ class MemoryOutbox implements OutboxRepository {
   private seq = 0;
 
   add(subject: string, now: Date, type = 'stock.movement.recorded'): OutboxRow {
-    const row = { id: `e${++this.seq}`, type, subject, clinicId: null, payload: { n: this.seq }, createdAt: new Date(now.getTime() + this.seq), attempts: 0, nextAttemptAt: now };
+    const row = {
+      id: `e${++this.seq}`,
+      type,
+      subject,
+      clinicId: null,
+      payload: { n: this.seq },
+      createdAt: new Date(now.getTime() + this.seq),
+      attempts: 0,
+      nextAttemptAt: now,
+    };
     this.rows.push(row);
     return row;
   }
   async findPending(limit: number) {
-    return this.rows.filter((r) => !r.publishedAt && !r.deadAt).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, limit);
+    return this.rows
+      .filter((r) => !r.publishedAt && !r.deadAt)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .slice(0, limit);
   }
   async markPublished(id: string, at: Date) {
     this.find(id).publishedAt = at;
@@ -69,7 +81,12 @@ describe('despachante do outbox', () => {
     const { repo, transport, dispatcher } = setup();
     repo.add('c1:i1', NOW, 'stock.alert.raised');
     await dispatcher.dispatchPending(NOW);
-    expect(transport.sent[0]).toMatchObject({ id: 'e1', type: 'stock.alert.raised', source: '/stock/v1', subject: 'c1:i1' });
+    expect(transport.sent[0]).toMatchObject({
+      id: 'e1',
+      type: 'stock.alert.raised',
+      source: '/stock/v1',
+      subject: 'c1:i1',
+    });
   });
 
   it('não reenvia o que já foi publicado', async () => {
