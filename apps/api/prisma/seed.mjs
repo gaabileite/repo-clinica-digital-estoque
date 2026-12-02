@@ -23,8 +23,8 @@ const civil = (n) => {
 };
 
 /**
- * IDs fixos das clínicas de demonstração: a execução isolada do web (apps/web/src/lib/dev-session.ts) já nasce
- * com uma sessão de desenvolvimento ligada a elas, sem precisar copiar IDs do banco.
+ * IDs fixos das clínicas de demonstração num banco novo. A execução isolada do web usa as clínicas que o banco tiver
+ * (GET /dev/clinics); estes IDs só valem como sessão inicial quando a API não responde (apps/web/src/lib/dev-session.ts).
  */
 const SEED_CLINIC_IDS = {
   odontologia: '0d0d0001-5eed-4000-8000-000000000001',
@@ -144,10 +144,9 @@ const CLINICS = [
 async function seedClinic(def) {
   let clinic = await prisma.clinic.findFirst({ where: { name: def.name } });
   if (!clinic) clinic = await prisma.clinic.create({ data: { id: def.id, name: def.name } });
-  const staleId = clinic.id !== def.id;
-  if (def.items.length === 0) return { name: def.name, items: 0, skipped: false, staleId };
+  if (def.items.length === 0) return { name: def.name, items: 0, skipped: false };
   if ((await prisma.item.count({ where: { clinicId: clinic.id } })) > 0)
-    return { name: def.name, items: 0, skipped: true, staleId };
+    return { name: def.name, items: 0, skipped: true };
 
   const categories = {};
   for (const name of new Set(def.items.map((i) => i.cat))) {
@@ -222,7 +221,7 @@ async function seedClinic(def) {
     }
   }
   await prisma.clinic.update({ where: { id: clinic.id }, data: { itemSeq: seq } });
-  return { name: def.name, items: seq, skipped: false, staleId };
+  return { name: def.name, items: seq, skipped: false };
 }
 
 async function main() {
@@ -232,19 +231,9 @@ async function main() {
   for (const user of DEV_USERS) {
     await prisma.userCache.upsert({ where: { id: user.id }, update: {}, create: { ...user, active: true } });
   }
-  let stale = false;
   for (const def of CLINICS) {
     const r = await seedClinic(def);
-    stale ||= r.staleId;
     console.log(`- ${r.name}: ${r.skipped ? 'já tinha dados, nada a fazer' : `${r.items} insumo(s)`}`);
-  }
-  if (stale) {
-    console.warn(
-      [
-        'Atenção: este banco tem clínicas de demonstração criadas antes dos IDs fixos do seed.',
-        'A sessão de desenvolvimento do web não vai enxergá-las. Para recriar o banco local do zero: pnpm db:reset',
-      ].join('\n'),
-    );
   }
   console.log('Seed concluído: parâmetros padrão, usuários de desenvolvimento e dados de demonstração.');
 }

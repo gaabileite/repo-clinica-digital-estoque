@@ -3,8 +3,11 @@
  * token do IAM. Vira os cabeçalhos x-dev-*, que a API só aceita com DEV_AUTH_ENABLED=true. Fora do modo de
  * desenvolvimento do Vite (build, shell) não existe sessão de desenvolvimento.
  *
- * Sem nada gravado no navegador, vale o Administrador nas duas clínicas de demonstração do seed, cujos IDs são
- * fixos (apps/api/prisma/seed.mjs). O seletor de perfil da execução isolada grava outra sessão.
+ * Ao abrir, `prepareDevSession` pergunta à API as clínicas ativas do banco local (GET /dev/clinics) e acerta a
+ * sessão: mantém as clínicas gravadas que existem e, se nenhuma existir (sessão nova ou banco trocado), usa as do
+ * banco. Assim funciona em qualquer banco local, sem `pnpm db:reset`. Sem resposta da API, vale a sessão gravada
+ * ou, sem nada gravado, o Administrador nas clínicas do seed (IDs fixos em apps/api/prisma/seed.mjs).
+ * A troca de perfil muda só usuário e perfil: as clínicas continuam as da sessão.
  */
 export type DevProfile = 'superuser' | 'admin' | 'warehouse' | 'budget-controller';
 
@@ -12,6 +15,14 @@ export interface DevSession {
   userId: string;
   profile: DevProfile;
   clinicIds: string[];
+  /** Nome de cada clínica, vindo do banco local; os seletores mostram o nome em vez do ID. */
+  clinicNames?: Record<string, string>;
+}
+
+/** Uma clínica ativa do banco local, como GET /dev/clinics devolve. */
+export interface DevClinic {
+  id: string;
+  name: string;
 }
 
 export const DEV_SESSION_KEY = 'estoque-dev-session';
@@ -48,23 +59,73 @@ function isDevSession(value: unknown): value is DevSession {
     typeof v.profile === 'string' &&
     PROFILES.has(v.profile) &&
     Array.isArray(v.clinicIds) &&
-    v.clinicIds.every((id) => typeof id === 'string')
+    v.clinicIds.every((id) => typeof id === 'string') &&
+    (v.clinicNames === undefined || (typeof v.clinicNames === 'object' && v.clinicNames !== null))
   );
+}
+
+/** A sessão gravada no navegador, ou nula se não há nenhuma válida. */
+function readSavedDevSession(): DevSession | null {
+  try {
+    const raw = localStorage.getItem(DEV_SESSION_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isDevSession(parsed) ? parsed : null;
+  } catch {
+    // Navegador sem armazenamento ou valor corrompido: é como não haver sessão.
+    return null;
+  }
 }
 
 /** A sessão gravada no navegador, ou a padrão; nula fora do modo de desenvolvimento. */
 export function readDevSession(): DevSession | null {
   if (!import.meta.env.DEV) return null;
+  return readSavedDevSession() ?? defaultDevSession();
+}
+
+/** Troca de perfil: muda usuário e perfil e mantém as clínicas (e os nomes) da sessão atual. */
+export function switchDevProfile(current: DevSession, profile: DevProfile): DevSession {
+  return { ...defaultDevSession(profile), clinicIds: current.clinicIds, clinicNames: current.clinicNames };
+}
+
+/**
+ * Acerta a sessão às clínicas que existem no banco local: mantém as gravadas que existem; se nenhuma existe, usa
+ * todas as do banco. Sem clínicas no banco, nada a acertar.
+ */
+export function reconcileDevSession(saved: DevSession | null, clinics: DevClinic[]): DevSession {
+  const base = saved ?? defaultDevSession();
+  if (clinics.length === 0) return base;
+  const existing = new Set(clinics.map((clinic) => clinic.id));
+  const kept = base.clinicIds.filter((id) => existing.has(id));
+  const chosen = saved && kept.length > 0 ? kept : clinics.map((clinic) => clinic.id);
+  return { ...base, clinicIds: chosen, clinicNames: Object.fromEntries(clinics.map((c) => [c.id, c.name])) };
+}
+
+/** GET /dev/clinics: clínicas ativas do banco local. A API só responde com DEV_AUTH_ENABLED=true. */
+export async function fetchDevClinics(): Promise<DevClinic[]> {
+  const response = await fetch('/api/v1/dev/clinics');
+  if (!response.ok) throw new Error(`GET /dev/clinics respondeu ${response.status}`);
+  const body: unknown = await response.json();
+  if (!Array.isArray(body)) throw new Error('GET /dev/clinics não devolveu uma lista');
+  return body.filter(
+    (c): c is DevClinic =>
+      typeof c === 'object' && c !== null && typeof c.id === 'string' && typeof c.name === 'string',
+  );
+}
+
+/**
+ * Chamada antes de desenhar a execução isolada: grava a sessão acertada às clínicas do banco local. Se a API não
+ * responder, não grava nada e vale a sessão de antes (ou a padrão).
+ */
+export async function prepareDevSession(fetchClinics: () => Promise<DevClinic[]> = fetchDevClinics): Promise<void> {
+  if (!import.meta.env.DEV) return;
+  let clinics: DevClinic[];
   try {
-    const raw = localStorage.getItem(DEV_SESSION_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (isDevSession(parsed)) return parsed;
-    }
+    clinics = await fetchClinics();
   } catch {
-    // Navegador sem armazenamento ou valor corrompido: segue com a sessão padrão.
+    return;
   }
-  return defaultDevSession();
+  saveDevSession(reconcileDevSession(readSavedDevSession(), clinics));
 }
 
 /** Grava a sessão escolhida. Devolve false se o navegador não deixou gravar. */
@@ -88,10 +149,11 @@ export function devClinicIds(): string[] {
 }
 
 /**
- * Nome da clínica para os seletores. A API ainda não expõe o nome das clínicas (só os IDs, em `/me/permissions`),
- * então só as clínicas de demonstração do seed ganham nome, e só em desenvolvimento; as demais mostram o ID.
+ * Nome da clínica para os seletores. A API do contrato ainda não expõe o nome das clínicas (só os IDs, em
+ * `/me/permissions`), então o nome só aparece em desenvolvimento: o do banco local, guardado na sessão, ou o das
+ * clínicas do seed. Fora disso, o ID.
  */
 export function clinicLabel(id: string): string {
   if (!import.meta.env.DEV) return id;
-  return SEED_CLINICS.find((clinic) => clinic.id === id)?.name ?? id;
+  return readDevSession()?.clinicNames?.[id] ?? SEED_CLINICS.find((clinic) => clinic.id === id)?.name ?? id;
 }

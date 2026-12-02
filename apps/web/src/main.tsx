@@ -5,7 +5,15 @@ import { App } from './App';
 import { BudgetPreviewContext } from './features/budget/preview-data';
 import { demoBudget } from './features/budget/demo-budget';
 import { createDemoInbox } from './features/notifications/demo-inbox';
-import { DEV_PROFILES, defaultDevSession, readDevSession, saveDevSession, type DevProfile } from './lib/dev-session';
+import {
+  DEV_PROFILES,
+  defaultDevSession,
+  prepareDevSession,
+  readDevSession,
+  saveDevSession,
+  switchDevProfile,
+  type DevProfile,
+} from './lib/dev-session';
 
 /** Quadro de teste da execução isolada; não é carregado pelo shell. */
 function StandaloneFrame() {
@@ -51,7 +59,7 @@ function StandaloneFrame() {
 function DevProfilePicker() {
   const current = readDevSession() ?? defaultDevSession();
   const switchProfile = (profile: DevProfile) => {
-    if (saveDevSession(defaultDevSession(profile))) window.location.reload();
+    if (saveDevSession(switchDevProfile(current, profile))) window.location.reload();
   };
   return (
     <label className="flex items-center gap-2">
@@ -71,8 +79,11 @@ function DevProfilePicker() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <StandaloneFrame />
-  </StrictMode>,
-);
+// No pnpm dev, acerta a sessão às clínicas do banco local antes de desenhar (fora dele, não faz nada).
+void prepareDevSession().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <StandaloneFrame />
+    </StrictMode>,
+  );
+});

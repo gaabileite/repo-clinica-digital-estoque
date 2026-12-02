@@ -19,8 +19,11 @@ import { PrismaService } from '../src/prisma/prisma.service';
 /** Exige login, mas nenhum escopo: só devolve os dados de quem chama. */
 const OPEN_TO_ANY_LOGGED_USER = ['GET me/permissions'];
 
-/** No login at all. */
-const PUBLIC = ['GET health/live', 'GET health/ready'];
+/**
+ * Sem login nenhum. Além das rotas de saúde, `GET dev/clinics`: só responde com DEV_AUTH_ENABLED=true (recusado em
+ * produção) e o web precisa dela antes de ter uma sessão de desenvolvimento.
+ */
+const PUBLIC = ['GET health/live', 'GET health/ready', 'GET dev/clinics'];
 
 /** POSTs que mudam o saldo e precisam exigir a Idempotency-Key (contrato, seção 2). */
 const MUST_BE_IDEMPOTENT = [
@@ -112,7 +115,7 @@ describe('route security (e2e, no database needed)', () => {
     expect(unprotected).toEqual([]);
   });
 
-  it('the only public routes are the health checks', () => {
+  it('the only public routes are the health checks and the development clinic list', () => {
     expect(
       routes
         .filter((r) => r.isPublic)
