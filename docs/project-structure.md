@@ -91,7 +91,7 @@ Configuração, banco e testes:
 | `prisma/migrations/20261126000000_receipt_reversal/migration.sql` | Estorno da nota (E-31): liga o lançamento de entrada à nota (`receiptId`) e guarda o contador de lançamentos do lote (`lotMovementCount`), que prova que o lote não foi movimentado depois da entrada; preenche os dois nas entradas já gravadas. |
 | `prisma/migrations/migration_lock.toml` | Trava o provedor de banco das migrations (PostgreSQL). Gerado pelo Prisma. |
 | `prisma/schema.prisma` | Esquema do banco: clínicas, insumos, lotes, livro de movimentações, notas, alertas, auditoria, outbox, fila de descarte e outros (19 tabelas). |
-| `prisma/seed.mjs` | Seed de desenvolvimento: parâmetros padrão, os usuários da sessão de desenvolvimento no cache de usuários e três clínicas com IDs fixos; Odontologia e Fisioterapia com categorias, insumos, lotes (inclusive um vencido e um a vencer) e movimentações coerentes com os saldos. Pode rodar de novo sem duplicar; avisa se o banco tem clínicas de demonstração com IDs antigos. |
+| `prisma/seed.mjs` | Seed de desenvolvimento: parâmetros padrão, os usuários da sessão de desenvolvimento no cache de usuários e três clínicas com IDs fixos; Odontologia e Fisioterapia com categorias, insumos, lotes (inclusive um vencido e um a vencer) e movimentações coerentes com os saldos. Pode rodar de novo sem duplicar. |
 | `test/*.e2e-spec.ts` | Testes e2e (ver a tabela abaixo). Os que dizem "banco" só rodam com `TEST_DATABASE_URL`, num banco com as migrations aplicadas; os demais simulam o banco. |
 | `tsconfig.build.json` | TypeScript do build: exclui os testes. |
 | `tsconfig.json` | TypeScript da API (decorators ligados, modo estrito). |
@@ -118,7 +118,8 @@ Testes e2e (`apps/api/test/`):
 | `access-by-profile.e2e-spec.ts` | Quem acessa cada rota por perfil e por clínica (banco simulado). |
 | `auth.e2e-spec.ts` | Autenticação pelo token do IAM: token válido, inválido e ausente (banco simulado). |
 | `catalog.e2e-spec.ts` | Banco: unidades, categorias e insumos (E-01 a E-08), com auditoria. |
-| `clinic-lock-deadlock.e2e-spec.ts` | Banco: entrada, devolução e estorno de nota concorrendo com a retirada no mesmo lote, sem deadlock. |
+| `clinic-lock-deadlock.e2e-spec.ts` | Banco: entrada, devolução e estorno de nota concorrendo com a retirada, sem deadlock; inclui entrada de dois lotes em ordem contrária à de validade contra retiradas pelos dois. |
+| `dev-clinics.e2e-spec.ts` | Banco: `GET /dev/clinics` lista só as clínicas ativas e dá 404 sem `DEV_AUTH_ENABLED`. |
 | `dashboard.e2e-spec.ts` | Quem acessa o painel e o consumo semanal (banco simulado). |
 | `entries-reversals-warnings.e2e-spec.ts` | Banco: avisos da retirada (RN-09, RN-10), estorno de saída (E-25), entrada (E-27) e nível crítico. |
 | `expired-lots-write-off.e2e-spec.ts` | Rota da baixa de lotes vencidos (E-23): permissão e corpo (banco simulado). |
@@ -205,12 +206,13 @@ Pastas de apoio:
 | `integrations/<módulo>/mock-<módulo>.adapter.ts` | Implementação simulada de cada interface, até o módulo existir; cada uma tem teste ao lado. |
 | `integrations/integrations.module.ts` | Liga cada interface à implementação simulada. |
 | `integrations/mock-ids.ts` | IDs fixos usados pelos adaptadores simulados. |
+| `dev/dev.controller.ts` | `GET /dev/clinics`: clínicas ativas do banco local para a sessão de desenvolvimento do web. Fora do contrato e do OpenAPI; só responde com `DEV_AUTH_ENABLED=true` (404 sem ela). |
 | `health/health.controller.ts` | `/health/live` e `/health/ready` (este confere o banco), sem autenticação. |
 | `prisma/prisma.module.ts` | Disponibiliza o acesso ao banco para toda a API. |
 | `prisma/prisma.service.ts` | Cliente do Prisma com conexão no início e desconexão no fim. |
 | `stock/availability.ts` | Disponibilidade para consumo e lote sugerido (E-14), pura; com teste ao lado. |
 | `stock/civil-date.ts` | Data civil no fuso das clínicas (America/Recife): "hoje", leitura e gravação das colunas DATE. |
-| `stock/lot-entry.ts` | `addToLot`: soma no lote do insumo com o código, ou o cria; recusa código existente com outra validade. Usado pela entrada, pela incorporação e pela devolução a lote novo. Com teste ao lado. |
+| `stock/lot-entry.ts` | `addToLot`: soma no lote do insumo com o código, ou o cria; recusa código existente com outra validade. Usado pela entrada, pela incorporação e pela devolução a lote novo. `lockExistingLots`: trava os lotes de uma entrada na ordem da retirada, contra deadlock. Com teste ao lado. |
 | `stock/consumption-profile.ts` | Médias de consumo de 30 dias, aprendida e dos últimos 14 dias, com o indicador de queda (RN-11); com teste ao lado. |
 | `stock/consumption-query.ts` | Consumo líquido no livro (consumo menos devoluções, sem estornados) e leitura de parâmetros numéricos. |
 | `stock/stock-metrics.ts` | Regras de leitura do estoque, puras: classifica os lotes (status pela antecedência do insumo, ordem FEFO, lote sugerido) e monta o saldo de um insumo (saldo utilizável, validade mais próxima, cobertura, nível crítico, situação). |
@@ -281,7 +283,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `lib/api-client/README.md` | Explica o cliente gerado. |
 | `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e os cabeçalhos da sessão de desenvolvimento). |
 | `lib/api-client/index.ts` | Funções de chamada da API, geradas pelo Orval. Não editar. |
-| `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*` (padrão: Administrador nas clínicas do seed), e o nome das clínicas do seed nos seletores. Fora do `pnpm dev` não existe. |
+| `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*`. Ao abrir, acerta as clínicas às do banco local (`GET /dev/clinics`); a troca de perfil mantém as clínicas. Também dá o nome das clínicas aos seletores. Fora do `pnpm dev` não existe. |
 | `lib/me-permissions.ts` | Chamada e tipo provisório de `/me/permissions` (E-50). |
 | `lib/shell-navigation.spec.ts` | Testes da leitura e montagem de caminhos. |
 | `lib/shell-navigation.ts` | Protocolo com o shell: eventos `mfe-navigated` e `shell-navigated` e caminhos `/supplies/<tela>`. |
