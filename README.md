@@ -41,7 +41,7 @@ Comandos úteis: `pnpm lint`, `pnpm format`, `pnpm typecheck`, `pnpm test`, `pnp
 ### Problemas comuns
 
 - **"A porta 3002 (ou 5175) já está em uso":** outro `pnpm dev` ainda está rodando, ou outro programa usa a porta. Encerre-o ou troque `API_PORT`/`WEB_PORT` no `.env`.
-- **Banco local de antes desta versão:** não precisa resetar. Ao abrir, o módulo pergunta à API as clínicas do banco (`GET /dev/clinics`, só com `DEV_AUTH_ENABLED=true`) e acerta a sessão: mantém as clínicas gravadas que existem e, se nenhuma existir, usa as do banco. `pnpm db:reset` continua disponível para recomeçar do zero.
+- **Banco local de antes desta versão:** não precisa resetar. Ao abrir, o módulo pergunta à API as clínicas do banco (`GET /dev/clinics`, só com `DEV_AUTH_ENABLED=true`) e acerta a sessão: mantém as clínicas gravadas que existem e, se nenhuma existir, usa as do banco. Se a API ainda estiver subindo, o módulo abre assim mesmo, tenta de novo por cerca de 45 s e recarrega a página uma vez quando as clínicas chegarem. `pnpm db:reset` continua disponível para recomeçar do zero.
 - **Sem Docker:** use um PostgreSQL 16 seu, ajuste `DATABASE_URL` (e `POSTGRES_*`) no `.env` e pule o `pnpm db:up`.
 - **"Versão incompatível do Node.js":** os scripts exigem Node 24 (`.nvmrc`); com nvm, `nvm use`.
 

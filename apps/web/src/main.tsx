@@ -8,10 +8,10 @@ import { createDemoInbox } from './features/notifications/demo-inbox';
 import {
   DEV_PROFILES,
   defaultDevSession,
-  prepareDevSession,
   readDevSession,
   saveDevSession,
   switchDevProfile,
+  syncDevSession,
   type DevProfile,
 } from './lib/dev-session';
 
@@ -79,11 +79,14 @@ function DevProfilePicker() {
   );
 }
 
-// No pnpm dev, acerta a sessão às clínicas do banco local antes de desenhar (fora dele, não faz nada).
-void prepareDevSession().finally(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <StandaloneFrame />
-    </StrictMode>,
-  );
+// No pnpm dev, acerta a sessão às clínicas do banco local; se a API subir depois do web, recarrega uma vez quando
+// as clínicas mudarem. Fora dele, só desenha.
+void syncDevSession({
+  onReady: () =>
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <StandaloneFrame />
+      </StrictMode>,
+    ),
+  onChangedAfterReady: () => window.location.reload(),
 });

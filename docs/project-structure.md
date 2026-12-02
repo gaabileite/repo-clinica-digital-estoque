@@ -283,7 +283,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `lib/api-client/README.md` | Explica o cliente gerado. |
 | `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e os cabeçalhos da sessão de desenvolvimento). |
 | `lib/api-client/index.ts` | Funções de chamada da API, geradas pelo Orval. Não editar. |
-| `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*`. Ao abrir, acerta as clínicas às do banco local (`GET /dev/clinics`); a troca de perfil mantém as clínicas. Também dá o nome das clínicas aos seletores. Fora do `pnpm dev` não existe. |
+| `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*`. Ao abrir, acerta as clínicas às do banco local (`GET /dev/clinics`), com tentativas limitadas se a API subir depois do web; a troca de perfil mantém as clínicas. Também dá o nome das clínicas aos seletores. Fora do `pnpm dev` não existe. |
 | `lib/me-permissions.ts` | Chamada e tipo provisório de `/me/permissions` (E-50). |
 | `lib/shell-navigation.spec.ts` | Testes da leitura e montagem de caminhos. |
 | `lib/shell-navigation.ts` | Protocolo com o shell: eventos `mfe-navigated` e `shell-navigated` e caminhos `/supplies/<tela>`. |

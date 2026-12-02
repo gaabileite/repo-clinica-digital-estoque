@@ -3,10 +3,11 @@
  * token do IAM. Vira os cabeçalhos x-dev-*, que a API só aceita com DEV_AUTH_ENABLED=true. Fora do modo de
  * desenvolvimento do Vite (build, shell) não existe sessão de desenvolvimento.
  *
- * Ao abrir, `prepareDevSession` pergunta à API as clínicas ativas do banco local (GET /dev/clinics) e acerta a
+ * Ao abrir, `syncDevSession` pergunta à API as clínicas ativas do banco local (GET /dev/clinics) e acerta a
  * sessão: mantém as clínicas gravadas que existem e, se nenhuma existir (sessão nova ou banco trocado), usa as do
- * banco. Assim funciona em qualquer banco local, sem `pnpm db:reset`. Sem resposta da API, vale a sessão gravada
- * ou, sem nada gravado, o Administrador nas clínicas do seed (IDs fixos em apps/api/prisma/seed.mjs).
+ * banco. Assim funciona em qualquer banco local, sem `pnpm db:reset`. Enquanto a API não responde, vale a sessão
+ * gravada ou, sem nada gravado, o Administrador nas clínicas do seed (IDs fixos em apps/api/prisma/seed.mjs); as
+ * tentativas continuam, com limite, e a sessão é acertada assim que a API responder.
  * A troca de perfil muda só usuário e perfil: as clínicas continuam as da sessão.
  */
 export type DevProfile = 'superuser' | 'admin' | 'warehouse' | 'budget-controller';
@@ -113,19 +114,57 @@ export async function fetchDevClinics(): Promise<DevClinic[]> {
   );
 }
 
+/** Tentativas de buscar as clínicas da API ao abrir: cobrem a API subindo depois do web no `pnpm dev`. */
+export const DEV_SYNC_ATTEMPTS = 8;
+
+/** Espera antes da próxima tentativa: 1 s, 2 s, 4 s, 8 s e depois 10 s (cerca de 45 s no total). */
+export const devSyncDelayMs = (failedAttempts: number): number => Math.min(1000 * 2 ** (failedAttempts - 1), 10_000);
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sameClinics = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+export interface DevSessionSync {
+  /** Desenha o módulo. Chamado uma vez: logo depois da primeira tentativa, tenha ela dado certo ou não. */
+  onReady: () => void;
+  /** A API respondeu depois de o módulo já estar na tela e as clínicas da sessão mudaram (o main.tsx recarrega). */
+  onChangedAfterReady: () => void;
+  fetchClinics?: () => Promise<DevClinic[]>;
+  attempts?: number;
+  wait?: (ms: number) => Promise<void>;
+}
+
 /**
- * Chamada antes de desenhar a execução isolada: grava a sessão acertada às clínicas do banco local. Se a API não
- * responder, não grava nada e vale a sessão de antes (ou a padrão).
+ * Acerta a sessão às clínicas do banco local ao abrir a execução isolada. A primeira tentativa decide o que aparece
+ * na tela: se a API ainda não subiu, o módulo abre com a sessão de antes (ou a padrão) e as tentativas seguem em
+ * segundo plano, com espera crescente e limite. Quando a API responde, a sessão acertada é gravada; se as clínicas
+ * mudaram, `onChangedAfterReady` avisa, para as consultas já feitas com os IDs antigos não ficarem na tela.
+ * Fora do modo de desenvolvimento, só desenha.
  */
-export async function prepareDevSession(fetchClinics: () => Promise<DevClinic[]> = fetchDevClinics): Promise<void> {
-  if (!import.meta.env.DEV) return;
-  let clinics: DevClinic[];
-  try {
-    clinics = await fetchClinics();
-  } catch {
+export async function syncDevSession({
+  onReady,
+  onChangedAfterReady,
+  fetchClinics = fetchDevClinics,
+  attempts = DEV_SYNC_ATTEMPTS,
+  wait = sleep,
+}: DevSessionSync): Promise<void> {
+  if (!import.meta.env.DEV) {
+    onReady();
     return;
   }
-  saveDevSession(reconcileDevSession(readSavedDevSession(), clinics));
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const clinics = await fetchClinics();
+      const before = readDevSession() ?? defaultDevSession();
+      const after = reconcileDevSession(readSavedDevSession(), clinics);
+      saveDevSession(after);
+      if (attempt === 1) onReady();
+      else if (!sameClinics(before.clinicIds, after.clinicIds)) onChangedAfterReady();
+      return;
+    } catch {
+      if (attempt === 1) onReady();
+      if (attempt < attempts) await wait(devSyncDelayMs(attempt));
+    }
+  }
 }
 
 /** Grava a sessão escolhida. Devolve false se o navegador não deixou gravar. */

@@ -3,12 +3,14 @@ import {
   clinicLabel,
   defaultDevSession,
   DEV_SESSION_KEY,
-  prepareDevSession,
   readDevSession,
   reconcileDevSession,
   saveDevSession,
   SEED_CLINICS,
   switchDevProfile,
+  syncDevSession,
+  DEV_SYNC_ATTEMPTS,
+  devSyncDelayMs,
 } from './dev-session';
 
 /** localStorage em memória: os testes do web rodam em ambiente node. */
@@ -95,18 +97,65 @@ describe('sessão de desenvolvimento', () => {
       expect(reconcileDevSession(null, [])).toEqual(defaultDevSession());
     });
 
-    it('ao abrir, grava a sessão acertada e passa a mostrar o nome das clínicas do banco', async () => {
-      await prepareDevSession(async () => BANCO);
+    /** Sincronização com a API: registra o que aconteceu, sem esperar de verdade entre as tentativas. */
+    function run(fetchClinics: () => Promise<typeof BANCO>) {
+      const calls = { ready: 0, changed: 0, waits: [] as number[] };
+      const done = syncDevSession({
+        fetchClinics,
+        onReady: () => (calls.ready += 1),
+        onChangedAfterReady: () => (calls.changed += 1),
+        wait: async (ms) => void calls.waits.push(ms),
+      });
+      return { calls, done };
+    }
+    const failsThen = (failures: number) => {
+      let n = 0;
+      return async () => {
+        n += 1;
+        if (n <= failures) throw new Error('API ainda subindo');
+        return BANCO;
+      };
+    };
+
+    it('API no ar ao abrir: grava a sessão acertada, desenha uma vez e não recarrega', async () => {
+      const { calls, done } = run(async () => BANCO);
+      await done;
+      expect(calls).toEqual({ ready: 1, changed: 0, waits: [] });
       expect(readDevSession()?.clinicIds).toEqual(BANCO.map((c) => c.id));
       expect(clinicLabel(BANCO[0].id)).toBe('Odontologia (banco antigo)');
     });
 
-    it('sem resposta da API, não grava nada e segue com a sessão de antes', async () => {
+    it('API sobe depois do web: desenha com a sessão padrão, tenta de novo e avisa a mudança quando ela responde', async () => {
+      const { calls, done } = run(failsThen(1));
+      await done;
+      expect(calls).toEqual({ ready: 1, changed: 1, waits: [1000] });
+      expect(readDevSession()?.clinicIds).toEqual(BANCO.map((c) => c.id));
+    });
+
+    it('resposta tardia com as mesmas clínicas da sessão: não recarrega à toa', async () => {
+      saveDevSession({ ...defaultDevSession(), clinicIds: BANCO.map((c) => c.id) });
+      const { calls, done } = run(failsThen(2));
+      await done;
+      expect(calls).toEqual({ ready: 1, changed: 0, waits: [1000, 2000] });
+    });
+
+    it('API nunca responde: tenta um número limitado de vezes, desenha uma vez e não grava nada', async () => {
       saveDevSession(defaultDevSession('warehouse'));
-      await prepareDevSession(async () => {
+      let tries = 0;
+      const { calls, done } = run(async () => {
+        tries += 1;
         throw new Error('API fora do ar');
       });
+      await done;
+      expect(tries).toBe(DEV_SYNC_ATTEMPTS);
+      expect(calls.ready).toBe(1);
+      expect(calls.changed).toBe(0);
+      expect(calls.waits).toEqual([1000, 2000, 4000, 8000, 10000, 10000, 10000]);
       expect(readDevSession()).toEqual(defaultDevSession('warehouse'));
+    });
+
+    it('a espera entre tentativas cresce e para em 10 s', () => {
+      expect([1, 2, 3, 4, 5, 9].map(devSyncDelayMs)).toEqual([1000, 2000, 4000, 8000, 10000, 10000]);
     });
   });
 });
