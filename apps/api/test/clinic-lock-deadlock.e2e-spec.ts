@@ -16,8 +16,13 @@ import { PrismaService } from '../src/prisma/prisma.service';
  */
 const url = process.env.TEST_DATABASE_URL;
 const RUNS = 5;
+/** O ciclo entre lotes depende do encontro das duas transações: mais rodadas para o teste pegá-lo. */
+const MULTI_LOT_RUNS = 30;
 const farDate = () => new Date(Date.UTC(new Date().getUTCFullYear() + 2, 5, 1));
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** A data civil de um instante, como a coluna DATE guarda (meia-noite UTC). */
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const civil = (d: Date) => new Date(`${iso(d)}T00:00:00.000Z`);
 
 describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e, banco real)', () => {
   let app: INestApplication;
@@ -118,6 +123,33 @@ describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e,
       expect([entry.status, out.status]).toEqual([201, 201]);
     }
   }, 60_000);
+
+  it('entrada com dois lotes em ordem contrária à validade e retirada pelos dois lotes: sem deadlock', async () => {
+    // A retirada trava os lotes por validade (PERTO antes de LONGE). A nota lista LONGE antes de PERTO: se a entrada
+    // travasse na ordem das linhas, cada uma seguraria um lote e esperaria o outro.
+    const near = () => new Date(Date.now() + 100 * 864e5);
+    const failures: number[] = [];
+    for (let i = 0; i < MULTI_LOT_RUNS; i += 1) {
+      const { code, lot } = await newItemWithLot('LONGE');
+      await prisma.lot.create({
+        data: { clinicId, itemId: lot.itemId, lotCode: 'PERTO', expiresOn: civil(near()), quantity: '3' },
+      });
+      const [entry, out] = await Promise.all([
+        post('/receipts', {
+          origin: 'central-warehouse',
+          lines: [
+            { code, receivedQuantity: '5', lotCode: 'LONGE', expiresOn: iso(farDate()) },
+            { code, receivedQuantity: '5', lotCode: 'PERTO', expiresOn: iso(civil(near())) },
+          ],
+        }),
+        // 5 unidades: 3 do lote PERTO e 2 do LONGE, então a retirada trava os dois. O atraso varia a cada rodada
+        // para varrer a janela em que a entrada já travou um lote e ainda não chegou ao outro.
+        sleep(i % 15).then(() => post('/withdrawals', { code, quantity: '5', kind: 'consumption' })),
+      ]);
+      failures.push(...[entry.status, out.status].filter((status) => status !== 201));
+    }
+    expect(failures).toEqual([]);
+  }, 120_000);
 
   it('devolução no lote e retirada ao mesmo tempo: nenhuma das duas dá erro 500', async () => {
     for (let i = 0; i < RUNS; i += 1) {

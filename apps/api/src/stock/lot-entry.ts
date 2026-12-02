@@ -1,5 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type { Decimal } from '../domain';
 import { civilToDateColumn, dateColumnToCivil } from './civil-date';
 
@@ -52,4 +52,26 @@ export async function addToLot(
   }
   await tx.lot.update({ where: { id: existing.id }, data: { quantity: { increment: quantity.toFixed(3) } } });
   return { lotId: existing.id, created: false };
+}
+
+/**
+ * Trava, antes de somar, os lotes já existentes que uma entrada de várias linhas vai tocar, na mesma ordem da
+ * retirada e do estorno de nota (validade, sem validade por último, e depois id). Sem isso a entrada travava na
+ * ordem das linhas da nota: com dois lotes do mesmo insumo em ordem contrária à de validade, entrada e retirada
+ * podiam segurar um lote cada e esperar o outro (deadlock, erro 500). Lotes que ainda não existem não precisam de
+ * trava: a retirada não os enxerga, e a trava da clínica impede duas entradas de criá-los ao mesmo tempo.
+ */
+export async function lockExistingLots(
+  tx: Prisma.TransactionClient,
+  clinicId: string,
+  entries: Array<{ itemId: string; lotCode: string }>,
+): Promise<void> {
+  if (entries.length === 0) return;
+  const pairs = Prisma.join(entries.map((e) => Prisma.sql`(${e.itemId}::uuid, ${e.lotCode})`));
+  await tx.$queryRaw(Prisma.sql`
+    SELECT id FROM lots
+    WHERE "clinicId" = ${clinicId}::uuid AND ("itemId", "lotCode") IN (${pairs})
+    ORDER BY "expiresOn" ASC NULLS LAST, id
+    FOR UPDATE
+  `);
 }

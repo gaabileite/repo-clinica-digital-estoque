@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { dec } from '../domain';
-import { addToLot } from './lot-entry';
+import { addToLot, lockExistingLots } from './lot-entry';
 
 const entry = { clinicId: 'c1', itemId: 'i1', lotCode: 'L-1', expiresOn: '2027-03-01', quantity: dec('2.5') };
 
@@ -56,5 +56,26 @@ describe('addToLot', () => {
     });
     expect(lot.update).not.toHaveBeenCalled();
     expect(lot.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('lockExistingLots', () => {
+  it('trava os lotes da entrada numa consulta só, na ordem da retirada (validade, sem validade por último, id)', async () => {
+    const $queryRaw = vi.fn().mockResolvedValue([]);
+    const tx = { $queryRaw } as unknown as Prisma.TransactionClient;
+    await lockExistingLots(tx, 'c1', [
+      { itemId: 'i1', lotCode: 'LONGE' },
+      { itemId: 'i1', lotCode: 'PERTO' },
+    ]);
+    expect($queryRaw).toHaveBeenCalledTimes(1);
+    const sql = $queryRaw.mock.calls[0][0] as { sql: string; values: unknown[] };
+    expect(sql.sql).toMatch(/ORDER BY "expiresOn" ASC NULLS LAST, id\s+FOR UPDATE/);
+    expect(sql.values).toEqual(['c1', 'i1', 'LONGE', 'i1', 'PERTO']);
+  });
+
+  it('não consulta nada quando a entrada não tem linhas', async () => {
+    const $queryRaw = vi.fn();
+    await lockExistingLots({ $queryRaw } as unknown as Prisma.TransactionClient, 'c1', []);
+    expect($queryRaw).not.toHaveBeenCalled();
   });
 });

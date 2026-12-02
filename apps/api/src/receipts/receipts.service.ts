@@ -12,7 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { civilToDateColumn as civilDate, civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
 import { CreateReceiptDto, type ReceiptOrigin } from './dto/create-receipt.dto';
 import type { ReceiptDto, ReceiptLineResultDto } from './dto/receipt-response.dto';
-import { addToLot } from '../stock/lot-entry';
+import { addToLot, lockExistingLots } from '../stock/lot-entry';
 import { validateReceiptHeader, validateReceiptLine, type FieldErrors } from './receipt-rules';
 
 const toDbOrigin = (origin: ReceiptOrigin): DbReceiptOrigin =>
@@ -70,6 +70,12 @@ export class ReceiptsService {
       // catalogTransaction trava a clínica: as entradas dela andam uma por vez (número da nota e criação de lotes).
       return await catalogTransaction(this.prisma, clinicId, async (tx) => {
         const resolved = await this.resolveLines(tx, clinicId, body.lines);
+        // Mesma ordem de trava da retirada, antes de somar nos lotes: as duas nunca se esperam em ciclo.
+        await lockExistingLots(
+          tx,
+          clinicId,
+          resolved.map(({ item, lotCode }) => ({ itemId: item.id, lotCode })),
+        );
 
         const clinic = await tx.clinic.update({
           where: { id: clinicId },
