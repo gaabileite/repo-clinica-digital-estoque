@@ -10,6 +10,7 @@ import {
   useOperationLots,
   validQuantity,
 } from '@/features/stock/operation';
+import { ItemCodeField } from '@/features/stock/item-code-field';
 import { useReturn } from './api';
 
 export function ReturnsPage() {
@@ -73,20 +74,16 @@ function ReturnForm({ clinicId }: { clinicId: string }) {
   return (
     <form onSubmit={submit} className="max-w-2xl rounded-xl border border-line bg-surface p-5">
       <fieldset disabled={mutation.isPending} className="space-y-4">
-        <label className="block text-sm font-medium">
-          Código do insumo
-          <input
-            className={inputClass}
-            required
-            value={code}
-            placeholder="INS-0001"
-            onChange={(event) => {
-              setCode(event.target.value);
-              setLotId('');
-              setNotice('');
-            }}
-          />
-        </label>
+        <ItemCodeField
+          clinicId={clinicId}
+          value={code}
+          required
+          onChange={(value) => {
+            setCode(value);
+            setLotId('');
+            setNotice('');
+          }}
+        />
         <OperationItemStatus query={item} />
         <label className="block text-sm font-medium">
           Quantidade

@@ -10,6 +10,7 @@ import {
   useOperationLots,
   validQuantity,
 } from '@/features/stock/operation';
+import { ItemCodeField } from '@/features/stock/item-code-field';
 import type { AvailabilityDto, WithdrawalDto } from '@/lib/api-client/models';
 import { useAvailability, useWithdrawal } from './api';
 import { UndoWithdrawal } from './UndoWithdrawal';
@@ -70,20 +71,16 @@ function WithdrawalForm({ clinicId }: { clinicId: string }) {
       )}
       <form onSubmit={submit} className="max-w-2xl rounded-xl border border-line bg-surface p-5">
         <fieldset disabled={mutation.isPending} className="space-y-4">
-          <label className="block text-sm font-medium">
-            Código do insumo
-            <input
-              className={inputClass}
-              value={code}
-              required
-              onChange={(event) => {
-                setCode(event.target.value);
-                setLotId('');
-                setNotice('');
-              }}
-              placeholder="INS-0001"
-            />
-          </label>
+          <ItemCodeField
+            clinicId={clinicId}
+            value={code}
+            required
+            onChange={(value) => {
+              setCode(value);
+              setLotId('');
+              setNotice('');
+            }}
+          />
           <OperationItemStatus query={item} />
           {item.data && !item.data.active && <p role="alert">Insumo inativo.</p>}
           <label className="block text-sm font-medium">
