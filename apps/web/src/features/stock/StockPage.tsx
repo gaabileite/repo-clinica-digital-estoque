@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { HelpCircle, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type { StockControllerBalancesParams } from '@/lib/api-client/models';
 import { clinicLabel, devClinicIds } from '@/lib/dev-session';
 import { getMePermissions } from '@/lib/me-permissions';
@@ -149,7 +149,6 @@ function StockContent() {
   const [temperature, setTemperature] = useState<StockControllerBalancesParams['temperature']>();
   const [sort, setSort] = useState<NonNullable<StockControllerBalancesParams['sort']>>('name');
   const [selected, setSelected] = useState<StockItem | null>(null);
-  const [showHelp, setShowHelp] = useState(false);
   const deferredSearch = useDeferredValue(search.trim());
   const params = useMemo<StockControllerBalancesParams>(
     () => ({
@@ -190,27 +189,8 @@ function StockContent() {
     <>
       <PageHeader
         title="Estoque"
-        actions={
-          <button
-            type="button"
-            className={buttonClass}
-            aria-expanded={showHelp}
-            onClick={() => setShowHelp((value) => !value)}
-          >
-            <HelpCircle aria-hidden="true" size={16} className="mr-2 inline" />
-            Como ler o nível crítico
-          </button>
-        }
+        subtitle="Nível crítico de 0 a 10: de 0 a 4, adequado; de 5 a 6, repor em breve; de 7 a 10, crítico. O cálculo considera saldo utilizável, consumo e tempo de reposição."
       />
-      {showHelp && (
-        <section className="mb-4 rounded-xl border border-line bg-surface-muted p-4 text-sm text-body">
-          <h2 className="font-semibold text-heading">Nível crítico: de 0 a 10</h2>
-          <p>
-            De 0 a 4: adequado. De 5 a 6: repor em breve. De 7 a 10: crítico. O cálculo considera saldo utilizável,
-            consumo e tempo de reposição.
-          </p>
-        </section>
-      )}
       {clinicIds.length > 1 && (
         <label className="mb-4 block max-w-xs text-sm text-muted">
           Clínica
