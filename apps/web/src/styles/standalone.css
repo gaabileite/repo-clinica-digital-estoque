@@ -1,4 +1,5 @@
 /* Só para a execução isolada (pnpm web:dev). Copiado de apps/web/src/index.css do shell. */
+@layer theme, base, components, utilities; /* mesma ordem de module.css; veja lá o porquê */
 @import 'tailwindcss/preflight.css' layer(base);
 
 @layer base {

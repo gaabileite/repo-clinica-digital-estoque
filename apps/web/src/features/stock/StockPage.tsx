@@ -4,7 +4,7 @@ import { Search, X } from 'lucide-react';
 import type { StockControllerBalancesParams } from '@/lib/api-client/models';
 import { clinicLabel, devClinicIds } from '@/lib/dev-session';
 import { getMePermissions } from '@/lib/me-permissions';
-import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, PageHeader, dialogBackdropClass } from '@/components/ui';
 import { useStock, useStockCategories, useStockLots, type StockItem, type StockLot } from './api';
 
 const fieldClass =
@@ -54,7 +54,7 @@ function LotsDialog({ item, clinicId, onClose }: { item: StockItem; clinicId: st
       ref={ref}
       onCancel={onClose}
       aria-labelledby="stock-lots-title"
-      className="mx-auto my-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-surface p-5 text-body shadow-xl backdrop:bg-black/60"
+      className={`mx-auto my-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-surface p-5 text-body shadow-xl ${dialogBackdropClass}`}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>

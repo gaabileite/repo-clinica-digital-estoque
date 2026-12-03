@@ -279,8 +279,9 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `app/permissions.spec.ts` | Testes das regras de acesso às telas. |
 | `app/routes.spec.ts` | Testes do registro de telas. |
 | `app/routes.ts` | Registro das telas: URL, rótulo, componente e escopo exigido. |
+| `components/ui/dialog.ts` | Fundo escurecido e desfocado das janelas que abrem no centro da tela. |
 | `components/ui/index.ts` | Reexporta os componentes de interface. |
-| `components/ui/page-header.tsx` | Cabeçalho de página no padrão do shell. |
+| `components/ui/page-header.tsx` | Cabeçalho de página no padrão do shell, com subtítulo opcional. |
 | `components/ui/state-feedback.tsx` | Estados vazio, carregando e erro no padrão do shell. |
 | `lib/api-client/README.md` | Explica o cliente gerado. |
 | `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e os cabeçalhos da sessão de desenvolvimento). |

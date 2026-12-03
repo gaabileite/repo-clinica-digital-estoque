@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type PropsWithChildren } from 'react';
 import { X } from 'lucide-react';
+import { dialogBackdropClass } from '@/components/ui';
 
 export const catalogInputClass =
   'min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body disabled:opacity-60';
@@ -35,7 +36,7 @@ export function CatalogDialog({
       ref={ref}
       aria-labelledby={titleId}
       aria-busy={busy}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-body shadow-xl backdrop:bg-black/50"
+      className={`m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-body shadow-xl ${dialogBackdropClass}`}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();

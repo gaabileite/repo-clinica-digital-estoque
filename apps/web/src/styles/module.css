@@ -4,6 +4,12 @@
  * as cores e o tema (classe .dark em <html>) vêm do próprio shell.
  * O bloco @theme abaixo é copiado de apps/web/src/index.css do shell: mantenha em sincronia.
  */
+/*
+ * Ordem fixa das camadas, igual à do Tailwind. Vale a primeira declaração que o navegador vê; sem ela, a ordem saía da
+ * ordem de carregamento dos arquivos, e no build isolado o preflight (base) chegava depois dos utilitários e zerava
+ * margens e espaçamentos (janelas fora do centro, telas sem respiro).
+ */
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
