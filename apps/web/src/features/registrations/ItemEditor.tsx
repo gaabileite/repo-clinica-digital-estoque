@@ -10,8 +10,16 @@ import {
   type ItemCategory,
   type ItemDetail,
 } from './api';
-import { CatalogDialog, catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './CatalogDialog';
+import {
+  CatalogDialog,
+  CatalogDialogClose,
+  catalogButtonClass,
+  catalogDangerClass,
+  catalogInputClass,
+  catalogPrimaryClass,
+} from './CatalogDialog';
 import { initialItemValues, toItemPayload, validateItemForm } from './item-form';
+import { StatusDialog } from './StatusDialog';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -28,6 +36,8 @@ interface ItemEditorProps {
   itemId?: string;
   onClose: () => void;
   onSaved: () => void;
+  /** O insumo foi inativado ou reativado pela confirmação aberta de dentro da edição. */
+  onStatusChanged: () => void;
 }
 
 export function ItemEditor(props: ItemEditorProps) {
@@ -68,6 +78,7 @@ function ItemForm({
   detail,
   onClose,
   onSaved,
+  onStatusChanged,
   onReload,
 }: ItemEditorProps & { detail?: ItemDetail; onReload?: () => void }) {
   const item = detail?.item;
@@ -76,6 +87,7 @@ function ItemForm({
   const mutation = useCatalogChange(clinicId);
   const [values, setValues] = useState(() => initialItemValues(item));
   const [validation, setValidation] = useState<Record<string, string>>({});
+  const [confirmingStatus, setConfirmingStatus] = useState(false);
   const errors = { ...catalogFieldErrors(mutation.error), ...validation };
   const conflict = mutation.error instanceof ApiError && mutation.error.status === 412;
   const availableCategories = categories.filter((category) => category.active || category.id === item?.categoryId);
@@ -275,24 +287,50 @@ function ItemForm({
             />
           )}
         </div>
-        <div className="flex flex-wrap justify-end gap-3 border-t border-line px-5 py-4">
-          <button type="button" className={catalogButtonClass} onClick={onClose} disabled={mutation.isPending}>
-            Cancelar
-          </button>
-          {conflict && (
-            <button type="button" className={catalogButtonClass} onClick={onReload}>
-              Recarregar dados
+        {/* Inativar fica à esquerda, longe de Salvar (à direita), para não ser clicado por engano. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
+          {item ? (
+            <button
+              type="button"
+              className={item.active ? catalogDangerClass : catalogButtonClass}
+              disabled={mutation.isPending}
+              onClick={() => setConfirmingStatus(true)}
+            >
+              {item.active ? 'Inativar insumo…' : 'Reativar insumo…'}
             </button>
+          ) : (
+            <span />
           )}
-          <button
-            type="submit"
-            className={catalogPrimaryClass}
-            disabled={mutation.isPending || units.isPending || units.isError || !availableCategories.length || conflict}
-          >
-            {mutation.isPending ? 'Salvando...' : 'Salvar insumo'}
-          </button>
+          <div className="flex flex-wrap justify-end gap-3">
+            <CatalogDialogClose className={catalogButtonClass} disabled={mutation.isPending}>
+              Cancelar
+            </CatalogDialogClose>
+            {conflict && (
+              <button type="button" className={catalogButtonClass} onClick={onReload}>
+                Recarregar dados
+              </button>
+            )}
+            <button
+              type="submit"
+              className={catalogPrimaryClass}
+              disabled={
+                mutation.isPending || units.isPending || units.isError || !availableCategories.length || conflict
+              }
+            >
+              {mutation.isPending ? 'Salvando...' : 'Salvar insumo'}
+            </button>
+          </div>
         </div>
       </form>
+      {/* A confirmação abre por cima da edição: Cancelar volta para a edição sem perder o que foi digitado. */}
+      {confirmingStatus && item && (
+        <StatusDialog
+          clinicId={clinicId}
+          target={{ kind: 'item', value: item }}
+          onClose={() => setConfirmingStatus(false)}
+          onSaved={onStatusChanged}
+        />
+      )}
     </CatalogDialog>
   );
 }

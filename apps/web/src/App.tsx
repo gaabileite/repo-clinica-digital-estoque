@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from './components/ui';
 import { ApiError } from './lib/api-client/custom-fetch';
 import { getMePermissions } from './lib/me-permissions';
 import { useShellPage } from './lib/use-shell-page';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { NotificationInboxContext, type NotificationInbox } from './features/notifications/api';
 import { NotificationBell } from './features/notifications/NotificationBell';
 
@@ -16,12 +16,18 @@ interface AppProps {
   standalone?: boolean;
   permissions?: readonly Permission[];
   notificationInbox?: NotificationInbox;
+  /**
+   * Execução isolada, logo depois de uma troca de perfil: se o novo perfil não acessa a tela atual, vai para o Painel
+   * em vez de mostrar "Acesso restrito". Vale só para a primeira vez que a sessão carrega; depois, um endereço não
+   * permitido mostra "Acesso restrito" como sempre.
+   */
+  homeIfRestricted?: boolean;
 }
 
 export function App(props: AppProps) {
   return (
     <ModuleProviders>
-      <section aria-label="Estoque e insumos">
+      <section aria-label="Estoque e insumos" data-estoque-module="">
         <NotificationInboxContext.Provider value={props.notificationInbox}>
           <ModuleContent {...props} />
         </NotificationInboxContext.Provider>
@@ -30,7 +36,7 @@ export function App(props: AppProps) {
   );
 }
 
-function ModuleContent({ standalone = false, permissions }: AppProps) {
+function ModuleContent({ standalone = false, permissions, homeIfRestricted = false }: AppProps) {
   const { page, go } = useShellPage(standalone);
   const hasNotificationInbox = useContext(NotificationInboxContext) !== undefined;
   const query = useQuery({
@@ -50,6 +56,26 @@ function ModuleContent({ standalone = false, permissions }: AppProps) {
       go('budget');
     }
   }, [go, shouldOpenBudget]);
+
+  const current = shouldOpenBudget ? pageById('budget') : requestedPage;
+  const grantedPermissions = permissions ?? query.data?.permissions ?? [];
+  const canOpenSettings = query.data?.profile === 'superuser' && hasPermission(grantedPermissions, 'stock:admin');
+  const canShowNotifications =
+    !isBudgetController && current.id !== 'budget' && hasPermission(grantedPermissions, 'stock:read');
+  const canAccess =
+    current.id === 'notifications'
+      ? canShowNotifications
+      : (current.id !== 'settings' || canOpenSettings) && hasPermission(grantedPermissions, current.permission);
+
+  // Depois de uma troca de perfil, decide uma única vez, assim que a sessão carrega. O Painel do Controlador já abre a
+  // Visão orçamentária (efeito acima).
+  const sessionReady = permissions !== undefined || query.isSuccess;
+  const restrictionChecked = useRef(false);
+  useEffect(() => {
+    if (!homeIfRestricted || !sessionReady || restrictionChecked.current) return;
+    restrictionChecked.current = true;
+    if (!canAccess && current.id !== '') go('');
+  }, [homeIfRestricted, sessionReady, canAccess, current.id, go]);
 
   if (permissions === undefined) {
     if (query.isPending || (query.isError && query.isFetching)) {
@@ -77,10 +103,7 @@ function ModuleContent({ standalone = false, permissions }: AppProps) {
     }
   }
 
-  const current = shouldOpenBudget ? pageById('budget') : requestedPage;
   const Page = current.component;
-  const grantedPermissions = permissions ?? query.data?.permissions ?? [];
-  const canOpenSettings = query.data?.profile === 'superuser' && hasPermission(grantedPermissions, 'stock:admin');
 
   const nav = PAGES.filter(
     (p) =>
@@ -89,13 +112,6 @@ function ModuleContent({ standalone = false, permissions }: AppProps) {
       (!isBudgetController || p.id !== '') &&
       hasPermission(grantedPermissions, p.permission),
   );
-
-  const canShowNotifications =
-    !isBudgetController && current.id !== 'budget' && hasPermission(grantedPermissions, 'stock:read');
-  const canAccess =
-    current.id === 'notifications'
-      ? canShowNotifications
-      : (current.id !== 'settings' || canOpenSettings) && hasPermission(grantedPermissions, current.permission);
 
   return (
     <ModuleSessionContext.Provider
@@ -114,14 +130,17 @@ function ModuleContent({ standalone = false, permissions }: AppProps) {
         )}
       </div>
 
-      {canAccess ? (
-        <Page />
-      ) : (
-        <div role="status">
-          <h1>Acesso restrito</h1>
-          <p>Você não possui permissão para acessar esta página.</p>
-        </div>
-      )}
+      {/* A chave recria o bloco a cada troca de seção, e a nova tela entra com a animação. */}
+      <div key={current.id} className="anim-rise-in">
+        {canAccess ? (
+          <Page />
+        ) : (
+          <div role="status">
+            <h1>Acesso restrito</h1>
+            <p>Você não possui permissão para acessar esta página.</p>
+          </div>
+        )}
+      </div>
     </ModuleSessionContext.Provider>
   );
 }

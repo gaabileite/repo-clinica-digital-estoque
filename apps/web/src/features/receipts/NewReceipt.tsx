@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { ErrorState } from '@/components/ui';
-import { itemsControllerList } from '@/lib/api-client';
 import type { CreateReceiptDto } from '@/lib/api-client/models';
 import { recifeCivilDate } from '@/lib/civil-date';
 import { inputClass, submitClass, validQuantity, operationError } from '@/features/stock/operation';
+import { findItem, useItemCatalog } from '@/features/stock/item-catalog';
+import { ItemCodeField } from '@/features/stock/item-code-field';
 import { catalogButtonClass } from '@/features/registrations/CatalogDialog';
 import { originLabels } from './note-model';
 import { useCreateReceipt } from './api';
@@ -24,21 +24,9 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
   const [nextId, setNextId] = useState(1);
   const [notice, setNotice] = useState('');
   const create = useCreateReceipt(clinicId);
-  const items = useQueries({
-    queries: lines.map((line) => ({
-      queryKey: ['stock', 'operation-item', clinicId, line.code.trim().toUpperCase()],
-      enabled: Boolean(line.code.trim()),
-      retry: false,
-      queryFn: async ({ signal }: { signal: AbortSignal }) => {
-        const code = line.code.trim().toUpperCase();
-        return (
-          (await itemsControllerList(clinicId, { code, active: 'all', limit: 1 }, { signal })).data.data.find(
-            (item) => item.code === code,
-          ) ?? null
-        );
-      },
-    })),
-  });
+  // Insumo de cada linha, tirado da lista de insumos da clínica (uma consulta para a tela, não uma por letra).
+  const catalog = useItemCatalog(clinicId);
+  const items = lines.map((line) => (catalog.data ? findItem(catalog.data, line.code) : null));
   const donation = origin === 'external-donation';
   const headerValid = Boolean(
     receivedOn &&
@@ -48,11 +36,9 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
       (origin !== 'other' || description.trim()),
   );
   const linesValid = lines.every((line, index) => {
-    const item = items[index].data;
+    const item = items[index];
     return Boolean(
       item?.active &&
-        !items[index].isFetching &&
-        !items[index].isError &&
         validQuantity(line.quantity) &&
         (!item.tracksLotAndExpiry || (line.lotCode.trim() && line.expiresOn)),
     );
@@ -73,9 +59,9 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
         ...(donation ? { donorLetterFileId: donorLetterFileId.trim() } : orderedOn ? { orderedOn } : {}),
         ...(proofFileId.trim() ? { proofFileId: proofFileId.trim() } : {}),
         lines: lines.map((line, index) => ({
-          code: items[index].data!.code,
+          code: items[index]!.code,
           receivedQuantity: line.quantity,
-          ...(items[index].data!.tracksLotAndExpiry ? { lotCode: line.lotCode.trim(), expiresOn: line.expiresOn } : {}),
+          ...(items[index]!.tracksLotAndExpiry ? { lotCode: line.lotCode.trim(), expiresOn: line.expiresOn } : {}),
         })),
       },
       {
@@ -177,15 +163,12 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
             <fieldset key={line.id} className="rounded-lg border border-line p-3">
               <legend className="px-1 font-medium">Insumo {index + 1}</legend>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-sm font-medium">
-                  Código do insumo
-                  <input
-                    className={inputClass}
-                    required
-                    value={line.code}
-                    onChange={(e) => update(line.id, { code: e.target.value, lotCode: '', expiresOn: '' })}
-                  />
-                </label>
+                <ItemCodeField
+                  clinicId={clinicId}
+                  value={line.code}
+                  required
+                  onChange={(code) => update(line.id, { code, lotCode: '', expiresOn: '' })}
+                />
                 <label className="text-sm font-medium">
                   Quantidade recebida
                   <input
@@ -196,7 +179,7 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
                     onChange={(e) => update(line.id, { quantity: e.target.value.replace(',', '.') })}
                   />
                 </label>
-                {items[index].data?.tracksLotAndExpiry && (
+                {items[index]?.tracksLotAndExpiry && (
                   <>
                     <label className="text-sm font-medium">
                       Lote
@@ -221,19 +204,9 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
                   </>
                 )}
               </div>
-              {items[index].isFetching && <p role="status">Consultando insumo...</p>}
-              {items[index].isError && (
-                <ErrorState
-                  title="Consulta indisponível"
-                  message={operationError(items[index].error)}
-                  onRetry={() => void items[index].refetch()}
-                />
-              )}
-              {items[index].isSuccess && (
-                <p role="status">
-                  {items[index].data?.active
-                    ? items[index].data.name + ' · ' + items[index].data.unit
-                    : 'Insumo não encontrado ou inativo.'}
+              {items[index] && (
+                <p role="status" className="mt-2 text-sm">
+                  {items[index].active ? items[index].name + ' · ' + items[index].unit : 'Insumo inativo.'}
                 </p>
               )}
               {line.quantity && !validQuantity(line.quantity) && (

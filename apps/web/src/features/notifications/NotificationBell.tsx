@@ -18,7 +18,12 @@ export function NotificationBell({ current, onOpen }: { current: boolean; onOpen
     >
       <Bell size={20} aria-hidden="true" />
       {!!unread && (
-        <span aria-hidden="true" className="rounded-full bg-brand-subtle px-2 text-xs font-semibold text-brand-text">
+        // A chave muda com o número: o contador dá um pulo a cada notificação nova ou lida.
+        <span
+          key={unread}
+          aria-hidden="true"
+          className="anim-pop rounded-full bg-brand-subtle px-2 text-xs font-semibold text-brand-text"
+        >
           {unread}
         </span>
       )}

@@ -259,10 +259,14 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | --- | --- |
 | `eslint.config.mjs` | Regras de lint do web (ignora o cliente gerado). |
 | `e2e/` | Testes Playwright das telas, com a API simulada, incluindo a verificação de acessibilidade (axe) nos temas claro e escuro. |
+| `e2e/dialogs.spec.ts` | Janelas centrais: centralizadas, fundo desfocado, animação de abrir e fechar e o modo "reduzir movimento". |
+| `e2e/item-code-field.spec.ts` | Campo do código do insumo: lista filtrada de 90 px, escolha pelo teclado e pelo clique, código não cadastrado e uma consulta só. |
+| `e2e/operation-summary.spec.ts` | Resumo do insumo em Saídas e Devolução: coluna ao lado do formulário em telas largas e, no celular, entre os campos e o botão. |
+| `e2e/standalone.spec.ts` | Execução isolada: tema depois de recarregar, tela depois da troca de perfil e uma única cópia do app por página. |
 | `e2e/reports-preview.spec.ts` | Testa filtros, Curva ABC, permissão e acessibilidade da prévia de Relatórios. |
 | `index.html` | Página da execução isolada do módulo. |
 | `package.json` | Dependências e comandos do web (`dev`, `build`, `test`, `lint`, `typecheck`). |
-| `playwright.config.ts` | Playwright: Chromium contra o `vite preview` na porta 5175. |
+| `playwright.config.ts` | Playwright: Chromium contra o `vite preview` na porta 5175, com "reduzir movimento" ligado (telas paradas para o axe). |
 | `tsconfig.json` | TypeScript do web (alias `@/` para `src/`). |
 | `vite.config.ts` | Module Federation: remote `suppliesMfe`, expõe `./App`, porta 5175, proxy de `/api/v1` para a API. |
 | `vitest.config.ts` | Testes do web. |
@@ -278,26 +282,28 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `app/permissions.spec.ts` | Testes das regras de acesso às telas. |
 | `app/routes.spec.ts` | Testes do registro de telas. |
 | `app/routes.ts` | Registro das telas: URL, rótulo, componente e escopo exigido. |
+| `components/ui/dialog.ts` | Janelas que abrem no centro da tela: fundo escurecido e desfocado, animação de entrada e fechamento com animação de saída. |
 | `components/ui/index.ts` | Reexporta os componentes de interface. |
-| `components/ui/page-header.tsx` | Cabeçalho de página no padrão do shell. |
+| `components/ui/page-header.tsx` | Cabeçalho de página no padrão do shell, com subtítulo opcional. |
 | `components/ui/state-feedback.tsx` | Estados vazio, carregando e erro no padrão do shell. |
 | `lib/api-client/README.md` | Explica o cliente gerado. |
 | `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e os cabeçalhos da sessão de desenvolvimento). |
 | `lib/api-client/index.ts` | Funções de chamada da API, geradas pelo Orval. Não editar. |
 | `lib/civil-date.ts` | Data civil de Recife no formato dos filtros e formulários. |
 | `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*`. Ao abrir, acerta as clínicas às do banco local (`GET /dev/clinics`), com tentativas limitadas se a API subir depois do web; a troca de perfil mantém as clínicas. Também dá o nome das clínicas aos seletores. Fora do `pnpm dev` não existe. |
+| `lib/standalone-prefs.ts` | Preferências da execução isolada que sobrevivem ao recarregar: o tema escolhido e a marca de troca de perfil (vale uma vez). Com teste ao lado. |
 | `lib/me-permissions.ts` | Chamada e tipo provisório de `/me/permissions` (E-50). |
 | `lib/shell-navigation.spec.ts` | Testes da leitura e montagem de caminhos. |
 | `lib/shell-navigation.ts` | Protocolo com o shell: eventos `mfe-navigated` e `shell-navigated` e caminhos `/supplies/<tela>`. |
 | `lib/use-shell-page.ts` | Hook que mantém a tela atual sincronizada com a URL do shell. |
-| `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo): tema e, no `pnpm dev`, o seletor do perfil de desenvolvimento. |
-| `styles/module.css` | Utilitários do Tailwind sobre os tokens de cor do shell. Não redefine tokens. |
+| `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo): tema (guardado entre recarregamentos) e, no `pnpm dev`, o seletor do perfil de desenvolvimento, que mantém a tela atual quando o novo perfil tem acesso a ela e leva ao Painel quando não tem. Inicia uma vez por página, mesmo que o Module Federation avalie o arquivo duas vezes. |
+| `styles/module.css` | Utilitários do Tailwind sobre os tokens de cor do shell, ordem das camadas e animações do módulo (desligadas com "reduzir movimento"). Não redefine tokens. |
 | `styles/standalone.css` | Tokens do shell copiados, só para a execução isolada. |
 | `vite-env.d.ts` | Tipos do Vite. |
 
 ### Telas (`src/features/`)
 
-Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Relatórios oferece uma prévia na execução isolada enquanto a API de relatórios está pendente. As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes e a chave de idempotência.
+Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Relatórios oferece uma prévia na execução isolada enquanto a API de relatórios está pendente. As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes, a chave de idempotência e o layout em duas colunas (campos à esquerda e, à direita, o resumo do insumo de `stock/item-summary.tsx`, com unidade, saldo utilizável e lotes). O código do insumo, em Saídas, Devolução e Entradas, usa `stock/item-code-field.tsx`: lista dos códigos cadastrados filtrada pelo que se digita, com 90 px de altura (dois códigos por vez). Os insumos vêm de `stock/item-catalog.ts`, uma consulta só por clínica, e não uma consulta por letra digitada.
 
 | Pasta | Tela | Requisitos |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 import { ErrorState } from '@/components/ui';
 import { catalogErrorMessage, useCatalogChange, type CatalogItem, type ItemCategory } from './api';
-import { CatalogDialog, catalogButtonClass, catalogPrimaryClass } from './CatalogDialog';
+import { CatalogDialog, CatalogDialogClose, catalogButtonClass, catalogPrimaryClass } from './CatalogDialog';
 
 export type StatusTarget = { kind: 'item'; value: CatalogItem } | { kind: 'category'; value: ItemCategory };
 
@@ -55,9 +55,9 @@ export function StatusDialog({
         )}
       </div>
       <div className="flex justify-end gap-3 border-t border-line px-5 py-4">
-        <button type="button" className={catalogButtonClass} disabled={mutation.isPending} onClick={onClose}>
+        <CatalogDialogClose className={catalogButtonClass} disabled={mutation.isPending}>
           Cancelar
-        </button>
+        </CatalogDialogClose>
         <button
           type="button"
           className={catalogPrimaryClass}

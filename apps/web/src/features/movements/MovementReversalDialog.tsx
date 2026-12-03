@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import {
   CatalogDialog,
+  CatalogDialogClose,
   catalogButtonClass as buttonClass,
   catalogInputClass as inputClass,
   catalogPrimaryClass as primaryClass,
@@ -80,9 +81,9 @@ export function MovementReversalDialog({
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" className={buttonClass} disabled={busy} onClick={onClose}>
+          <CatalogDialogClose className={buttonClass} disabled={busy}>
             Cancelar
-          </button>
+          </CatalogDialogClose>
           <button type="submit" className={primaryClass} disabled={busy}>
             {busy ? 'Estornando...' : 'Confirmar estorno'}
           </button>

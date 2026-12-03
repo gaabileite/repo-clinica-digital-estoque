@@ -110,7 +110,9 @@ test('editar envia If-Match e mantém os dados ao receber conflito 412', async (
   await expect(page.getByRole('dialog').getByLabel('Nome do insumo', { exact: false })).toHaveValue(item.name);
 });
 
-test('inativação exige confirmação e preserva a tela quando o servidor recusa', async ({ page }) => {
+test('inativação fica na edição, longe de Salvar, exige confirmação e preserva a edição quando o servidor recusa', async ({
+  page,
+}) => {
   let calls = 0;
   await page.route(`**/api/v1/clinics/${clinicId}/items/${itemId}/deactivate`, async (route) => {
     calls += 1;
@@ -120,13 +122,30 @@ test('inativação exige confirmação e preserva a tela quando o servidor recus
     });
   });
   await page.goto('/registrations');
-  await page.getByRole('button', { name: `Inativar ${item.name}`, exact: true }).click();
+  // A linha da tabela não tem mais o botão: inativar fica dentro da edição.
+  await expect(page.getByRole('button', { name: `Inativar ${item.name}` })).toHaveCount(0);
+  await page.getByRole('button', { name: `Editar ${item.name}`, exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Editar insumo' });
+  await editor.getByLabel('Nome do insumo', { exact: false }).fill('Luva editada');
+
+  // Inativar à esquerda do rodapé, Salvar à direita.
+  const deactivate = editor.getByRole('button', { name: 'Inativar insumo…', exact: true });
+  const save = editor.getByRole('button', { name: 'Salvar insumo', exact: true });
+  const deactivateBox = (await deactivate.boundingBox())!;
+  const saveBox = (await save.boundingBox())!;
+  expect(deactivateBox.x + deactivateBox.width).toBeLessThan(saveBox.x - 100);
+
+  await deactivate.click();
   expect(calls).toBe(0);
-  await page.getByRole('dialog').getByRole('button', { name: 'Inativar insumo', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('O insumo ainda possui saldo.');
+  const confirmation = page.getByRole('dialog', { name: 'Inativar insumo', exact: true });
+  await confirmation.getByRole('button', { name: 'Inativar insumo', exact: true }).click();
+  await expect(confirmation.getByRole('alert')).toContainText('O insumo ainda possui saldo.');
   expect(calls).toBe(1);
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
-  await expect(page.getByRole('button', { name: `Inativar ${item.name}`, exact: true })).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  // Volta para a edição com o que foi digitado.
+  await expect(editor.getByLabel('Nome do insumo', { exact: false })).toHaveValue('Luva editada');
+  await expect(deactivate).toBeFocused();
 });
 
 test('categorias validam nome duplicado e bloqueiam inativação com insumos ativos', async ({ page }) => {
@@ -138,8 +157,13 @@ test('categorias validam nome duplicado e bloqueiam inativação com insumos ati
   await dialog.getByRole('button', { name: 'Salvar categoria' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Já existe uma categoria');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Inativar EPI', exact: true }).click();
-  dialog = page.getByRole('dialog');
+  await expect(page.getByRole('button', { name: 'Inativar EPI' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Editar EPI', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Editar categoria' })
+    .getByRole('button', { name: 'Inativar categoria…', exact: true })
+    .click();
+  dialog = page.getByRole('dialog', { name: 'Inativar categoria', exact: true });
   await expect(dialog.getByRole('alert')).toContainText('1 insumo(s) ativo(s)');
   await expect(dialog.getByRole('button', { name: 'Inativar categoria' })).toBeDisabled();
 });
@@ -168,12 +192,20 @@ test('cria, renomeia e reativa categorias atualizando a lista', async ({ page })
   await page.getByRole('dialog').getByLabel('Nome da categoria', { exact: false }).fill('Descartáveis');
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar categoria' }).click();
   await expect(page.getByRole('rowheader', { name: 'Descartáveis' })).toBeVisible();
-  await page.getByRole('button', { name: 'Renomear EPI' }).click();
+  await page.getByRole('button', { name: 'Editar EPI' }).click();
   await page.getByRole('dialog').getByLabel('Nome da categoria', { exact: false }).fill('Proteção');
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar categoria' }).click();
   await expect(page.getByRole('rowheader', { name: 'Proteção' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reativar Antiga' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Reativar categoria' }).click();
+  await page.getByRole('button', { name: 'Editar Antiga' }).click();
+  await page
+    .getByRole('dialog', { name: 'Editar categoria' })
+    .getByRole('button', { name: 'Reativar categoria…', exact: true })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Reativar categoria', exact: true })
+    .getByRole('button', { name: 'Reativar categoria', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('row', { name: /Antiga/ }).getByText('Ativo', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Insumos', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Proteção', exact: true })).toBeVisible();

@@ -22,6 +22,7 @@ Portas reservadas em `docs/module-catalog.md` do shell: frontend 5175, API 3002,
 
 - Remote `suppliesMfe`, entrada `http://localhost:5175/remoteEntry.js`, módulo exposto `./App` com `export` nomeado `App` e sem props obrigatórias. `react` e `react-dom` são singleton.
 - Cores e tema: o módulo usa os tokens semânticos do shell (`--surface`, `--heading`, `--brand-*`, `--status-*`) e acompanha a classe `.dark` de `<html>`. Não redefine tokens e não usa o preflight do Tailwind dentro do shell.
+- Animações: curtas e discretas (janelas centrais, troca de tela, mensagens de situação, cards do Painel, controles), definidas em `styles/module.css` com o prefixo `estoque-` e limitadas ao módulo. Todas desligam com "reduzir movimento" (`prefers-reduced-motion`).
 - Navegação: o módulo avisa a troca de tela com o evento `mfe-navigated` e escuta `shell-navigated`. Telas em `/supplies/<tela>`. Não usa react-router, porque a cópia dele seria separada da do shell.
 - Falha do módulo: o shell mostra o aviso do `ErrorBoundaryMfe` e continua funcionando.
 - Execução isolada obrigatória: `pnpm web:dev` sobe só o módulo, com os tokens do shell em `styles/standalone.css`.

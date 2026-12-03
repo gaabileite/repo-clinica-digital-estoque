@@ -1,10 +1,11 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ModuleSessionContext } from '@/app/ModuleProviders';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
-import { itemsControllerList, stockControllerLots } from '@/lib/api-client';
+import { EmptyState } from '@/components/ui';
+import { stockControllerLots } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-client/custom-fetch';
 import { clinicLabel } from '@/lib/dev-session';
+import { findItem, itemCatalogQuery, normalizeCode } from './item-catalog';
 
 export const inputClass = 'min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body';
 export const submitClass =
@@ -37,21 +38,45 @@ export function OperationClinic({ children }: { children: (id: string) => ReactN
   );
 }
 
+/**
+ * Layout das operações (Saídas e Devolução): campos à esquerda e o resumo do insumo à direita, em telas largas; no
+ * celular, campos, resumo e por fim o botão de confirmar, para conferir o resumo antes de confirmar.
+ */
+export function OperationLayout({
+  onSubmit,
+  busy,
+  fields,
+  summary,
+  actions,
+}: {
+  onSubmit: (event: FormEvent) => void;
+  busy: boolean;
+  fields: ReactNode;
+  summary: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <fieldset disabled={busy} className="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-5">
+        {fields}
+      </fieldset>
+      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{summary}</div>
+      <div className="space-y-3 lg:col-start-1">{actions}</div>
+    </form>
+  );
+}
+
 export function validQuantity(value: string) {
   return /^\d+(\.\d{1,3})?$/.test(value) && /[1-9]/.test(value);
 }
 
+/**
+ * O insumo com o código digitado, tirado da lista de insumos da clínica (uma consulta só para a tela inteira, e não
+ * uma por letra digitada). `data` é nulo enquanto o código não corresponde a nenhum insumo cadastrado.
+ */
 export function useOperationItem(clinicId: string, rawCode: string) {
-  const code = rawCode.trim().toUpperCase();
-  return useQuery({
-    queryKey: ['stock', 'operation-item', clinicId, code],
-    enabled: Boolean(code),
-    retry: false,
-    queryFn: async ({ signal }) => {
-      const response = await itemsControllerList(clinicId, { code, active: 'all', limit: 1 }, { signal });
-      return response.data.data.find((item) => item.code === code) ?? null;
-    },
-  });
+  const code = normalizeCode(rawCode);
+  return useQuery({ ...itemCatalogQuery(clinicId), select: (items) => (code ? findItem(items, code) : null) });
 }
 
 /**
@@ -72,19 +97,13 @@ export function useOperationLots(
   });
 }
 
+/**
+ * Nome e unidade do insumo identificado, logo abaixo do campo do código, só no celular: em telas largas o resumo ao
+ * lado já mostra o insumo. Carregamento, erro e código não cadastrado aparecem no próprio campo (ItemCodeField).
+ */
 export function OperationItemStatus({ query }: { query: ReturnType<typeof useOperationItem> }) {
-  if (query.isFetching) return <LoadingState message="Consultando insumo..." />;
-  if (query.isError)
-    return (
-      <ErrorState
-        title="Erro ao consultar insumo"
-        message={operationError(query.error)}
-        onRetry={() => void query.refetch()}
-      />
-    );
-  if (query.isSuccess && !query.data) return <p role="status">Insumo não encontrado.</p>;
   return query.data ? (
-    <p role="status">
+    <p role="status" className="text-sm lg:hidden">
       {query.data.name} · {query.data.unit}
     </p>
   ) : null;

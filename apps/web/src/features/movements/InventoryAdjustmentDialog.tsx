@@ -2,6 +2,7 @@ import { useDeferredValue, useId, useState, type FormEvent } from 'react';
 import { ErrorState, LoadingState } from '@/components/ui';
 import {
   CatalogDialog,
+  CatalogDialogClose,
   catalogButtonClass as buttonClass,
   catalogInputClass as inputClass,
   catalogPrimaryClass as primaryClass,
@@ -231,9 +232,9 @@ export function InventoryAdjustmentDialog({
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" className={buttonClass} disabled={busy} onClick={onClose}>
+          <CatalogDialogClose className={buttonClass} disabled={busy}>
             Cancelar
-          </button>
+          </CatalogDialogClose>
           <button type="submit" className={primaryClass} disabled={busy || !lot || lots.isFetching}>
             {busy ? 'Salvando...' : 'Confirmar ajuste'}
           </button>

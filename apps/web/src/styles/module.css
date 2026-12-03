@@ -4,6 +4,12 @@
  * as cores e o tema (classe .dark em <html>) vêm do próprio shell.
  * O bloco @theme abaixo é copiado de apps/web/src/index.css do shell: mantenha em sincronia.
  */
+/*
+ * Ordem fixa das camadas, igual à do Tailwind. Vale a primeira declaração que o navegador vê; sem ela, a ordem saía da
+ * ordem de carregamento dos arquivos, e no build isolado o preflight (base) chegava depois dos utilitários e zerava
+ * margens e espaçamentos (janelas fora do centro, telas sem respiro).
+ */
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
@@ -69,4 +75,152 @@
   --color-maturity-em-desenvolvimento: var(--maturity-em-desenvolvimento);
   --color-maturity-intermediario: var(--maturity-intermediario);
   --color-maturity-avancado: var(--maturity-avancado);
+}
+
+/*
+ * Animações do módulo. Curtas e discretas, com a mesma curva em todas, e desligadas para quem pede menos movimento
+ * no sistema (prefers-reduced-motion). Os nomes levam o prefixo "estoque-" para não colidir com o CSS do shell, e as
+ * regras gerais valem só dentro do módulo ([data-estoque-module], na <section> do App).
+ */
+@keyframes estoque-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes estoque-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes estoque-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes estoque-peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes estoque-peek-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes estoque-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Entrada de uma tela ao trocar de seção. */
+@utility anim-rise-in {
+  animation: estoque-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Esmaecer simples; nas janelas centrais, usado no fundo (backdrop). */
+@utility anim-fade-in {
+  animation: estoque-fade-in 200ms ease-out both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility anim-fade-out {
+  animation: estoque-fade-out 160ms ease-in both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Janela central (center-peek): cresce de leve ao abrir e encolhe ao fechar. A saída dura CENTER_PEEK_EXIT_MS. */
+@utility anim-peek-in {
+  animation: estoque-peek-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility anim-peek-out {
+  animation: estoque-peek-out 160ms ease-in both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Contador que muda (sino de notificações): um pulo curto. */
+@utility anim-pop {
+  animation: estoque-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Filhos de uma grade entrando em cascata (cards do Painel), 40 ms um depois do outro. */
+@utility anim-stagger {
+  & > * {
+    animation: estoque-rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  & > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  & > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  & > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+  & > :nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * Regras gerais do módulo, na camada components: um utilitário na própria classe ainda vale mais.
+ * Controles mudam de cor e borda suavemente; o botão afunda um pouco ao ser pressionado; mensagens de situação e de
+ * erro (role status/alert: carregando, vazio, sucesso, recusa) aparecem com um esmaecer em vez de surgir de repente.
+ */
+@layer components {
+  [data-estoque-module] :is(button, a, input, select, textarea) {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  [data-estoque-module] button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+  [data-estoque-module] :is([role='status'], [role='alert']) {
+    animation: estoque-fade-in 200ms ease-out both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-estoque-module] :is(button, a, input, select, textarea) {
+      transition: none;
+    }
+    [data-estoque-module] button:not(:disabled):active {
+      transform: none;
+    }
+    [data-estoque-module] :is([role='status'], [role='alert']) {
+      animation: none;
+    }
+  }
 }

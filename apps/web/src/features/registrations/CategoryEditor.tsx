@@ -1,7 +1,15 @@
 import { useId, useState, type FormEvent } from 'react';
 import { ErrorState } from '@/components/ui';
 import { catalogErrorMessage, catalogFieldErrors, useCatalogChange, type ItemCategory } from './api';
-import { CatalogDialog, catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './CatalogDialog';
+import {
+  CatalogDialog,
+  CatalogDialogClose,
+  catalogButtonClass,
+  catalogDangerClass,
+  catalogInputClass,
+  catalogPrimaryClass,
+} from './CatalogDialog';
+import { StatusDialog } from './StatusDialog';
 
 export function CategoryEditor({
   clinicId,
@@ -9,16 +17,20 @@ export function CategoryEditor({
   category,
   onClose,
   onSaved,
+  onStatusChanged,
 }: {
   clinicId: string;
   categories: ItemCategory[];
   category?: ItemCategory;
   onClose: () => void;
   onSaved: () => void;
+  /** A categoria foi inativada ou reativada pela confirmação aberta de dentro da edição. */
+  onStatusChanged: () => void;
 }) {
   const id = useId();
   const [name, setName] = useState(category?.name ?? '');
   const [validation, setValidation] = useState('');
+  const [confirmingStatus, setConfirmingStatus] = useState(false);
   const mutation = useCatalogChange(clinicId);
   const error = validation || catalogFieldErrors(mutation.error).name;
 
@@ -55,11 +67,7 @@ export function CategoryEditor({
   }
 
   return (
-    <CatalogDialog
-      title={category ? 'Renomear categoria' : 'Nova categoria'}
-      busy={mutation.isPending}
-      onClose={onClose}
-    >
+    <CatalogDialog title={category ? 'Editar categoria' : 'Nova categoria'} busy={mutation.isPending} onClose={onClose}>
       <form noValidate onSubmit={(event) => void submit(event)}>
         <div className="space-y-4 p-5 sm:p-6">
           {mutation.isError && <ErrorState title="Categoria não salva" message={catalogErrorMessage(mutation.error)} />}
@@ -89,15 +97,39 @@ export function CategoryEditor({
             <p className="text-sm text-muted">O novo nome será exibido em todos os insumos desta categoria.</p>
           )}
         </div>
-        <div className="flex justify-end gap-3 border-t border-line px-5 py-4">
-          <button type="button" disabled={mutation.isPending} className={catalogButtonClass} onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" disabled={mutation.isPending} className={catalogPrimaryClass}>
-            {mutation.isPending ? 'Salvando...' : 'Salvar categoria'}
-          </button>
+        {/* Inativar fica à esquerda, longe de Salvar (à direita), para não ser clicado por engano. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
+          {category ? (
+            <button
+              type="button"
+              className={category.active ? catalogDangerClass : catalogButtonClass}
+              disabled={mutation.isPending}
+              onClick={() => setConfirmingStatus(true)}
+            >
+              {category.active ? 'Inativar categoria…' : 'Reativar categoria…'}
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <CatalogDialogClose disabled={mutation.isPending} className={catalogButtonClass}>
+              Cancelar
+            </CatalogDialogClose>
+            <button type="submit" disabled={mutation.isPending} className={catalogPrimaryClass}>
+              {mutation.isPending ? 'Salvando...' : 'Salvar categoria'}
+            </button>
+          </div>
         </div>
       </form>
+      {/* A confirmação abre por cima da edição: Cancelar volta para a edição sem perder o nome digitado. */}
+      {confirmingStatus && category && (
+        <StatusDialog
+          clinicId={clinicId}
+          target={{ kind: 'category', value: category }}
+          onClose={() => setConfirmingStatus(false)}
+          onSaved={onStatusChanged}
+        />
+      )}
     </CatalogDialog>
   );
 }
