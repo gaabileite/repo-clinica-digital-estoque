@@ -4,8 +4,8 @@ import { inputClass } from './operation';
 
 /**
  * Campo do código do insumo com a lista dos códigos cadastrados (combobox). Ao focar ou digitar, abre a lista
- * filtrada pelo código ou pelo nome; setas, Enter e Esc navegam pelo teclado, e um clique escolhe. A lista tem 40 px
- * de altura: mostra um código por vez e rola de um em um. Um código que não está cadastrado é avisado logo abaixo,
+ * filtrada pelo código ou pelo nome; setas, Enter e Esc navegam pelo teclado, e um clique escolhe. A lista tem 90 px
+ * de altura: mostra dois códigos por vez (40 px cada) e rola para os outros. Um código que não está cadastrado é avisado logo abaixo,
  * quando nenhum código começa a combinar ou quando o campo perde o foco.
  */
 export function ItemCodeField({
@@ -41,7 +41,7 @@ export function ItemCodeField({
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [value]);
 
-  // A opção ativa (setas) fica sempre visível na lista de 40 px.
+  // A opção ativa (setas) fica sempre visível na lista de 90 px.
   useEffect(() => {
     if (showList && active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
   }, [showList, active]);
@@ -110,7 +110,7 @@ export function ItemCodeField({
             ref={listRef}
             role="listbox"
             aria-label="Códigos cadastrados"
-            className="absolute inset-x-0 top-full z-10 mt-1 max-h-10 snap-y snap-mandatory overflow-y-auto rounded-lg bg-surface shadow-lg ring-1 ring-line"
+            className="absolute inset-x-0 top-full z-10 mt-1 max-h-[90px] snap-y snap-mandatory overflow-y-auto rounded-lg bg-surface shadow-lg ring-1 ring-line"
           >
             {matches.map((item, index) => (
               <li

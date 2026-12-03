@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Campo do código do insumo (Saídas, Devolução, Entradas): mostra a lista dos códigos cadastrados, filtrada pelo que
- * se digita, com 40 px de altura (um código por vez). Os insumos vêm de uma consulta só; antes, cada letra consultava
+ * se digita, com 90 px de altura (dois códigos por vez). Os insumos vêm de uma consulta só; antes, cada letra consultava
  * a API e um bloco de "Consultando insumo..." empurrava o formulário.
  */
 const catalog = [
@@ -48,7 +48,7 @@ test('digitar o código filtra a lista dos códigos cadastrados, sem consultar a
 
   await field.click();
   await expect(list.getByRole('option')).toHaveCount(5);
-  expect((await list.boundingBox())!.height).toBe(40);
+  expect((await list.boundingBox())!.height).toBe(90);
 
   await field.pressSequentially('ins-001');
   await expect(list.getByRole('option')).toHaveText(['INS-0010Álcool 70%', 'INS-0011Máscara cirúrgica · inativo']);
