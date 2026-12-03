@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ModuleSessionContext } from '@/app/ModuleProviders';
 import { EmptyState } from '@/components/ui';
@@ -38,6 +38,34 @@ export function OperationClinic({ children }: { children: (id: string) => ReactN
   );
 }
 
+/**
+ * Layout das operações (Saídas e Devolução): campos à esquerda e o resumo do insumo à direita, em telas largas; no
+ * celular, campos, resumo e por fim o botão de confirmar, para conferir o resumo antes de confirmar.
+ */
+export function OperationLayout({
+  onSubmit,
+  busy,
+  fields,
+  summary,
+  actions,
+}: {
+  onSubmit: (event: FormEvent) => void;
+  busy: boolean;
+  fields: ReactNode;
+  summary: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <fieldset disabled={busy} className="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-5">
+        {fields}
+      </fieldset>
+      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{summary}</div>
+      <div className="space-y-3 lg:col-start-1">{actions}</div>
+    </form>
+  );
+}
+
 export function validQuantity(value: string) {
   return /^\d+(\.\d{1,3})?$/.test(value) && /[1-9]/.test(value);
 }
@@ -70,12 +98,12 @@ export function useOperationLots(
 }
 
 /**
- * Nome e unidade do insumo identificado, logo abaixo do campo do código. Carregamento, erro e código não cadastrado
- * aparecem no próprio campo (ItemCodeField), numa linha só, sem empurrar o formulário.
+ * Nome e unidade do insumo identificado, logo abaixo do campo do código, só no celular: em telas largas o resumo ao
+ * lado já mostra o insumo. Carregamento, erro e código não cadastrado aparecem no próprio campo (ItemCodeField).
  */
 export function OperationItemStatus({ query }: { query: ReturnType<typeof useOperationItem> }) {
   return query.data ? (
-    <p role="status" className="text-sm">
+    <p role="status" className="text-sm lg:hidden">
       {query.data.name} · {query.data.unit}
     </p>
   ) : null;

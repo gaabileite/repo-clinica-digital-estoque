@@ -37,7 +37,7 @@ test('saída bloqueia saldo insuficiente e envia chave de idempotência', async 
   await page.goto('/withdrawals');
   await page.getByLabel('Código do insumo').fill(item.code);
   await page.getByLabel('Quantidade').fill('6');
-  await expect(page.getByText('Saldo insuficiente.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/Saldo insuficiente: faltam 1/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirmar saída' })).toBeDisabled();
   await page.getByLabel('Quantidade').fill('2');
   await page.getByRole('button', { name: 'Confirmar saída' }).click();
@@ -101,7 +101,7 @@ for (const [kind, label] of [
     await page.getByLabel('Código do insumo').fill(item.code);
     await page.getByLabel('Quantidade').fill('1');
     await page.getByLabel('Tipo de saída').selectOption(kind);
-    await expect(page.getByText(/Lote sugerido/)).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Sai do lote' })).toBeVisible();
     await expect(page.getByLabel('Motivo')).toHaveCount(0);
     const confirm = page.getByRole('button', { name: 'Confirmar saída' });
     await expect(confirm).toBeDisabled();
@@ -119,7 +119,7 @@ test('descarte por avaria continua exigindo o motivo', async ({ page }) => {
   await page.getByLabel('Código do insumo').fill(item.code);
   await page.getByLabel('Quantidade').fill('1');
   await page.getByLabel('Tipo de saída').selectOption('damage-discard');
-  await expect(page.getByText(/Lote sugerido/)).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Sai do lote' })).toBeVisible();
   const confirm = page.getByRole('button', { name: 'Confirmar saída' });
   await expect(confirm).toBeDisabled();
   await page.getByLabel('Motivo').fill('Embalagem rasgada');

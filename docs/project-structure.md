@@ -261,6 +261,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `e2e/` | Testes Playwright das telas, com a API simulada, incluindo a verificação de acessibilidade (axe) nos temas claro e escuro. |
 | `e2e/dialogs.spec.ts` | Janelas centrais: centralizadas, fundo desfocado, animação de abrir e fechar e o modo "reduzir movimento". |
 | `e2e/item-code-field.spec.ts` | Campo do código do insumo: lista filtrada de 40 px, escolha pelo teclado e pelo clique, código não cadastrado e uma consulta só. |
+| `e2e/operation-summary.spec.ts` | Resumo do insumo em Saídas e Devolução: coluna ao lado do formulário em telas largas e, no celular, entre os campos e o botão. |
 | `e2e/standalone.spec.ts` | Execução isolada: tema depois de recarregar, tela depois da troca de perfil e uma única cópia do app por página. |
 | `e2e/reports-preview.spec.ts` | Testa filtros, Curva ABC, permissão e acessibilidade da prévia de Relatórios. |
 | `index.html` | Página da execução isolada do módulo. |
@@ -302,7 +303,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 
 ### Telas (`src/features/`)
 
-Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Relatórios oferece uma prévia na execução isolada enquanto a API de relatórios está pendente. As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes e a chave de idempotência. O código do insumo, em Saídas, Devolução e Entradas, usa `stock/item-code-field.tsx`: lista dos códigos cadastrados filtrada pelo que se digita, com 40 px de altura (um código por vez). Os insumos vêm de `stock/item-catalog.ts`, uma consulta só por clínica, e não uma consulta por letra digitada.
+Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Relatórios oferece uma prévia na execução isolada enquanto a API de relatórios está pendente. As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes, a chave de idempotência e o layout em duas colunas (campos à esquerda e, à direita, o resumo do insumo de `stock/item-summary.tsx`, com unidade, saldo utilizável e lotes). O código do insumo, em Saídas, Devolução e Entradas, usa `stock/item-code-field.tsx`: lista dos códigos cadastrados filtrada pelo que se digita, com 40 px de altura (um código por vez). Os insumos vêm de `stock/item-catalog.ts`, uma consulta só por clínica, e não uma consulta por letra digitada.
 
 | Pasta | Tela | Requisitos |
 | --- | --- | --- |

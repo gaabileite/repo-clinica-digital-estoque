@@ -67,13 +67,13 @@ test('escolhe o código pelo teclado ou pelo clique, e o insumo aparece abaixo d
   await field.press('Enter');
   await expect(field).toHaveValue('INS-0002');
   await expect(page.getByRole('listbox')).toBeHidden();
-  await expect(page.getByRole('status').filter({ hasText: 'Seringa 5 ml · cx' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Resumo de Seringa 5 ml' })).toBeVisible();
 
   await field.fill('luva');
   await page.getByRole('option', { name: /INS-0001/ }).click();
   await expect(field).toHaveValue('INS-0001');
   await expect(field).toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: 'Luva de procedimento M · cx' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Resumo de Luva de procedimento M' })).toBeVisible();
 
   await field.press('Escape');
   await field.fill('INS');
