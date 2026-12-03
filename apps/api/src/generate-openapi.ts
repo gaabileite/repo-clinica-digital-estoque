@@ -17,7 +17,7 @@ async function generate(): Promise<void> {
 
     const app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1', {
-      exclude: ['health', 'health/(.*)'],
+      exclude: ['health', 'health/{*path}'],
     });
 
     const document = buildOpenApiDocument(app);
