@@ -259,11 +259,12 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | --- | --- |
 | `eslint.config.mjs` | Regras de lint do web (ignora o cliente gerado). |
 | `e2e/` | Testes Playwright das telas, com a API simulada, incluindo a verificação de acessibilidade (axe) nos temas claro e escuro. |
+| `e2e/dialogs.spec.ts` | Janelas centrais: centralizadas, fundo desfocado, animação de abrir e fechar e o modo "reduzir movimento". |
 | `e2e/standalone.spec.ts` | Execução isolada: tema depois de recarregar, tela depois da troca de perfil e uma única cópia do app por página. |
 | `e2e/reports-preview.spec.ts` | Testa filtros, Curva ABC, permissão e acessibilidade da prévia de Relatórios. |
 | `index.html` | Página da execução isolada do módulo. |
 | `package.json` | Dependências e comandos do web (`dev`, `build`, `test`, `lint`, `typecheck`). |
-| `playwright.config.ts` | Playwright: Chromium contra o `vite preview` na porta 5175. |
+| `playwright.config.ts` | Playwright: Chromium contra o `vite preview` na porta 5175, com "reduzir movimento" ligado (telas paradas para o axe). |
 | `tsconfig.json` | TypeScript do web (alias `@/` para `src/`). |
 | `vite.config.ts` | Module Federation: remote `suppliesMfe`, expõe `./App`, porta 5175, proxy de `/api/v1` para a API. |
 | `vitest.config.ts` | Testes do web. |
@@ -279,7 +280,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `app/permissions.spec.ts` | Testes das regras de acesso às telas. |
 | `app/routes.spec.ts` | Testes do registro de telas. |
 | `app/routes.ts` | Registro das telas: URL, rótulo, componente e escopo exigido. |
-| `components/ui/dialog.ts` | Fundo escurecido e desfocado das janelas que abrem no centro da tela. |
+| `components/ui/dialog.ts` | Janelas que abrem no centro da tela: fundo escurecido e desfocado, animação de entrada e fechamento com animação de saída. |
 | `components/ui/index.ts` | Reexporta os componentes de interface. |
 | `components/ui/page-header.tsx` | Cabeçalho de página no padrão do shell, com subtítulo opcional. |
 | `components/ui/state-feedback.tsx` | Estados vazio, carregando e erro no padrão do shell. |
@@ -294,7 +295,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `lib/shell-navigation.ts` | Protocolo com o shell: eventos `mfe-navigated` e `shell-navigated` e caminhos `/supplies/<tela>`. |
 | `lib/use-shell-page.ts` | Hook que mantém a tela atual sincronizada com a URL do shell. |
 | `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo): tema (guardado entre recarregamentos) e, no `pnpm dev`, o seletor do perfil de desenvolvimento, que mantém a tela atual quando o novo perfil tem acesso a ela e leva ao Painel quando não tem. Inicia uma vez por página, mesmo que o Module Federation avalie o arquivo duas vezes. |
-| `styles/module.css` | Utilitários do Tailwind sobre os tokens de cor do shell. Não redefine tokens. |
+| `styles/module.css` | Utilitários do Tailwind sobre os tokens de cor do shell, ordem das camadas e animações do módulo (desligadas com "reduzir movimento"). Não redefine tokens. |
 | `styles/standalone.css` | Tokens do shell copiados, só para a execução isolada. |
 | `vite-env.d.ts` | Tipos do Vite. |
 

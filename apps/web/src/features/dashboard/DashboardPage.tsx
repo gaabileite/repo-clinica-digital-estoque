@@ -93,7 +93,7 @@ function DashboardContent({
   ];
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="anim-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
           <a
             key={card.label}
@@ -128,7 +128,7 @@ function DashboardContent({
           </ul>
         )}
       </section>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="anim-stagger grid gap-3 lg:grid-cols-2">
         <LotList clinic={clinic} title="Lotes a vencer" lots={data.expiringLots} />
         <LotList clinic={clinic} title="Lotes vencidos" lots={data.expiredLots} />
       </div>

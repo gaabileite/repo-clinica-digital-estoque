@@ -1,7 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
 import { ErrorState } from '@/components/ui';
 import { catalogErrorMessage, catalogFieldErrors, useCatalogChange, type ItemCategory } from './api';
-import { CatalogDialog, catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './CatalogDialog';
+import {
+  CatalogDialog,
+  CatalogDialogClose,
+  catalogButtonClass,
+  catalogInputClass,
+  catalogPrimaryClass,
+} from './CatalogDialog';
 
 export function CategoryEditor({
   clinicId,
@@ -90,9 +96,9 @@ export function CategoryEditor({
           )}
         </div>
         <div className="flex justify-end gap-3 border-t border-line px-5 py-4">
-          <button type="button" disabled={mutation.isPending} className={catalogButtonClass} onClick={onClose}>
+          <CatalogDialogClose disabled={mutation.isPending} className={catalogButtonClass}>
             Cancelar
-          </button>
+          </CatalogDialogClose>
           <button type="submit" disabled={mutation.isPending} className={catalogPrimaryClass}>
             {mutation.isPending ? 'Salvando...' : 'Salvar categoria'}
           </button>

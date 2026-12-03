@@ -10,7 +10,13 @@ import {
   type ItemCategory,
   type ItemDetail,
 } from './api';
-import { CatalogDialog, catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './CatalogDialog';
+import {
+  CatalogDialog,
+  CatalogDialogClose,
+  catalogButtonClass,
+  catalogInputClass,
+  catalogPrimaryClass,
+} from './CatalogDialog';
 import { initialItemValues, toItemPayload, validateItemForm } from './item-form';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -276,9 +282,9 @@ function ItemForm({
           )}
         </div>
         <div className="flex flex-wrap justify-end gap-3 border-t border-line px-5 py-4">
-          <button type="button" className={catalogButtonClass} onClick={onClose} disabled={mutation.isPending}>
+          <CatalogDialogClose className={catalogButtonClass} disabled={mutation.isPending}>
             Cancelar
-          </button>
+          </CatalogDialogClose>
           {conflict && (
             <button type="button" className={catalogButtonClass} onClick={onReload}>
               Recarregar dados

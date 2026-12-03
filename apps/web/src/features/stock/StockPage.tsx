@@ -4,7 +4,7 @@ import { Search, X } from 'lucide-react';
 import type { StockControllerBalancesParams } from '@/lib/api-client/models';
 import { clinicLabel, devClinicIds } from '@/lib/dev-session';
 import { getMePermissions } from '@/lib/me-permissions';
-import { EmptyState, ErrorState, LoadingState, PageHeader, dialogBackdropClass } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState, PageHeader, centerPeekClass, useCenterPeekClose } from '@/components/ui';
 import { useStock, useStockCategories, useStockLots, type StockItem, type StockLot } from './api';
 
 const fieldClass =
@@ -40,6 +40,7 @@ function Status({ value }: { value: keyof typeof statusStyles }) {
 function LotsDialog({ item, clinicId, onClose }: { item: StockItem; clinicId: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const lots = useStockLots(clinicId, item.id);
+  const close = useCenterPeekClose(ref, onClose);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -52,9 +53,13 @@ function LotsDialog({ item, clinicId, onClose }: { item: StockItem; clinicId: st
   return (
     <dialog
       ref={ref}
-      onCancel={onClose}
+      onCancel={(event) => {
+        // Sem preventDefault o navegador fecharia a janela na hora, sem a animação de saída.
+        event.preventDefault();
+        close();
+      }}
       aria-labelledby="stock-lots-title"
-      className={`mx-auto my-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-surface p-5 text-body shadow-xl ${dialogBackdropClass}`}
+      className={`mx-auto my-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-surface p-5 text-body shadow-xl ${centerPeekClass}`}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
@@ -65,7 +70,7 @@ function LotsDialog({ item, clinicId, onClose }: { item: StockItem; clinicId: st
             {item.code} · Saldo utilizável: {number(item.usable)} {item.unit}
           </p>
         </div>
-        <button type="button" className={buttonClass} aria-label="Fechar lotes" onClick={onClose}>
+        <button type="button" className={buttonClass} aria-label="Fechar lotes" onClick={close}>
           <X size={18} aria-hidden="true" />
         </button>
       </div>

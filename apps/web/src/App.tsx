@@ -27,7 +27,7 @@ interface AppProps {
 export function App(props: AppProps) {
   return (
     <ModuleProviders>
-      <section aria-label="Estoque e insumos">
+      <section aria-label="Estoque e insumos" data-estoque-module="">
         <NotificationInboxContext.Provider value={props.notificationInbox}>
           <ModuleContent {...props} />
         </NotificationInboxContext.Provider>
@@ -130,14 +130,17 @@ function ModuleContent({ standalone = false, permissions, homeIfRestricted = fal
         )}
       </div>
 
-      {canAccess ? (
-        <Page />
-      ) : (
-        <div role="status">
-          <h1>Acesso restrito</h1>
-          <p>Você não possui permissão para acessar esta página.</p>
-        </div>
-      )}
+      {/* A chave recria o bloco a cada troca de seção, e a nova tela entra com a animação. */}
+      <div key={current.id} className="anim-rise-in">
+        {canAccess ? (
+          <Page />
+        ) : (
+          <div role="status">
+            <h1>Acesso restrito</h1>
+            <p>Você não possui permissão para acessar esta página.</p>
+          </div>
+        )}
+      </div>
     </ModuleSessionContext.Provider>
   );
 }
