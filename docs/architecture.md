@@ -65,7 +65,7 @@ Princípios:
 | Autenticação pelo token do IAM (os cabeçalhos `x-dev-*` valem só em desenvolvimento), matriz de permissões, isolamento por clínica, bloqueio de usuário inativo e de clínica inativa | Integrações reais com Organização, Atendimento, Solicitações, Notificações e Arquivos (hoje adaptadores simulados) |
 | Esquema do banco e 3 migrations, erros RFC 9457, observabilidade, `Idempotency-Key` obrigatório, CI, geração do contrato e do cliente | |
 
-No web, todas as telas funcionam sobre a API, menos Relatórios ("Em construção"). Notificações e Visão orçamentária podem mostrar dados de demonstração, avisados na tela, enquanto a caixa de entrada da plataforma e as rotas orçamentárias não existem.
+Na execução isolada do web, Relatórios tem uma prévia de consumo, perdas e Curva ABC com dados fictícios. A consulta com dados reais e a exportação dependem da implementação da API de relatórios. Notificações e Visão orçamentária também podem mostrar dados de demonstração, avisados na tela, enquanto a caixa de entrada da plataforma e as rotas orçamentárias não existem.
 
 ## Decisões adotadas
 

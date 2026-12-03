@@ -259,6 +259,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | --- | --- |
 | `eslint.config.mjs` | Regras de lint do web (ignora o cliente gerado). |
 | `e2e/` | Testes Playwright das telas, com a API simulada, incluindo a verificação de acessibilidade (axe) nos temas claro e escuro. |
+| `e2e/reports-preview.spec.ts` | Testa filtros, Curva ABC, permissão e acessibilidade da prévia de Relatórios. |
 | `index.html` | Página da execução isolada do módulo. |
 | `package.json` | Dependências e comandos do web (`dev`, `build`, `test`, `lint`, `typecheck`). |
 | `playwright.config.ts` | Playwright: Chromium contra o `vite preview` na porta 5175. |
@@ -283,6 +284,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `lib/api-client/README.md` | Explica o cliente gerado. |
 | `lib/api-client/custom-fetch.ts` | Único arquivo manual do cliente: como as chamadas são enviadas (credenciais e os cabeçalhos da sessão de desenvolvimento). |
 | `lib/api-client/index.ts` | Funções de chamada da API, geradas pelo Orval. Não editar. |
+| `lib/civil-date.ts` | Data civil de Recife no formato dos filtros e formulários. |
 | `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*`. Ao abrir, acerta as clínicas às do banco local (`GET /dev/clinics`), com tentativas limitadas se a API subir depois do web; a troca de perfil mantém as clínicas. Também dá o nome das clínicas aos seletores. Fora do `pnpm dev` não existe. |
 | `lib/me-permissions.ts` | Chamada e tipo provisório de `/me/permissions` (E-50). |
 | `lib/shell-navigation.spec.ts` | Testes da leitura e montagem de caminhos. |
@@ -295,7 +297,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 
 ### Telas (`src/features/`)
 
-Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Só Relatórios ainda mostra "Em construção". As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes e a chave de idempotência.
+Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, sobre o cliente gerado) e `index.ts`; telas maiores dividem a página em componentes e regras com teste ao lado (`*.spec.ts`). Relatórios oferece uma prévia na execução isolada enquanto a API de relatórios está pendente. As regras dos formulários maiores ficam em funções puras com teste ao lado (`withdrawals/withdrawal-form.ts`, `registrations/item-form.ts`). `stock/operation.tsx` reúne o que Saídas e Devolução compartilham: seleção de clínica, busca do insumo, lotes e a chave de idempotência.
 
 | Pasta | Tela | Requisitos |
 | --- | --- | --- |
@@ -310,6 +312,14 @@ Cada pasta tem `<Nome>Page.tsx` (a tela), `api.ts` (os hooks de dados da tela, s
 | `settings/` | Configurações | RF-03, RF-04 |
 | `notifications/` | Notificações (caixa de entrada da plataforma) | RF-26 a RF-32 |
 | `budget/` | Visão orçamentária | RF-42 a RF-45 |
+
+| Arquivo em `reports/` | Para quê |
+| --- | --- |
+| `ReportsPreview.tsx` | Filtros e tabelas da prévia de consumo, perdas e Curva ABC. |
+| `demo-reports.ts` | Movimentações fictícias para a demonstração. |
+| `preview-data.ts` | Tipos dos dados fictícios e contexto da prévia. |
+| `report-model.ts` | Agrupamento do consumo líquido e classificação ABC por unidade. |
+| `report-model.spec.ts` | Testes de consumo líquido, semanas e limites da Curva ABC. |
 
 Os tipos em `src/lib/api-client/models/` são gerados pelo Orval (um arquivo por modelo); não edite.
 

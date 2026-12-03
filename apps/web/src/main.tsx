@@ -5,6 +5,8 @@ import { App } from './App';
 import { BudgetPreviewContext } from './features/budget/preview-data';
 import { demoBudget } from './features/budget/demo-budget';
 import { createDemoInbox } from './features/notifications/demo-inbox';
+import { createReportsDemo } from './features/reports/demo-reports';
+import { ReportsPreviewContext } from './features/reports/preview-data';
 import {
   DEV_PROFILES,
   defaultDevSession,
@@ -22,6 +24,10 @@ function StandaloneFrame() {
     return demo ? createDemoInbox() : undefined;
   });
   const [showBudgetPreview] = useState(() => new URLSearchParams(window.location.search).get('demo-orcamento') === '1');
+  const [reportsPreview] = useState(() => {
+    const demo = new URLSearchParams(window.location.search).get('demo-relatorios') === '1';
+    return demo ? createReportsDemo() : null;
+  });
   const [darkTheme, setDarkTheme] = useState(() => document.documentElement.classList.contains('dark'));
 
   const toggleTheme = () => {
@@ -46,7 +52,9 @@ function StandaloneFrame() {
         </button>
       </div>
       <BudgetPreviewContext.Provider value={showBudgetPreview ? demoBudget : null}>
-        <App standalone notificationInbox={notificationInbox} />
+        <ReportsPreviewContext.Provider value={reportsPreview}>
+          <App standalone notificationInbox={notificationInbox} />
+        </ReportsPreviewContext.Provider>
       </BudgetPreviewContext.Provider>
     </div>
   );

@@ -3,6 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import { ErrorState } from '@/components/ui';
 import { itemsControllerList } from '@/lib/api-client';
 import type { CreateReceiptDto } from '@/lib/api-client/models';
+import { recifeCivilDate } from '@/lib/civil-date';
 import { inputClass, submitClass, validQuantity, operationError } from '@/features/stock/operation';
 import { catalogButtonClass } from '@/features/registrations/CatalogDialog';
 import { originLabels } from './note-model';
@@ -10,7 +11,6 @@ import { useCreateReceipt } from './api';
 
 type Line = { id: number; code: string; quantity: string; lotCode: string; expiresOn: string };
 const emptyLine = (id: number): Line => ({ id, code: '', quantity: '', lotCode: '', expiresOn: '' });
-const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife' }).format(new Date());
 
 export function NewReceipt({ clinicId }: { clinicId: string }) {
   const [origin, setOrigin] = useState<CreateReceiptDto['origin']>('central-warehouse');
@@ -18,7 +18,7 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
   const [description, setDescription] = useState('');
   const [donorLetterFileId, setDonorLetterFileId] = useState('');
   const [proofFileId, setProofFileId] = useState('');
-  const [receivedOn, setReceivedOn] = useState(today);
+  const [receivedOn, setReceivedOn] = useState(recifeCivilDate);
   const [orderedOn, setOrderedOn] = useState('');
   const [lines, setLines] = useState([emptyLine(0)]);
   const [nextId, setNextId] = useState(1);
@@ -42,7 +42,7 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
   const donation = origin === 'external-donation';
   const headerValid = Boolean(
     receivedOn &&
-      receivedOn <= today() &&
+      receivedOn <= recifeCivilDate() &&
       (donation || !orderedOn || orderedOn <= receivedOn) &&
       (!donation || donorLetterFileId.trim()) &&
       (origin !== 'other' || description.trim()),
@@ -119,7 +119,7 @@ export function NewReceipt({ clinicId }: { clinicId: string }) {
                 type="date"
                 className={inputClass}
                 required
-                max={today()}
+                max={recifeCivilDate()}
                 value={receivedOn}
                 onChange={(e) => setReceivedOn(e.target.value)}
               />
