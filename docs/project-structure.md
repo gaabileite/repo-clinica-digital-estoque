@@ -259,6 +259,7 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | --- | --- |
 | `eslint.config.mjs` | Regras de lint do web (ignora o cliente gerado). |
 | `e2e/` | Testes Playwright das telas, com a API simulada, incluindo a verificação de acessibilidade (axe) nos temas claro e escuro. |
+| `e2e/standalone.spec.ts` | Execução isolada: tema depois de recarregar, tela depois da troca de perfil e uma única cópia do app por página. |
 | `e2e/reports-preview.spec.ts` | Testa filtros, Curva ABC, permissão e acessibilidade da prévia de Relatórios. |
 | `index.html` | Página da execução isolada do módulo. |
 | `package.json` | Dependências e comandos do web (`dev`, `build`, `test`, `lint`, `typecheck`). |
@@ -286,11 +287,12 @@ Cada pasta tem o mesmo desenho: `<nome>.controller.ts` (rotas, com permissão e 
 | `lib/api-client/index.ts` | Funções de chamada da API, geradas pelo Orval. Não editar. |
 | `lib/civil-date.ts` | Data civil de Recife no formato dos filtros e formulários. |
 | `lib/dev-session.ts` | Sessão de desenvolvimento da execução isolada: perfil, usuário e clínicas que viram os cabeçalhos `x-dev-*`. Ao abrir, acerta as clínicas às do banco local (`GET /dev/clinics`), com tentativas limitadas se a API subir depois do web; a troca de perfil mantém as clínicas. Também dá o nome das clínicas aos seletores. Fora do `pnpm dev` não existe. |
+| `lib/standalone-prefs.ts` | Preferências da execução isolada que sobrevivem ao recarregar: o tema escolhido e a marca de troca de perfil (vale uma vez). Com teste ao lado. |
 | `lib/me-permissions.ts` | Chamada e tipo provisório de `/me/permissions` (E-50). |
 | `lib/shell-navigation.spec.ts` | Testes da leitura e montagem de caminhos. |
 | `lib/shell-navigation.ts` | Protocolo com o shell: eventos `mfe-navigated` e `shell-navigated` e caminhos `/supplies/<tela>`. |
 | `lib/use-shell-page.ts` | Hook que mantém a tela atual sincronizada com a URL do shell. |
-| `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo): tema e, no `pnpm dev`, o seletor do perfil de desenvolvimento. |
+| `main.tsx` | Entrada da execução isolada (o shell não usa este arquivo): tema (guardado entre recarregamentos) e, no `pnpm dev`, o seletor do perfil de desenvolvimento, que mantém a tela atual quando o novo perfil tem acesso a ela e leva ao Painel quando não tem. Inicia uma vez por página, mesmo que o Module Federation avalie o arquivo duas vezes. |
 | `styles/module.css` | Utilitários do Tailwind sobre os tokens de cor do shell. Não redefine tokens. |
 | `styles/standalone.css` | Tokens do shell copiados, só para a execução isolada. |
 | `vite-env.d.ts` | Tipos do Vite. |

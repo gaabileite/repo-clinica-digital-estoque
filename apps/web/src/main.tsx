@@ -16,9 +16,13 @@ import {
   syncDevSession,
   type DevProfile,
 } from './lib/dev-session';
+import { consumeProfileSwitch, markProfileSwitch, readStoredTheme, storeTheme } from './lib/standalone-prefs';
 
-/** Quadro de teste da execução isolada; não é carregado pelo shell. */
-function StandaloneFrame() {
+/**
+ * Quadro de teste da execução isolada; não é carregado pelo shell. `afterProfileSwitch`: a página acabou de recarregar
+ * por uma troca de perfil, então uma tela que o novo perfil não acessa dá lugar ao Painel.
+ */
+function StandaloneFrame({ afterProfileSwitch }: { afterProfileSwitch: boolean }) {
   const [notificationInbox] = useState(() => {
     const demo = new URLSearchParams(window.location.search).get('demo-notificacoes') === '1';
     return demo ? createDemoInbox() : undefined;
@@ -33,6 +37,7 @@ function StandaloneFrame() {
   const toggleTheme = () => {
     const nextDark = !darkTheme;
     document.documentElement.classList.toggle('dark', nextDark);
+    storeTheme(nextDark);
     setDarkTheme(nextDark);
   };
 
@@ -53,7 +58,7 @@ function StandaloneFrame() {
       </div>
       <BudgetPreviewContext.Provider value={showBudgetPreview ? demoBudget : null}>
         <ReportsPreviewContext.Provider value={reportsPreview}>
-          <App standalone notificationInbox={notificationInbox} />
+          <App standalone notificationInbox={notificationInbox} homeIfRestricted={afterProfileSwitch} />
         </ReportsPreviewContext.Provider>
       </BudgetPreviewContext.Provider>
     </div>
@@ -62,12 +67,16 @@ function StandaloneFrame() {
 
 /**
  * Só no `pnpm dev`: troca o perfil da sessão de desenvolvimento (cabeçalhos x-dev-*) e recarrega a página,
- * para testar o módulo como Administrador, Almoxarife, Controlador ou Superuser sem shell nem IAM.
+ * para testar o módulo como Administrador, Almoxarife, Controlador ou Superuser sem shell nem IAM. É o mesmo
+ * usuário de testes mudando de papel: a tela atual e o tema continuam, e só uma tela que o novo perfil não acessa
+ * dá lugar ao Painel.
  */
 function DevProfilePicker() {
   const current = readDevSession() ?? defaultDevSession();
   const switchProfile = (profile: DevProfile) => {
-    if (saveDevSession(switchDevProfile(current, profile))) window.location.reload();
+    if (!saveDevSession(switchDevProfile(current, profile))) return;
+    markProfileSwitch();
+    window.location.reload();
   };
   return (
     <label className="flex items-center gap-2">
@@ -87,14 +96,31 @@ function DevProfilePicker() {
   );
 }
 
-// No pnpm dev, acerta a sessão às clínicas do banco local; se a API subir depois do web, recarrega uma vez quando
-// as clínicas mudarem. Fora dele, só desenha.
-void syncDevSession({
-  onReady: () =>
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <StandaloneFrame />
-      </StrictMode>,
-    ),
-  onChangedAfterReady: () => window.location.reload(),
-});
+/**
+ * Inicia a execução isolada. Roda uma vez por página: lê a marca de troca de perfil (que só vale uma vez), aplica o
+ * tema gravado antes de desenhar (a página não pisca no tema claro) e, no pnpm dev, acerta a sessão às clínicas do
+ * banco local, recarregando uma vez se a API subir depois do web com outras clínicas. Fora do pnpm dev, só desenha.
+ */
+function bootstrap(root: HTMLElement) {
+  const storedDarkTheme = readStoredTheme();
+  if (storedDarkTheme !== null) document.documentElement.classList.toggle('dark', storedDarkTheme);
+  const afterProfileSwitch = consumeProfileSwitch();
+  void syncDevSession({
+    onReady: () =>
+      createRoot(root).render(
+        <StrictMode>
+          <StandaloneFrame afterProfileSwitch={afterProfileSwitch} />
+        </StrictMode>,
+      ),
+    onChangedAfterReady: () => window.location.reload(),
+  });
+}
+
+// No pnpm dev, o proxy de entrada do Module Federation avalia este módulo duas vezes. Sem a marca no #root, a página
+// ganhava duas cópias do app (duas raízes do React no mesmo elemento), cada uma com o próprio estado e as próprias
+// chamadas à API.
+const rootElement = document.getElementById('root')!;
+if (rootElement.dataset.mounted !== 'true') {
+  rootElement.dataset.mounted = 'true';
+  bootstrap(rootElement);
+}
