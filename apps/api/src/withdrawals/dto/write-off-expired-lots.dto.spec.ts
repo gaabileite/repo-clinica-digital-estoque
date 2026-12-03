@@ -17,9 +17,12 @@ describe('WriteOffExpiredLotsDto', () => {
     expect(await invalidFields({ lotIds: [LOT], reason: 'Conferência mensal' })).toEqual([]);
   });
 
-  it.each([{ lotIds: [] }, { lotIds: ['not-a-uuid'] }, { lotIds: LOT }])('rejects the lotIds in %j', async (payload) => {
-    expect(await invalidFields(payload)).toContain('lotIds');
-  });
+  it.each([{ lotIds: [] }, { lotIds: ['not-a-uuid'] }, { lotIds: LOT }])(
+    'rejects the lotIds in %j',
+    async (payload) => {
+      expect(await invalidFields(payload)).toContain('lotIds');
+    },
+  );
 
   it('rejects more than 100 lots at once', async () => {
     expect(await invalidFields({ lotIds: Array.from({ length: 101 }, () => LOT) })).toContain('lotIds');

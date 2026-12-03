@@ -38,7 +38,7 @@ export function useSetNotificationRead(inbox: NotificationInbox) {
     },
     onSuccess: (_result, { id, read }) => {
       client.setQueryData<InboxNotification[]>(inboxKey, (items) =>
-        items?.map((item) => item.id === id ? { ...item, read } : item),
+        items?.map((item) => (item.id === id ? { ...item, read } : item)),
       );
     },
   });

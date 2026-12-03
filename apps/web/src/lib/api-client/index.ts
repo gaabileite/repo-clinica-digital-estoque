@@ -46,6 +46,7 @@ import type {
   SettingsDto,
   StockControllerAvailabilityParams,
   StockControllerBalancesParams,
+  StockControllerLotsParams,
   UpdateCategoryDto,
   UpdateItemDto,
   UpdateSettingsDto,
@@ -755,21 +756,30 @@ export type stockControllerLotsResponseSuccess = (stockControllerLotsResponse200
 export type stockControllerLotsResponse = (stockControllerLotsResponseSuccess)
 
 export const getStockControllerLotsUrl = (clinicId: string,
-    itemId: string,) => {
+    itemId: string,
+    params?: StockControllerLotsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/clinics/${clinicId}/items/${itemId}/lots`
+  return stringifiedParams.length > 0 ? `/api/v1/clinics/${clinicId}/items/${itemId}/lots?${stringifiedParams}` : `/api/v1/clinics/${clinicId}/items/${itemId}/lots`
 }
 
 /**
- * @summary Lotes com saldo em ordem de validade (FEFO) (E-13)
+ * @summary Lotes com saldo em ordem de validade (FEFO); com includeEmpty, também os zerados (E-13)
  */
 export const stockControllerLots = async (clinicId: string,
-    itemId: string, options?: Parameters<typeof customFetch>[1]): Promise<stockControllerLotsResponse> => {
+    itemId: string,
+    params?: StockControllerLotsParams, options?: Parameters<typeof customFetch>[1]): Promise<stockControllerLotsResponse> => {
 
-  return customFetch<stockControllerLotsResponse>(getStockControllerLotsUrl(clinicId,itemId),
+  return customFetch<stockControllerLotsResponse>(getStockControllerLotsUrl(clinicId,itemId,params),
   {
     ...options,
     method: 'GET'

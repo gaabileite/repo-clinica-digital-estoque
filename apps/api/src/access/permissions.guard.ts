@@ -27,7 +27,7 @@ export class PermissionsGuard implements CanActivate {
       throw new ForbiddenException({ code: 'FORBIDDEN', detail: 'Seu perfil não tem permissão para esta operação.' });
     }
 
-    // The matrix is read from memory (and follows the saved changes), not from the constant in permissions.ts.
+    // A matriz vem da memória (e acompanha as mudanças gravadas), não da constante de permissions.ts.
     const granted = this.matrix.permissionsOf(auth.profile);
     if (!required.every((permission) => granted.includes(permission))) {
       throw new ForbiddenException({ code: 'FORBIDDEN', detail: 'Seu perfil não tem permissão para esta operação.' });

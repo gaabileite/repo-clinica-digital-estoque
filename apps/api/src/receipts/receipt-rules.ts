@@ -1,4 +1,7 @@
+import { isCivilDate } from '../stock/civil-date';
 import type { ReceiptOrigin } from './dto/create-receipt.dto';
+
+export { isCivilDate };
 
 /** Erros por campo, no formato do problem+json (`errors`). */
 export type FieldErrors = Record<string, string[]>;
@@ -23,14 +26,6 @@ export type ReceiptHeaderResult =
   | { ok: false; code: 'STOCK_DONOR_LETTER_REQUIRED' | 'VALIDATION_ERROR'; detail: string; errors: FieldErrors };
 
 const blank = (value: string | undefined) => !value || value.trim() === '';
-
-/** AAAA-MM-DD que existe no calendário (2026-02-30 não vale). */
-export function isCivilDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-}
 
 /**
  * RF-18: regras do cabeçalho da entrada. Pura: `today` é a data civil de hoje (America/Recife).
@@ -61,13 +56,17 @@ export function validateReceiptHeader(input: ReceiptHeaderInput, today: string):
     add('orderedOn', 'Doação não tem data de pedido.');
   } else if (orderedOn !== undefined) {
     if (!isCivilDate(orderedOn)) add('orderedOn', 'Informe uma data válida (AAAA-MM-DD).');
-    else if (isCivilDate(receivedOn) && orderedOn > receivedOn) add('orderedOn', 'O pedido não pode ser posterior ao recebimento.');
+    else if (isCivilDate(receivedOn) && orderedOn > receivedOn)
+      add('orderedOn', 'O pedido não pode ser posterior ao recebimento.');
   }
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, code: 'VALIDATION_ERROR', detail: 'Um ou mais campos precisam ser corrigidos.', errors };
   }
-  return { ok: true, header: { receivedOn, orderedOn: input.origin === 'external-donation' ? null : (orderedOn ?? null) } };
+  return {
+    ok: true,
+    header: { receivedOn, orderedOn: input.origin === 'external-donation' ? null : (orderedOn ?? null) },
+  };
 }
 
 export interface ReceiptLineInput {
@@ -89,12 +88,17 @@ export const NO_LOT_CODE = '-';
  */
 export function validateReceiptLine(input: ReceiptLineInput, prefix: string): ReceiptLineResult {
   if (!input.tracksLotAndExpiry) {
-    return { ok: true, lotCode: blank(input.lotCode) ? NO_LOT_CODE : (input.lotCode as string).trim(), expiresOn: null };
+    return {
+      ok: true,
+      lotCode: blank(input.lotCode) ? NO_LOT_CODE : (input.lotCode as string).trim(),
+      expiresOn: null,
+    };
   }
   const errors: FieldErrors = {};
   if (blank(input.lotCode)) errors[`${prefix}.lotCode`] = ['Informe o lote deste insumo.'];
   if (blank(input.expiresOn)) errors[`${prefix}.expiresOn`] = ['Informe a validade deste insumo.'];
-  else if (!isCivilDate(input.expiresOn as string)) errors[`${prefix}.expiresOn`] = ['Informe uma data válida (AAAA-MM-DD).'];
+  else if (!isCivilDate(input.expiresOn as string))
+    errors[`${prefix}.expiresOn`] = ['Informe uma data válida (AAAA-MM-DD).'];
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, lotCode: (input.lotCode as string).trim(), expiresOn: input.expiresOn as string };
 }

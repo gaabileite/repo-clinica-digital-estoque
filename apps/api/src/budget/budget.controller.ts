@@ -25,7 +25,11 @@ export class BudgetController {
   @Put('clinics/:clinicId/items/:itemId/cost')
   @RequirePermissions('stock:budget:cost:write')
   @ApiOperation({ summary: 'Custo unitário de referência do insumo (RF-43) (RF-43)' })
-  updateCost(@Param('clinicId') clinicId: string, @Param('itemId') itemId: string, @Body() body: Record<string, unknown>) {
+  updateCost(
+    @Param('clinicId') clinicId: string,
+    @Param('itemId') itemId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
     return this.service.updateCost(clinicId, itemId, body);
   }
 

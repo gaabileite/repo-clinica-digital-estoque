@@ -1,28 +1,22 @@
-/** Status as the database stores it. */
+import { DAY_MS } from '../domain';
+
+/** Status como o banco grava. */
 export type IncorrectReceiptDbStatus = 'AWAITING_EXCHANGE' | 'EXCHANGED' | 'INCORPORATED' | 'DISCARDED';
 
-/** Status as the API shows it. "overdue" is not stored: it is an awaiting record whose deadline was reached. */
+/** Status como a API mostra. "overdue" não é gravado: é um registro aguardando cujo prazo já venceu. */
 export const INCORRECT_RECEIPT_STATUSES = ['awaiting', 'overdue', 'exchanged', 'incorporated', 'discarded'] as const;
 export type IncorrectReceiptApiStatus = (typeof INCORRECT_RECEIPT_STATUSES)[number];
 
-/** RF-04 / RN-12: days to wait for the exchange, counted from the notification date. */
+/** RF-04 / RN-12: dias de espera pela troca, contados da data da notificação. */
 export const DEFAULT_DEADLINE_DAYS = 45;
 
-const DAY_MS = 864e5;
 const parse = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 
-/** True for a real calendar date written as YYYY-MM-DD (2026-02-31 is not). */
-export function isValidCivilDate(iso: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
-  const date = parse(iso);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso;
-}
-
-/** Whole days from one civil date to another (negative when `toIso` is earlier). */
+/** Dias inteiros de uma data civil a outra (negativo quando `toIso` é anterior). */
 export const civilDaysBetween = (fromIso: string, toIso: string): number =>
   Math.round((parse(toIso).getTime() - parse(fromIso).getTime()) / DAY_MS);
 
-/** RN-12: the deadline is reached when the days since the notification are equal to or more than the deadline. */
+/** RN-12: o prazo vence quando os dias desde a notificação são iguais ou maiores que o prazo. */
 export const isDeadlineReached = (notifiedOn: string, today: string, deadlineDays: number): boolean =>
   civilDaysBetween(notifiedOn, today) >= deadlineDays;
 
@@ -34,9 +28,9 @@ const API_STATUS: Record<Exclude<IncorrectReceiptDbStatus, 'AWAITING_EXCHANGE'>,
 
 export interface IncorrectReceiptView {
   status: IncorrectReceiptApiStatus;
-  /** Days from the notification to today (open records) or to the resolution (closed ones). */
+  /** Dias da notificação até hoje (registros abertos) ou até a resolução (os fechados). */
   daysSinceNotified: number;
-  /** Days left to wait (0 when overdue); null once the record is closed. */
+  /** Dias que ainda faltam esperar (0 quando vencido); nulo depois que o registro fecha. */
   daysRemaining: number | null;
 }
 

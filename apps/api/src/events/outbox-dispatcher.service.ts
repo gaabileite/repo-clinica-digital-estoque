@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { DAY_MS } from '../domain';
 import { EVENT_TRANSPORT, type EventTransport } from './event-transport';
 import type { CloudEvent } from './event-types';
 import { OUTBOX_REPOSITORY, type OutboxRepository, type OutboxRow } from './outbox.repository';
@@ -7,7 +8,7 @@ import { OUTBOX_REPOSITORY, type OutboxRepository, type OutboxRow } from './outb
 export const MAX_ATTEMPTS = 5;
 const BASE_DELAY_MS = 30_000;
 const MAX_DELAY_MS = 3_600_000;
-const DEAD_LETTER_RETENTION_MS = 7 * 864e5;
+const DEAD_LETTER_RETENTION_MS = 7 * DAY_MS;
 const PURGE_EVERY_MS = 3_600_000;
 
 /** Espera crescente entre tentativas: 30 s, 1 min, 2 min, 4 min (limite de 1 h). */

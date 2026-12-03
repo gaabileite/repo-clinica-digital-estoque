@@ -13,7 +13,7 @@ Interno da equipe. Fonte das histórias: [backlog.md](backlog.md). Os campos ent
 
 ## Divisão da equipe
 
-Quatro pessoas, com papéis fixos ao longo das sprints. Com sprints de 1 semana, cada pessoa pega poucas histórias; o que não couber passa para a sprint seguinte. Troque os colchetes pelos nomes.
+Quatro pessoas, com papéis fixos ao longo das sprints. Com sprints de 4 dias, cada pessoa pega poucas histórias; o que não couber passa para a sprint seguinte. Troque os colchetes pelos nomes.
 
 | Pessoa | Papel | Foco | Dono das pastas |
 | --- | --- | --- | --- |

@@ -5,7 +5,7 @@ import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'cl
 export const DEFAULT_WEEKS = 8;
 export const MAX_WEEKS = 26;
 
-/** Query of GET /clinics/{clinicId}/dashboard/weekly-consumption (E-17). */
+/** Query de GET /clinics/{clinicId}/dashboard/weekly-consumption (E-17). */
 export class WeeklyConsumptionQueryDto {
   @ApiProperty({ example: 'INS-0001', description: 'Código do insumo. Obrigatório: unidades diferentes não se somam.' })
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))

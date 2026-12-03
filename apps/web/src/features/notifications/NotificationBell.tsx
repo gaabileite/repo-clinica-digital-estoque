@@ -5,9 +5,8 @@ export function NotificationBell({ current, onOpen }: { current: boolean; onOpen
   const { query } = useNotificationInbox();
   const unread = query.data?.filter((item) => !item.read).length;
 
-  const label = unread === undefined
-    ? 'Notificações'
-    : 'Notificações: ' + unread + (unread === 1 ? ' não lida' : ' não lidas');
+  const label =
+    unread === undefined ? 'Notificações' : 'Notificações: ' + unread + (unread === 1 ? ' não lida' : ' não lidas');
 
   return (
     <button

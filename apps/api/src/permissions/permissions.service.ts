@@ -9,7 +9,7 @@ import type { MyPermissionsDto } from './dto/my-permissions.dto';
 export class PermissionsService {
   constructor(private readonly matrix: PermissionMatrixService) {}
 
-  /** E-50: what the caller can do, from the current matrix. Copies are returned so nobody can edit the matrix. */
+  /** E-50: o que quem chama pode fazer, pela matriz atual. Devolve cópias, para ninguém editar a matriz. */
   mine(auth: AuthContext): MyPermissionsDto {
     return {
       profile: auth.profile,

@@ -26,8 +26,14 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const DEFAULT_PERMISSIONS: Record<Profile, readonly Permission[]> = {
   superuser: ['stock:read', 'stock:network:read', 'stock:reports', 'stock:audit', 'stock:admin', 'stock:budget:switch'],
   admin: [
-    'stock:read', 'stock:withdraw', 'stock:receive', 'stock:adjust', 'stock:reverse',
-    'stock:catalog:write', 'stock:reports', 'stock:audit',
+    'stock:read',
+    'stock:withdraw',
+    'stock:receive',
+    'stock:adjust',
+    'stock:reverse',
+    'stock:catalog:write',
+    'stock:reports',
+    'stock:audit',
   ],
   warehouse: ['stock:read', 'stock:withdraw', 'stock:receive', 'stock:adjust', 'stock:reverse'],
   'budget-controller': ['stock:budget:read', 'stock:budget:cost:write'],

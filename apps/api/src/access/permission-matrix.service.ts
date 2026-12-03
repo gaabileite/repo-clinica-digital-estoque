@@ -16,11 +16,11 @@ const isPermission = (value: string): value is Permission => (PERMISSIONS as rea
 const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((permission) => b.includes(permission));
 
-/** Builds the matrix from the saved rows. A profile with no rows keeps the default (requirement RF-03). */
+/** Monta a matriz a partir das linhas gravadas. Perfil sem linhas fica com o padrão (requisito RF-03). */
 export function buildMatrix(rows: Array<{ profile: Profile; permission: string }>): PermissionMatrix {
   const saved = new Map<Profile, Permission[]>();
   for (const row of rows) {
-    if (!isPermission(row.permission)) continue; // ignore anything unknown left in the table
+    if (!isPermission(row.permission)) continue; // ignora o que sobrar de desconhecido na tabela
     const list = saved.get(row.profile) ?? [];
     list.push(row.permission);
     saved.set(row.profile, list);
@@ -30,7 +30,7 @@ export function buildMatrix(rows: Array<{ profile: Profile; permission: string }
   return matrix;
 }
 
-/** Rules a new list of permissions must follow. Returns the problem, or undefined when it is fine. */
+/** Regras que a nova lista de permissões precisa seguir. Devolve o problema, ou undefined quando está tudo certo. */
 export function validateReplacement(
   profile: Profile,
   permissions: readonly Permission[],
@@ -54,10 +54,10 @@ export function validateReplacement(
 }
 
 /**
- * The permission matrix the guards use (requirement RF-03).
- * It is kept in memory so the guard does not query the database on every request, and it is updated
- * right after a change, so the new permissions apply from the next request.
- * Limitation: with several API instances, the others only notice after calling reload().
+ * A matriz de permissões que os guards usam (requisito RF-03).
+ * Fica em memória para o guard não consultar o banco a cada requisição, e é atualizada logo depois de uma
+ * mudança, então as novas permissões valem a partir da próxima requisição.
+ * Limitação: com várias instâncias da API, as outras só percebem depois de chamar reload().
  */
 @Injectable()
 export class PermissionMatrixService implements OnModuleInit {
@@ -67,8 +67,8 @@ export class PermissionMatrixService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * The first read must work. If it fails and the API started with the defaults, any restriction the
-   * superuser saved would be silently undone (the defaults are more permissive), so it refuses to start.
+   * A primeira leitura tem que funcionar. Se ela falhasse e a API subisse com o padrão, qualquer restrição que o
+   * superuser gravou seria desfeita sem aviso (o padrão é mais permissivo); por isso a API se recusa a subir.
    */
   async onModuleInit(): Promise<void> {
     try {
@@ -81,7 +81,7 @@ export class PermissionMatrixService implements OnModuleInit {
     }
   }
 
-  /** Synchronous on purpose: the guard calls this on every request. */
+  /** Síncrono de propósito: o guard chama isto a cada requisição. */
   permissionsOf(profile: Profile): readonly Permission[] {
     return this.matrix[profile];
   }
@@ -90,7 +90,7 @@ export class PermissionMatrixService implements OnModuleInit {
     return PROFILES.map((role) => ({ role, permissions: [...this.matrix[role]] }));
   }
 
-  /** Reads the saved matrix again. If that fails, the matrix already in memory is kept (it never goes back to the defaults). */
+  /** Lê de novo a matriz gravada. Se falhar, mantém a que já está em memória (nunca volta ao padrão). */
   async reload(): Promise<void> {
     try {
       await this.load();
@@ -99,14 +99,14 @@ export class PermissionMatrixService implements OnModuleInit {
     }
   }
 
-  /** E-52: replaces the permissions of one profile, with the audit entry in the same transaction. */
+  /** E-52: troca as permissões de um perfil, com a entrada de auditoria na mesma transação. */
   async replace(profile: Profile, permissions: Permission[], userId: string): Promise<RolePermissions> {
     const unique = [...new Set(permissions)];
     const problem = validateReplacement(profile, unique);
     if (problem) throw new UnprocessableEntityException(problem);
 
     const before = this.matrix[profile];
-    if (sameSet(before, unique)) return { role: profile, permissions: [...before] }; // nothing to change or audit
+    if (sameSet(before, unique)) return { role: profile, permissions: [...before] }; // nada a mudar nem a auditar
 
     const dbProfile = TO_DB_PROFILE[profile];
     await this.prisma.$transaction(async (tx) => {
@@ -124,13 +124,15 @@ export class PermissionMatrixService implements OnModuleInit {
       });
     });
 
-    // Only after the transaction succeeded, so a failed save never changes who can do what.
+    // Só depois que a transação deu certo: uma gravação que falhou nunca muda quem pode fazer o quê.
     this.matrix = { ...this.matrix, [profile]: unique };
     return { role: profile, permissions: [...unique] };
   }
 
   private async load(): Promise<void> {
     const rows = await this.prisma.rolePermission.findMany();
-    this.matrix = buildMatrix(rows.map((row) => ({ profile: FROM_DB_PROFILE[row.profile], permission: row.permission })));
+    this.matrix = buildMatrix(
+      rows.map((row) => ({ profile: FROM_DB_PROFILE[row.profile], permission: row.permission })),
+    );
   }
 }

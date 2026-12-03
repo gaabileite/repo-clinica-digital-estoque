@@ -6,10 +6,15 @@ import { AppModule } from '../src/app.module';
 import { CategoriesService } from '../src/categories/categories.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-/** The real verifier is replaced: 'good-token' is an admin of 11111111-1111-4111-8111-111111111111, anything else is invalid. */
+/**
+ * O verificador real é substituído: 'good-token' é admin de 11111111-1111-4111-8111-111111111111; qualquer outro é
+ * inválido.
+ */
 const fakeVerifier = {
   verify: async (token: string) =>
-    token === 'good-token' ? { userId: 'user-1', profile: 'admin' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] } : undefined,
+    token === 'good-token'
+      ? { userId: 'user-1', profile: 'admin' as const, clinicIds: ['11111111-1111-4111-8111-111111111111'] }
+      : undefined,
 };
 
 async function createApp() {
@@ -17,7 +22,7 @@ async function createApp() {
     .overrideProvider(CategoriesService)
     .useValue({ list: async () => [], create: async () => ({ id: 'category-test', name: 'EPI', active: true }) })
     .overrideProvider(PrismaService)
-    .useValue({ rolePermission: { findMany: async () => [] } })
+    .useValue({ rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } })
     .overrideProvider(TokenVerifier)
     .useValue(fakeVerifier)
     .compile();

@@ -20,7 +20,7 @@ export function CatalogDialog({
 }>) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [opener] = useState(() => document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -56,13 +56,7 @@ export function CatalogDialog({
         <h2 id={titleId} className="text-xl font-bold text-heading">
           {title}
         </h2>
-        <button
-          type="button"
-          aria-label="Fechar"
-          disabled={busy}
-          className={catalogButtonClass}
-          onClick={onClose}
-        >
+        <button type="button" aria-label="Fechar" disabled={busy} className={catalogButtonClass} onClick={onClose}>
           <X size={18} aria-hidden="true" />
         </button>
       </div>

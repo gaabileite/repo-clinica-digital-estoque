@@ -6,7 +6,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { PermissionsService } from './permissions.service';
 
 describe('PermissionsService.mine', () => {
-  // A matrix that was never loaded uses the defaults, so these tests need no database.
+  // Uma matriz que nunca foi carregada usa o padrão, então estes testes não precisam de banco.
   const service = new PermissionsService(new PermissionMatrixService({} as unknown as PrismaService));
 
   it('returns the profile, the matrix permissions and the clinics of the caller', () => {
@@ -35,6 +35,8 @@ describe('PermissionsService.mine', () => {
   it('returns copies, so changing the answer cannot change the permission matrix', () => {
     const result = service.mine({ userId: 'u1', profile: 'warehouse', clinicIds: ['clinic-1'] });
     result.permissions.push('stock:admin');
-    expect(service.mine({ userId: 'u1', profile: 'warehouse', clinicIds: [] }).permissions).not.toContain('stock:admin');
+    expect(service.mine({ userId: 'u1', profile: 'warehouse', clinicIds: [] }).permissions).not.toContain(
+      'stock:admin',
+    );
   });
 });

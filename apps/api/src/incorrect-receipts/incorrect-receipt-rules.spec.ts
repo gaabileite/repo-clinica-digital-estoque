@@ -1,10 +1,11 @@
+import { isCivilDate } from '../stock/civil-date';
 import { describe, expect, it } from 'vitest';
-import { civilDaysBetween, describeIncorrectReceipt, isDeadlineReached, isValidCivilDate } from './incorrect-receipt-rules';
+import { civilDaysBetween, describeIncorrectReceipt, isDeadlineReached } from './incorrect-receipt-rules';
 
 describe('isValidCivilDate', () => {
-  it.each(['2026-11-25', '2028-02-29'])('accepts %s', (iso) => expect(isValidCivilDate(iso)).toBe(true));
+  it.each(['2026-11-25', '2028-02-29'])('accepts %s', (iso) => expect(isCivilDate(iso)).toBe(true));
   it.each(['2026-02-31', '2026-13-01', '2026-11-5', '25/11/2026', 'abc', ''])('rejects %j', (iso) =>
-    expect(isValidCivilDate(iso)).toBe(false),
+    expect(isCivilDate(iso)).toBe(false),
   );
 });
 
@@ -39,7 +40,9 @@ describe('describeIncorrectReceipt', () => {
       daysSinceNotified: 45,
       daysRemaining: 0,
     });
-    expect(describeIncorrectReceipt({ ...base, status: 'AWAITING_EXCHANGE', today: '2027-01-30' }).daysRemaining).toBe(0);
+    expect(describeIncorrectReceipt({ ...base, status: 'AWAITING_EXCHANGE', today: '2027-01-30' }).daysRemaining).toBe(
+      0,
+    );
   });
 
   it('closed records show their final status and count the days up to the resolution', () => {
@@ -50,7 +53,9 @@ describe('describeIncorrectReceipt', () => {
       today: '2026-11-25',
     });
     expect(result).toEqual({ status: 'exchanged', daysSinceNotified: 10, daysRemaining: null });
-    expect(describeIncorrectReceipt({ ...base, status: 'INCORPORATED', today: '2026-11-25' }).status).toBe('incorporated');
+    expect(describeIncorrectReceipt({ ...base, status: 'INCORPORATED', today: '2026-11-25' }).status).toBe(
+      'incorporated',
+    );
     expect(describeIncorrectReceipt({ ...base, status: 'DISCARDED', today: '2026-11-25' }).status).toBe('discarded');
   });
 });

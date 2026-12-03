@@ -29,8 +29,15 @@ export function validateRuntime() {
 
 // ---------- variáveis de ambiente (.env) ----------
 const REQUIRED_KEYS = [
-  'NODE_ENV', 'API_PORT', 'WEB_PORT', 'SHELL_BASE_URL',
-  'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DATABASE_URL',
+  'NODE_ENV',
+  'API_PORT',
+  'WEB_PORT',
+  'SHELL_BASE_URL',
+  'POSTGRES_DB',
+  'POSTGRES_USER',
+  'POSTGRES_PASSWORD',
+  'POSTGRES_PORT',
+  'DATABASE_URL',
 ];
 
 export const rootDir = process.cwd();
@@ -38,11 +45,13 @@ export const envPath = path.join(rootDir, '.env');
 
 export function parseEnvFile(filePath = envPath) {
   if (!fs.existsSync(filePath)) {
-    throw new Error([
-      'Arquivo .env não encontrado.',
-      'Copie .env.example para .env antes de continuar.',
-      'Exemplo: cp .env.example .env',
-    ].join('\n'));
+    throw new Error(
+      [
+        'Arquivo .env não encontrado.',
+        'Copie .env.example para .env antes de continuar.',
+        'Exemplo: cp .env.example .env',
+      ].join('\n'),
+    );
   }
 
   const env = {};
@@ -72,12 +81,14 @@ export function validateEnv() {
   const env = loadEnv();
   const missing = REQUIRED_KEYS.filter((key) => !env[key]);
   if (missing.length > 0) {
-    throw new Error([
-      'Variáveis obrigatórias ausentes no .env:',
-      ...missing.map((key) => `- ${key}`),
-      '',
-      'Revise .env.example e preencha os valores necessários.',
-    ].join('\n'));
+    throw new Error(
+      [
+        'Variáveis obrigatórias ausentes no .env:',
+        ...missing.map((key) => `- ${key}`),
+        '',
+        'Revise .env.example e preencha os valores necessários.',
+      ].join('\n'),
+    );
   }
 
   for (const key of ['API_PORT', 'WEB_PORT', 'POSTGRES_PORT']) {
@@ -110,7 +121,9 @@ export function validateEnv() {
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('scheme');
       if (env.NODE_ENV === 'production' && url.protocol !== 'https:') throw new Error('https');
     } catch {
-      throw new Error(`Valor inválido para ${key}: ${env[key]}. Informe uma URL HTTP(S)${env.NODE_ENV === 'production' ? ' com HTTPS' : ''}.`);
+      throw new Error(
+        `Valor inválido para ${key}: ${env[key]}. Informe uma URL HTTP(S)${env.NODE_ENV === 'production' ? ' com HTTPS' : ''}.`,
+      );
     }
   }
 
@@ -127,7 +140,11 @@ export function checkPortAvailable(port, label) {
     const server = net.createServer();
     server.once('error', (error) => {
       if (error.code === 'EADDRINUSE') {
-        reject(new Error(`A porta ${port} já está em uso para ${label}. Ajuste o valor no .env ou encerre o processo que está ocupando a porta.`));
+        reject(
+          new Error(
+            `A porta ${port} já está em uso para ${label}. Ajuste o valor no .env ou encerre o processo que está ocupando a porta.`,
+          ),
+        );
         return;
       }
       reject(error);
@@ -145,7 +162,11 @@ export function runCommand(command, args, options = {}) {
     child.on('error', reject);
     child.on('exit', (code, signal) => {
       if (code === 0) return resolve();
-      reject(new Error(`${command} ${args.join(' ')} falhou com código ${code ?? 'null'}${signal ? ` (signal ${signal})` : ''}.`));
+      reject(
+        new Error(
+          `${command} ${args.join(' ')} falhou com código ${code ?? 'null'}${signal ? ` (signal ${signal})` : ''}.`,
+        ),
+      );
     });
   });
 }

@@ -16,8 +16,13 @@ import { PrismaService } from '../src/prisma/prisma.service';
  */
 const url = process.env.TEST_DATABASE_URL;
 const RUNS = 5;
+/** O ciclo entre lotes depende do encontro das duas transações: mais rodadas para o teste pegá-lo. */
+const MULTI_LOT_RUNS = 30;
 const farDate = () => new Date(Date.UTC(new Date().getUTCFullYear() + 2, 5, 1));
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** A data civil de um instante, como a coluna DATE guarda (meia-noite UTC). */
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const civil = (d: Date) => new Date(`${iso(d)}T00:00:00.000Z`);
 
 describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e, banco real)', () => {
   let app: INestApplication;
@@ -28,14 +33,30 @@ describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e,
   const user: AuthContext = { userId: 'e2e-lock-user', profile: 'admin', clinicIds: [] };
 
   const post = (path: string, body: object, key = randomUUID()) =>
-    request(app.getHttpServer()).post(`/clinics/${clinicId}${path}`).set('Authorization', 'Bearer admin').set('Idempotency-Key', key).send(body);
+    request(app.getHttpServer())
+      .post(`/clinics/${clinicId}${path}`)
+      .set('Authorization', 'Bearer admin')
+      .set('Idempotency-Key', key)
+      .send(body);
   const withdraw = (code: string) => post('/withdrawals', { code, quantity: '1', kind: 'consumption' });
 
   const newItemWithLot = async (lotCode = 'L1') => {
     seq += 1;
     const code = `INS-${String(seq).padStart(4, '0')}`;
-    const item = await prisma.item.create({ data: { clinicId, code, name: `Lock ${seq}`, categoryId, unit: 'un', estimatedLeadTimeDays: 7, expiryAlertLeadDays: 30 } });
-    const lot = await prisma.lot.create({ data: { clinicId, itemId: item.id, lotCode, expiresOn: farDate(), quantity: '50' } });
+    const item = await prisma.item.create({
+      data: {
+        clinicId,
+        code,
+        name: `Lock ${seq}`,
+        categoryId,
+        unit: 'un',
+        estimatedLeadTimeDays: 7,
+        expiryAlertLeadDays: 30,
+      },
+    });
+    const lot = await prisma.lot.create({
+      data: { clinicId, itemId: item.id, lotCode, expiresOn: farDate(), quantity: '50' },
+    });
     return { code, lot };
   };
 
@@ -64,7 +85,14 @@ describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e,
       .useValue({ verify: async () => user })
       .compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
     prisma = moduleRef.get(PrismaService);
     await cleanup();
@@ -86,17 +114,50 @@ describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e,
     for (let i = 0; i < RUNS; i += 1) {
       const { code } = await newItemWithLot();
       const [entry, out] = await Promise.all([
-        post('/receipts', { origin: 'central-warehouse', lines: [{ code, receivedQuantity: '5', lotCode: 'L1', expiresOn: iso(farDate()) }] }),
+        post('/receipts', {
+          origin: 'central-warehouse',
+          lines: [{ code, receivedQuantity: '5', lotCode: 'L1', expiresOn: iso(farDate()) }],
+        }),
         withdraw(code),
       ]);
       expect([entry.status, out.status]).toEqual([201, 201]);
     }
   }, 60_000);
 
+  it('entrada com dois lotes em ordem contrária à validade e retirada pelos dois lotes: sem deadlock', async () => {
+    // A retirada trava os lotes por validade (PERTO antes de LONGE). A nota lista LONGE antes de PERTO: se a entrada
+    // travasse na ordem das linhas, cada uma seguraria um lote e esperaria o outro.
+    const near = () => new Date(Date.now() + 100 * 864e5);
+    const failures: number[] = [];
+    for (let i = 0; i < MULTI_LOT_RUNS; i += 1) {
+      const { code, lot } = await newItemWithLot('LONGE');
+      await prisma.lot.create({
+        data: { clinicId, itemId: lot.itemId, lotCode: 'PERTO', expiresOn: civil(near()), quantity: '3' },
+      });
+      const [entry, out] = await Promise.all([
+        post('/receipts', {
+          origin: 'central-warehouse',
+          lines: [
+            { code, receivedQuantity: '5', lotCode: 'LONGE', expiresOn: iso(farDate()) },
+            { code, receivedQuantity: '5', lotCode: 'PERTO', expiresOn: iso(civil(near())) },
+          ],
+        }),
+        // 5 unidades: 3 do lote PERTO e 2 do LONGE, então a retirada trava os dois. O atraso varia a cada rodada
+        // para varrer a janela em que a entrada já travou um lote e ainda não chegou ao outro.
+        sleep(i % 15).then(() => post('/withdrawals', { code, quantity: '5', kind: 'consumption' })),
+      ]);
+      failures.push(...[entry.status, out.status].filter((status) => status !== 201));
+    }
+    expect(failures).toEqual([]);
+  }, 120_000);
+
   it('devolução no lote e retirada ao mesmo tempo: nenhuma das duas dá erro 500', async () => {
     for (let i = 0; i < RUNS; i += 1) {
       const { code, lot } = await newItemWithLot();
-      const [ret, out] = await Promise.all([post('/returns', { code, quantity: '1', lotId: lot.id, returnedBy: 'Ana' }), withdraw(code)]);
+      const [ret, out] = await Promise.all([
+        post('/returns', { code, quantity: '1', lotId: lot.id, returnedBy: 'Ana' }),
+        withdraw(code),
+      ]);
       expect([ret.status, out.status]).toEqual([201, 201]);
     }
   }, 60_000);
@@ -112,7 +173,10 @@ describe.skipIf(!url)('trava da clínica não gera deadlock com a retirada (e2e,
         ],
       });
       expect(note.status).toBe(201);
-      const [reversal, out] = await Promise.all([post(`/receipts/${note.body.id}/reversals`, { justification: 'corrida' }), withdraw(code)]);
+      const [reversal, out] = await Promise.all([
+        post(`/receipts/${note.body.id}/reversals`, { justification: 'corrida' }),
+        withdraw(code),
+      ]);
       expect(out.status).toBe(201);
       expect([201, 409]).toContain(reversal.status);
     }

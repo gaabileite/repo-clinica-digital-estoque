@@ -5,7 +5,10 @@ import type { PendingRequestDto } from './dto/pending-request.dto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** E-32 (E5-H6, requirement RF-21): open supply requests of the clinic, to import the order date into a receipt. */
+/**
+ * E-32 (E5-H6, requisito RF-21): requisições de suprimento em aberto da clínica, para importar a data do pedido numa
+ * entrada.
+ */
 @Injectable()
 export class PendingRequestsService {
   constructor(
@@ -19,13 +22,13 @@ export class PendingRequestsService {
 
     const open = await this.requests.listRequests({ clinicId, status: 'open' });
 
-    // Only real UUIDs go to the database: asking a uuid column about any other text makes the query fail.
+    // Só UUIDs de verdade vão ao banco: perguntar a uma coluna uuid por qualquer outro texto faz a consulta falhar.
     const itemIds = [...new Set(open.flatMap((request) => request.items.map((item) => item.itemId)))].filter((id) =>
       UUID.test(id),
     );
     const found = itemIds.length
       ? await this.prisma.item.findMany({
-          // Inside this clinic only (RN-13): an item of another clinic is shown as unknown.
+          // Só dentro desta clínica (RN-13): insumo de outra clínica aparece como desconhecido.
           where: { clinicId, id: { in: itemIds } },
           select: { id: true, code: true, name: true, unit: true },
         })

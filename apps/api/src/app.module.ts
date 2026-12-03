@@ -23,6 +23,7 @@ import { ReceiptsModule } from './receipts/receipts.module';
 import { IncorrectReceiptsModule } from './incorrect-receipts/incorrect-receipts.module';
 import { AuditModule } from './audit/audit.module';
 import { AlertsModule } from './alerts/alerts.module';
+import { DevModule } from './dev/dev.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ReportsModule } from './reports/reports.module';
 import { NetworkModule } from './network/network.module';
@@ -59,6 +60,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
     SettingsModule,
     InternalModule,
     BudgetModule,
+    DevModule,
   ],
   controllers: [HealthController],
   providers: [

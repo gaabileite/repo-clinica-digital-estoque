@@ -99,6 +99,8 @@ export * from './stockControllerBalancesParams';
 export * from './stockControllerBalancesSituation';
 export * from './stockControllerBalancesSort';
 export * from './stockControllerBalancesTemperature';
+export * from './stockControllerLotsIncludeEmpty';
+export * from './stockControllerLotsParams';
 export * from './suggestedLotDto';
 export * from './updateCategoryDto';
 export * from './updateItemDto';

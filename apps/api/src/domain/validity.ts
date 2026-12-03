@@ -1,3 +1,5 @@
+import { DAY_MS } from './time';
+
 export type ValidityStatus = 'valid' | 'expiring' | 'expired';
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -9,7 +11,7 @@ const parseCivilDate = (value: string | Date) => {
 
 /** Dias até a validade (negativo se já passou). Data civil, sem hora. */
 export function daysUntil(expiresOn: string | Date, today: Date): number {
-  return Math.round((parseCivilDate(expiresOn).getTime() - startOfDay(today).getTime()) / 864e5);
+  return Math.round((parseCivilDate(expiresOn).getTime() - startOfDay(today).getTime()) / DAY_MS);
 }
 
 /**

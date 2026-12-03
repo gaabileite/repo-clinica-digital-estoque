@@ -22,15 +22,21 @@ describe.skipIf(!databaseUrl)('GET e PUT /settings com PostgreSQL (E-53 e E-54)'
       .useValue({ verify: async () => ({ userId, profile: 'superuser', clinicIds: [] }) })
       .compile();
     app = module.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({
-      whitelist: true, forbidNonWhitelisted: true, transform: true,
-      transformOptions: { enableImplicitConversion: true },
-    }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
     prisma = module.get(PrismaService);
   });
 
-  afterAll(async () => { await app?.close(); });
+  afterAll(async () => {
+    await app?.close();
+  });
 
   it('persiste a alteração parcial e preserva os valores após uma requisição inválida', async () => {
     const http = request(app.getHttpServer());
@@ -40,11 +46,18 @@ describe.skipIf(!databaseUrl)('GET e PUT /settings com PostgreSQL (E-53 e E-54)'
     const value = before[key] === 24 ? 25 : 24;
     const expected = { ...before, [key]: value };
     try {
-      await http.put('/settings').set('Authorization', auth).send({ [key]: value }).expect(200, expected);
+      await http
+        .put('/settings')
+        .set('Authorization', auth)
+        .send({ [key]: value })
+        .expect(200, expected);
       expect((await prisma.setting.findUniqueOrThrow({ where: { key } })).value).toBe(value);
       await http.get('/settings').set('Authorization', auth).expect(200, expected);
-      await http.put('/settings').set('Authorization', auth)
-        .send({ [key]: 80, consumptionDropPercent: 101 }).expect(422);
+      await http
+        .put('/settings')
+        .set('Authorization', auth)
+        .send({ [key]: 80, consumptionDropPercent: 101 })
+        .expect(422);
       await http.get('/settings').set('Authorization', auth).expect(200, expected);
     } finally {
       if (original) await prisma.setting.update({ where: { key }, data: { value: original.value as number } });

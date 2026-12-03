@@ -132,9 +132,7 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
 
   it('provides the units used by the validated prototype', async () => {
     const response = await get('/catalog/units', 'warehouse').expect(200);
-    expect(response.body).toEqual(
-      expect.arrayContaining(['un', 'cx', 'pct', 'frasco', 'fardo', 'L', 'mL', 'kg']),
-    );
+    expect(response.body).toEqual(expect.arrayContaining(['un', 'cx', 'pct', 'frasco', 'fardo', 'L', 'mL', 'kg']));
   });
 
   it('creates and renames a category, with an audit entry', async () => {
@@ -174,12 +172,7 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
   });
 
   it('validates category fields and empty updates', async () => {
-    for (const body of [
-      { name: '   ' },
-      { name: 12 },
-      { name: null },
-      { name: 'Teste', active: true },
-    ]) {
+    for (const body of [{ name: '   ' }, { name: 12 }, { name: null }, { name: 'Teste', active: true }]) {
       await post(categoriesPath(), body).expect(400);
     }
     for (const body of [{}, { name: null }, { active: 'false' }, { active: null }]) {
@@ -260,10 +253,7 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
     await newItem({ name: 'Paginacao C' });
     const first = await get(`${itemsPath()}?q=Paginacao&limit=2`).expect(200);
     expect(first.body.page.total).toBe(3);
-    expect(first.body.data.map((item: { name: string }) => item.name)).toEqual([
-      'Paginacao A',
-      'Paginacao B',
-    ]);
+    expect(first.body.data.map((item: { name: string }) => item.name)).toEqual(['Paginacao A', 'Paginacao B']);
     const second = await get(itemsPath())
       .query({ q: 'Paginacao', limit: 2, cursor: first.body.page.nextCursor })
       .expect(200);
@@ -273,9 +263,7 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
     const exact = await get(itemsPath()).query({ code, category: categoryId }).expect(200);
     expect(exact.body.data).toHaveLength(1);
     expect(exact.body.data[0]).not.toHaveProperty('unitCost');
-    await get(itemsPath())
-      .query({ q: 'different', cursor: first.body.page.nextCursor })
-      .expect(400);
+    await get(itemsPath()).query({ q: 'different', cursor: first.body.page.nextCursor }).expect(400);
     await get(itemsPath()).query({ cursor: 'lixo' }).expect(400);
     await get(itemsPath()).query({ limit: 201 }).expect(400);
   });
@@ -326,9 +314,7 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
     });
     const path = `${itemsPath()}/${created.body.id}`;
     await patch(path, { temperatureRange: '' }).set('If-Match', '"1"').expect(400);
-    const updated = await patch(path, { recordsTemperature: false })
-      .set('If-Match', '"1"')
-      .expect(200);
+    const updated = await patch(path, { recordsTemperature: false }).set('If-Match', '"1"').expect(200);
     expect(updated.body.temperatureRange).toBeNull();
     await patch(path, { recordsTemperature: true }).set('If-Match', '"2"').expect(400);
   });
@@ -352,12 +338,8 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
         where: { entityId: created.body.id, action: 'deactivate' },
       }),
     ).toBe(1);
-    expect(
-      (await prisma.lot.findUniqueOrThrow({ where: { id: lot.id } })).quantity.toString(),
-    ).toBe('12.5');
-    const list = await get(itemsPath())
-      .query({ active: 'false', code: created.body.code })
-      .expect(200);
+    expect((await prisma.lot.findUniqueOrThrow({ where: { id: lot.id } })).quantity.toString()).toBe('12.5');
+    const list = await get(itemsPath()).query({ active: 'false', code: created.body.code }).expect(200);
     expect(list.body.data).toHaveLength(1);
     const active = await post(`${path}/reactivate`, {}).expect(200);
     expect(active.body).toMatchObject({ active: true, version: 3 });
@@ -371,9 +353,10 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
     const categoryPath = `${categoriesPath()}/${category.body.id}`;
     await patch(categoryPath, { active: false }).expect(409);
     const listed = await get(categoriesPath()).expect(200);
-    expect(
-      listed.body.find((entry: { id: string }) => entry.id === category.body.id),
-    ).toMatchObject({ itemCount: 1, activeItemCount: 1 });
+    expect(listed.body.find((entry: { id: string }) => entry.id === category.body.id)).toMatchObject({
+      itemCount: 1,
+      activeItemCount: 1,
+    });
     await post(`${itemsPath()}/${item.body.id}/deactivate`, {}).expect(200);
     await patch(categoryPath, { active: false }).expect(200);
     await post(`${itemsPath()}/${item.body.id}/reactivate`, {}).expect(409);
@@ -428,9 +411,7 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
     await patch(path, { name: 'Vazamento' }, 'multi').set('If-Match', '"1"').expect(404);
     await post(`${path}/deactivate`, {}, 'multi').expect(404);
     await post(`${path}/reactivate`, {}, 'multi').expect(404);
-    await patch(`${categoriesPath()}/${otherCategoryId}`, { name: 'Vazamento' }, 'multi').expect(
-      404,
-    );
+    await patch(`${categoriesPath()}/${otherCategoryId}`, { name: 'Vazamento' }, 'multi').expect(404);
     expect(
       (await get(itemsPath()).query({ active: 'all' })).body.data.some(
         (item: { id: string }) => item.id === foreign.id,
@@ -494,8 +475,6 @@ describe.skipIf(!databaseUrl)('catalog (real PostgreSQL, E2-H1, E2-H2, E1-H4, E1
       'auditFailure',
     ).expect(500);
     expect(await prisma.item.count({ where: { clinicId } })).toBe(itemCount);
-    expect((await prisma.clinic.findUniqueOrThrow({ where: { id: clinicId } })).itemSeq).toBe(
-      before.itemSeq,
-    );
+    expect((await prisma.clinic.findUniqueOrThrow({ where: { id: clinicId } })).itemSeq).toBe(before.itemSeq);
   });
 });

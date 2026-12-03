@@ -6,7 +6,10 @@ const header = (over: Parameters<typeof validateReceiptHeader>[0]) => validateRe
 
 describe('E5-H1 entrada por origem: cabeçalho', () => {
   it('almoxarifado central: recebimento é hoje por padrão e a data do pedido é opcional', () => {
-    expect(header({ origin: 'central-warehouse' })).toEqual({ ok: true, header: { receivedOn: today, orderedOn: null } });
+    expect(header({ origin: 'central-warehouse' })).toEqual({
+      ok: true,
+      header: { receivedOn: today, orderedOn: null },
+    });
     expect(header({ origin: 'central-warehouse', orderedOn: '2026-11-10', receivedOn: '2026-11-20' })).toEqual({
       ok: true,
       header: { receivedOn: '2026-11-20', orderedOn: '2026-11-10' },
@@ -19,8 +22,13 @@ describe('E5-H1 entrada por origem: cabeçalho', () => {
 
   it('doação externa exige a carta do doador', () => {
     expect(header({ origin: 'external-donation' })).toMatchObject({ ok: false, code: 'STOCK_DONOR_LETTER_REQUIRED' });
-    expect(header({ origin: 'external-donation', donorLetterFileId: '  ' })).toMatchObject({ code: 'STOCK_DONOR_LETTER_REQUIRED' });
-    expect(header({ origin: 'external-donation', donorLetterFileId: 'file-1' })).toEqual({ ok: true, header: { receivedOn: today, orderedOn: null } });
+    expect(header({ origin: 'external-donation', donorLetterFileId: '  ' })).toMatchObject({
+      code: 'STOCK_DONOR_LETTER_REQUIRED',
+    });
+    expect(header({ origin: 'external-donation', donorLetterFileId: 'file-1' })).toEqual({
+      ok: true,
+      header: { receivedOn: today, orderedOn: null },
+    });
   });
 
   it('doação não tem data de pedido, nem importada de requisição', () => {
@@ -54,8 +62,13 @@ describe('E5-H1 entrada por origem: cabeçalho', () => {
   });
 
   it('a data do pedido pode vir da requisição, e a informada à mão vale mais', () => {
-    expect(header({ origin: 'central-warehouse', requestedOn: '2026-11-05' })).toMatchObject({ ok: true, header: { orderedOn: '2026-11-05' } });
-    expect(header({ origin: 'central-warehouse', requestedOn: '2026-11-05', orderedOn: '2026-11-08' })).toMatchObject({ header: { orderedOn: '2026-11-08' } });
+    expect(header({ origin: 'central-warehouse', requestedOn: '2026-11-05' })).toMatchObject({
+      ok: true,
+      header: { orderedOn: '2026-11-05' },
+    });
+    expect(header({ origin: 'central-warehouse', requestedOn: '2026-11-05', orderedOn: '2026-11-08' })).toMatchObject({
+      header: { orderedOn: '2026-11-08' },
+    });
     expect(header({ origin: 'central-warehouse', requestedOn: '2026-11-30' })).toMatchObject({ ok: false });
   });
 
@@ -78,19 +91,34 @@ describe('E5-H1 entrada por origem: linhas', () => {
     const r = validateReceiptLine({ tracksLotAndExpiry: true }, 'lines[1]');
     expect(r).toEqual({
       ok: false,
-      errors: { 'lines[1].lotCode': ['Informe o lote deste insumo.'], 'lines[1].expiresOn': ['Informe a validade deste insumo.'] },
+      errors: {
+        'lines[1].lotCode': ['Informe o lote deste insumo.'],
+        'lines[1].expiresOn': ['Informe a validade deste insumo.'],
+      },
     });
     expect(validateReceiptLine({ tracksLotAndExpiry: true, lotCode: 'L1' }, 'lines[0]')).toMatchObject({ ok: false });
-    expect(validateReceiptLine({ tracksLotAndExpiry: true, lotCode: 'L1', expiresOn: '2027-02-30' }, 'lines[0]')).toMatchObject({ ok: false });
+    expect(
+      validateReceiptLine({ tracksLotAndExpiry: true, lotCode: 'L1', expiresOn: '2027-02-30' }, 'lines[0]'),
+    ).toMatchObject({ ok: false });
   });
 
   it('com lote e validade válidos, aceita (validade passada também: vira lote vencido)', () => {
-    expect(validateReceiptLine({ tracksLotAndExpiry: true, lotCode: ' L1 ', expiresOn: '2027-03-01' }, 'lines[0]')).toEqual({ ok: true, lotCode: 'L1', expiresOn: '2027-03-01' });
-    expect(validateReceiptLine({ tracksLotAndExpiry: true, lotCode: 'L0', expiresOn: '2020-01-01' }, 'lines[0]').ok).toBe(true);
+    expect(
+      validateReceiptLine({ tracksLotAndExpiry: true, lotCode: ' L1 ', expiresOn: '2027-03-01' }, 'lines[0]'),
+    ).toEqual({ ok: true, lotCode: 'L1', expiresOn: '2027-03-01' });
+    expect(
+      validateReceiptLine({ tracksLotAndExpiry: true, lotCode: 'L0', expiresOn: '2020-01-01' }, 'lines[0]').ok,
+    ).toBe(true);
   });
 
   it('insumo sem controle usa o lote único "-" e ignora a validade', () => {
-    expect(validateReceiptLine({ tracksLotAndExpiry: false }, 'lines[0]')).toEqual({ ok: true, lotCode: NO_LOT_CODE, expiresOn: null });
-    expect(validateReceiptLine({ tracksLotAndExpiry: false, lotCode: 'X', expiresOn: '2027-01-01' }, 'lines[0]')).toEqual({ ok: true, lotCode: 'X', expiresOn: null });
+    expect(validateReceiptLine({ tracksLotAndExpiry: false }, 'lines[0]')).toEqual({
+      ok: true,
+      lotCode: NO_LOT_CODE,
+      expiresOn: null,
+    });
+    expect(
+      validateReceiptLine({ tracksLotAndExpiry: false, lotCode: 'X', expiresOn: '2027-01-01' }, 'lines[0]'),
+    ).toEqual({ ok: true, lotCode: 'X', expiresOn: null });
   });
 });

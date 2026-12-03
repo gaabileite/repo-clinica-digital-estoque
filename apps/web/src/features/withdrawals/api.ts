@@ -8,12 +8,15 @@ export function useAvailability(clinicId: string, itemId: string | undefined, qu
     queryKey: ['stock', 'availability', clinicId, itemId, quantity, lotId],
     enabled: Boolean(itemId) && validQuantity(quantity),
     retry: false,
-    queryFn: async ({ signal }) => (await stockControllerAvailability(clinicId, itemId!, { quantity, lotId: lotId || undefined }, { signal })).data,
+    queryFn: async ({ signal }) =>
+      (await stockControllerAvailability(clinicId, itemId!, { quantity, lotId: lotId || undefined }, { signal })).data,
   });
 }
 
 export function useWithdrawal(clinicId: string) {
-  return useStockOperation<CreateWithdrawalDto, WithdrawalDto>(clinicId, async (body, key) =>
-    (await withdrawalsControllerCreate(clinicId, body, { headers: { 'Idempotency-Key': key } })).data,
+  return useStockOperation<CreateWithdrawalDto, WithdrawalDto>(
+    clinicId,
+    async (body, key) =>
+      (await withdrawalsControllerCreate(clinicId, body, { headers: { 'Idempotency-Key': key } })).data,
   );
 }

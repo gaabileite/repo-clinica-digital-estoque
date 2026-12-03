@@ -30,9 +30,7 @@ export class ErrorMonitoringService {
 
     // Ponto de integração para Sentry / OpenTelemetry / Datadog
     const err = error instanceof Error ? error : new Error(String(error));
-    this.logger.warn(
-      `[ErrorMonitoring] Evento capturado (${context.requestId ?? 'sem-id'}): ${err.message}`,
-    );
+    this.logger.warn(`[ErrorMonitoring] Evento capturado (${context.requestId ?? 'sem-id'}): ${err.message}`);
   }
 
   isConfigured(): boolean {

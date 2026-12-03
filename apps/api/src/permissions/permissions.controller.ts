@@ -6,7 +6,7 @@ import { MyPermissionsDto } from './dto/my-permissions.dto';
 import { ReplaceRolePermissionsDto, RolePermissionsDto } from './dto/role-permissions.dto';
 import { PermissionsService } from './permissions.service';
 
-/** The AuthGuard always fills this in on protected routes; this only satisfies the type. */
+/** O AuthGuard sempre preenche isto nas rotas protegidas; aqui só satisfaz o tipo. */
 function requireAuth(auth: AuthContext | undefined): AuthContext {
   if (!auth) throw new UnauthorizedException({ code: 'UNAUTHORIZED', detail: 'Autenticação necessária.' });
   return auth;
@@ -17,12 +17,13 @@ function requireAuth(auth: AuthContext | undefined): AuthContext {
 export class PermissionsController {
   constructor(private readonly service: PermissionsService) {}
 
-  // No @RequirePermissions on purpose: every logged user needs this answer to build the menu,
-  // including the budget controller, who does not have stock:read. It only returns the caller's own data.
+  // Sem @RequirePermissions de propósito: todo usuário logado precisa desta resposta para montar o menu,
+  // inclusive o controlador orçamentário, que não tem stock:read. Ela só devolve os dados de quem chama.
   @Get('me/permissions')
   @ApiOperation({
     summary: 'Permissões efetivas e clínicas do usuário logado (E-50)',
-    description: 'Aberta a qualquer usuário autenticado. Para o superuser, `clinics` vem vazio e significa todas as clínicas.',
+    description:
+      'Aberta a qualquer usuário autenticado. Para o superuser, `clinics` vem vazio e significa todas as clínicas.',
   })
   @ApiOkResponse({ type: MyPermissionsDto })
   mine(@CurrentAuth() auth: AuthContext | undefined): MyPermissionsDto {

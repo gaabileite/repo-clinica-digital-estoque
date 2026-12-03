@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { isMonetaryName } from './monetary-fields';
 
 /**
- * RNF-05 / RN-15: money only leaves through the budget routes. This reads the contract (openapi.json, which the
- * CI keeps in sync with the code) and fails if an operational route declares a monetary-looking field.
- * If a field is legitimate (for example, it is only filled for who has the budget scope, and the real
- * test in test/no-monetary-values.e2e-spec.ts proves it), add "SchemaName.field" below, with the reason.
+ * RNF-05 / RN-15: dinheiro só sai pelas rotas orçamentárias. Este teste lê o contrato (openapi.json, que a CI
+ * mantém em sincronia com o código) e falha se uma rota operacional declarar um campo com cara de dinheiro.
+ * Se um campo for legítimo (por exemplo, só é preenchido para quem tem o escopo orçamentário, e o teste real
+ * em test/no-monetary-values.e2e-spec.ts prova isso), acrescente "NomeDoSchema.campo" abaixo, com o motivo.
  */
 const ALLOWED: string[] = [];
 
@@ -41,7 +41,7 @@ function findRepoRoot(): string {
 
 const spec = JSON.parse(readFileSync(join(findRepoRoot(), 'openapi.json'), 'utf8')) as Spec;
 
-/** Every monetary-looking property reachable from a schema, as "SchemaName.property". */
+/** Todas as propriedades com cara de dinheiro alcançáveis a partir de um schema, como "NomeDoSchema.propriedade". */
 function scan(schema: Schema | undefined, trail: string, seen: Set<string>, found: string[]): void {
   if (!schema) return;
   if (schema.$ref) {
@@ -56,7 +56,8 @@ function scan(schema: Schema | undefined, trail: string, seen: Set<string>, foun
     scan(child, `${trail}.${property}`, seen, found);
   }
   scan(schema.items, trail, seen, found);
-  for (const part of [...(schema.allOf ?? []), ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]) scan(part, trail, seen, found);
+  for (const part of [...(schema.allOf ?? []), ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])])
+    scan(part, trail, seen, found);
   if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
     scan(schema.additionalProperties, trail, seen, found);
   }
@@ -76,7 +77,9 @@ describe('RNF-05: no monetary field outside the budget routes (contract)', () =>
       scanned += 1;
       const schemas: Array<Schema | undefined> = [
         ...Object.values(operation.requestBody?.content ?? {}).map((media) => media.schema),
-        ...Object.values(operation.responses ?? {}).flatMap((response) => Object.values(response.content ?? {}).map((media) => media.schema)),
+        ...Object.values(operation.responses ?? {}).flatMap((response) =>
+          Object.values(response.content ?? {}).map((media) => media.schema),
+        ),
       ];
       const found: string[] = [];
       const seen = new Set<string>();

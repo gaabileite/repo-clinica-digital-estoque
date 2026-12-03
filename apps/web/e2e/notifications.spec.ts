@@ -27,9 +27,7 @@ test('abre pelo sino, atualiza o contador e mantém o foco ao marcar a leitura',
 
   for (const dark of [false, true]) {
     await page.evaluate((value) => document.documentElement.classList.toggle('dark', value), dark);
-    const result = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
   }
 
@@ -38,20 +36,28 @@ test('abre pelo sino, atualiza o contador e mantém o foco ao marcar a leitura',
 });
 
 test('oculta o sino na visão orçamentária e restringe o acesso do controlador', async ({ page }) => {
-  await page.route(permissionsUrl, (route) => route.fulfill({ json: {
-    profile: 'superuser',
-    permissions: ['stock:read', 'stock:budget:read'],
-    clinics: [],
-  } }));
+  await page.route(permissionsUrl, (route) =>
+    route.fulfill({
+      json: {
+        profile: 'superuser',
+        permissions: ['stock:read', 'stock:budget:read'],
+        clinics: [],
+      },
+    }),
+  );
   await page.goto('/budget?demo-notificacoes=1');
   await expect(page.getByRole('heading', { name: 'Visão orçamentária', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Notificações/ })).toHaveCount(0);
 
-  await page.route(permissionsUrl, (route) => route.fulfill({ json: {
-    profile: 'budget-controller',
-    permissions: ['stock:read', 'stock:budget:read'],
-    clinics: ['clinic-test'],
-  } }));
+  await page.route(permissionsUrl, (route) =>
+    route.fulfill({
+      json: {
+        profile: 'budget-controller',
+        permissions: ['stock:read', 'stock:budget:read'],
+        clinics: ['clinic-test'],
+      },
+    }),
+  );
   await page.goto('/notifications?demo-notificacoes=1');
   await expect(page.getByRole('heading', { name: 'Acesso restrito' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Notificações/ })).toHaveCount(0);

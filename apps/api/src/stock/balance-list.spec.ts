@@ -4,23 +4,82 @@ import { Decimal } from '../domain';
 import type { ItemBalance } from './stock-metrics';
 
 let seq = 0;
-const row = (over: Partial<ItemBalance> & { name?: string; code?: string; categoryId?: string; tracks?: boolean; temp?: boolean } = {}): ItemBalance => {
+const row = (
+  over: Partial<ItemBalance> & {
+    name?: string;
+    code?: string;
+    categoryId?: string;
+    tracks?: boolean;
+    temp?: boolean;
+  } = {},
+): ItemBalance => {
   seq += 1;
-  const { name = `Item ${seq}`, code = `INS-${String(seq).padStart(4, '0')}`, categoryId = 'c1', tracks = true, temp = false, ...rest } = over;
+  const {
+    name = `Item ${seq}`,
+    code = `INS-${String(seq).padStart(4, '0')}`,
+    categoryId = 'c1',
+    tracks = true,
+    temp = false,
+    ...rest
+  } = over;
   return {
-    item: { id: `i${seq}`, code, name, categoryId, categoryName: 'Cat', unit: 'un', tracksLotAndExpiry: tracks, recordsTemperature: temp, active: true, expiryAlertLeadDays: 30, estimatedLeadTimeDays: 7 },
-    balance: new Decimal(10), usableBalance: new Decimal(10), expiredQuantity: new Decimal(0), expiredLots: 0, expiringLots: 0, nearestExpiry: null,
-    avgDailyConsumption: new Decimal(1), coverageDays: 10, leadTimeDays: 7, leadTimeSource: 'estimated', criticalLevel: 1, situation: 'adequate', ...rest,
+    item: {
+      id: `i${seq}`,
+      code,
+      name,
+      categoryId,
+      categoryName: 'Cat',
+      unit: 'un',
+      tracksLotAndExpiry: tracks,
+      recordsTemperature: temp,
+      active: true,
+      expiryAlertLeadDays: 30,
+      estimatedLeadTimeDays: 7,
+    },
+    balance: new Decimal(10),
+    usableBalance: new Decimal(10),
+    expiredQuantity: new Decimal(0),
+    expiredLots: 0,
+    expiringLots: 0,
+    nearestExpiry: null,
+    avgDailyConsumption: new Decimal(1),
+    coverageDays: 10,
+    leadTimeDays: 7,
+    leadTimeSource: 'estimated',
+    criticalLevel: 1,
+    situation: 'adequate',
+    ...rest,
   };
 };
-const exp = (days: number) => ({ lotId: 'l', lotCode: 'L', expiresOn: '2027-01-01', daysToExpiry: days, status: 'valid' as const });
+const exp = (days: number) => ({
+  lotId: 'l',
+  lotCode: 'L',
+  expiresOn: '2027-01-01',
+  daysToExpiry: days,
+  status: 'valid' as const,
+});
 const names = (rows: ItemBalance[]) => rows.map((r) => r.item.name);
 
 describe('filters (E3-H1)', () => {
   const rows = [
-    row({ name: 'Álcool 70%', code: 'ALC-9001', categoryId: 'a', criticalLevel: 0, situation: 'adequate', nearestExpiry: exp(18), expiringLots: 1 }),
+    row({
+      name: 'Álcool 70%',
+      code: 'ALC-9001',
+      categoryId: 'a',
+      criticalLevel: 0,
+      situation: 'adequate',
+      nearestExpiry: exp(18),
+      expiringLots: 1,
+    }),
     row({ name: 'Luva M', categoryId: 'b', criticalLevel: 9, situation: 'critical', nearestExpiry: exp(210) }),
-    row({ name: 'Anestésico', categoryId: 'b', criticalLevel: 10, situation: 'out-of-stock', expiredLots: 1, temp: true }),
+    row({
+      name: 'Anestésico',
+      categoryId: 'b',
+      criticalLevel: 10,
+      situation: 'out-of-stock',
+      expiredLots: 1,
+      temp: true,
+    }),
     row({ name: 'Papel toalha', tracks: false, criticalLevel: 2 }),
   ];
 
@@ -42,7 +101,10 @@ describe('filters (E3-H1)', () => {
 
   it('"expires within N days" looks at the nearest usable expiry', () => {
     expect(names(applyBalanceQuery(rows, { expiringWithinDays: 30 }).data)).toEqual(['Álcool 70%']);
-    expect(names(applyBalanceQuery(rows, { expiringWithinDays: 365, sort: 'name' }).data)).toEqual(['Álcool 70%', 'Luva M']);
+    expect(names(applyBalanceQuery(rows, { expiringWithinDays: 365, sort: 'name' }).data)).toEqual([
+      'Álcool 70%',
+      'Luva M',
+    ]);
   });
 
   it('combines filters and counts "N of M"', () => {
@@ -59,12 +121,20 @@ describe('filters (E3-H1)', () => {
 
 describe('sorting', () => {
   it('defaults to the highest critical level first', () => {
-    const rows = [row({ name: 'A', criticalLevel: 2 }), row({ name: 'B', criticalLevel: 9 }), row({ name: 'C', criticalLevel: 5 })];
+    const rows = [
+      row({ name: 'A', criticalLevel: 2 }),
+      row({ name: 'B', criticalLevel: 9 }),
+      row({ name: 'C', criticalLevel: 5 }),
+    ];
     expect(names(applyBalanceQuery(rows, {}).data)).toEqual(['B', 'C', 'A']);
   });
 
   it('nulls go last in both directions (coverage, nearest expiry)', () => {
-    const rows = [row({ name: 'sem', coverageDays: null }), row({ name: 'dez', coverageDays: 10 }), row({ name: 'dois', coverageDays: 2 })];
+    const rows = [
+      row({ name: 'sem', coverageDays: null }),
+      row({ name: 'dez', coverageDays: 10 }),
+      row({ name: 'dois', coverageDays: 2 }),
+    ];
     expect(names(applyBalanceQuery(rows, { sort: 'coverageDays' }).data)).toEqual(['dois', 'dez', 'sem']);
     expect(names(applyBalanceQuery(rows, { sort: '-coverageDays' }).data)).toEqual(['dez', 'dois', 'sem']);
   });
@@ -115,7 +185,7 @@ describe('pagination by cursor', () => {
 
   it('rejects a cursor that is not ours', () => {
     expect(() => decodeCursor('lixo')).toThrow();
-    expect(() => decodeCursor(Buffer.from('{"o":-1}').toString('base64url'))).toThrow();
+    expect(() => decodeCursor(Buffer.from('{"offset":-1}').toString('base64url'))).toThrow();
     expect(decodeCursor(undefined)).toBe(0);
   });
 });

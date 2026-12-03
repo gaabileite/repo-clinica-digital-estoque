@@ -13,6 +13,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "build": "turbo run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "postinstall": "pnpm --dir apps/api run prisma:generate",
     "check:runtime": "node scripts/check.mjs runtime",
     "check:env": "node scripts/check.mjs env",
@@ -24,6 +26,7 @@
     "db:check": "node scripts/db.mjs check",
     "db:deploy": "node scripts/db.mjs deploy",
     "db:seed": "node scripts/db.mjs seed",
+    "db:reset": "node scripts/db.mjs reset",
     "db:studio": "node scripts/db.mjs studio",
     "api:dev": "pnpm --dir apps/api dev",
     "api:generate": "node scripts/api.mjs generate",
@@ -33,7 +36,14 @@
   },
   "devDependencies": {
     "orval": "^8.27.0",
+    "prettier": "3.3.3",
     "tsx": "^4.23.13",
     "turbo": "^2.11.10"
+  },
+  "pnpm": {
+    "overrides": {
+      "undici@>=7.0.0 <7.30.1": "^7.30.1",
+      "glob@>=13.0.0 <13.0.7": "^13.0.7"
+    }
   }
 }

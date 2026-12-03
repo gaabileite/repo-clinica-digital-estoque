@@ -5,9 +5,9 @@ import type { CloudEvent } from '../event-types';
 import type { ProcessedEventsService } from '../processed-events.service';
 import { IamUserConsumer } from './iam-user.consumer';
 
-const tx = {}; // stands for the transaction client
+const tx = {}; // faz o papel do cliente da transação
 
-/** Builds the consumer with fakes. `firstTime` says whether the event id is new. */
+/** Monta o consumidor com dublês. `firstTime` diz se o id do evento é novo. */
 function setup(firstTime = true) {
   const prisma = { $transaction: vi.fn(async (work: (client: unknown) => Promise<void>) => work(tx)) };
   const processedEvents = { claim: vi.fn(async (_id: string, _type: string, _tx: unknown) => firstTime) };
@@ -30,7 +30,10 @@ describe('IamUserConsumer', () => {
     const { consumer, processedEvents, users } = setup();
     await consumer.handle(event('iam.user.created', { id: 'u1', name: 'Maria', profile: 'admin' }));
     expect(processedEvents.claim).toHaveBeenCalledWith('evt-1', 'iam.user.created', tx);
-    expect(users.upsert).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1', name: 'Maria', profile: 'admin' }), tx);
+    expect(users.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'u1', name: 'Maria', profile: 'admin' }),
+      tx,
+    );
   });
 
   it('saves an updated user', async () => {

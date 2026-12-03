@@ -53,15 +53,19 @@ Princípios:
 - **Livro de movimentações só recebe inclusões.** Estorno é um lançamento novo (RN-07). Cada movimentação guarda lote e validade (RNF-14).
 - **Contrato primeiro:** o `openapi.json` é gerado da API e o cliente do web é gerado dele; a CI barra divergência.
 
-## O que já está pronto e o que é esqueleto
+## O que já está pronto e o que ainda responde 501
 
-| Pronto | Esqueleto (lança 501 "não implementado") |
+| Pronto | Ainda responde 501 ("não implementado") |
 | --- | --- |
-| Regras puras: nível crítico, FEFO, validade, tempo de reposição, consumo médio, com testes. Outbox de eventos: gravação transacional, despachante com espera crescente e fila de descarte, com testes e integração com o banco. Seed de demonstração coerente com o livro | Services das 20 funcionalidades (64 rotas de negócio já declaradas e documentadas no OpenAPI, mais 2 de saúde) |
-| Matriz de permissões por perfil, guards e isolamento por clínica, com teste | Persistência (Prisma) e publicação de eventos |
-| Esquema do banco e migration inicial | Telas e hooks de dados do web |
-| Erros RFC 9457, observabilidade, `Idempotency-Key` obrigatório | Autenticação real (hoje só cabeçalhos de desenvolvimento) |
-| CI, geração do contrato e do cliente, execução isolada do módulo | Integrações com IAM, Organização, Atendimento, Solicitações, Notificações e Arquivos (adaptadores simulados até lá) |
+| Regras puras: nível crítico, FEFO, validade, tempo de reposição, consumo médio, avisos de retirada, com testes. Outbox de eventos: gravação transacional, despachante com espera crescente e fila de descarte. Seed de demonstração coerente com o livro | Pacotes (E-09 a E-11) e baixa por procedimento (E-19 a E-22) |
+| Cadastros (insumos e categorias), saldos, lotes, disponibilidade e perfil de consumo | Tempo de reposição por rota (E-33) e PDF da nota (E-30) |
+| Saídas com FEFO, baixa de vencidos, devolução, estorno de saída, ajuste de inventário e livro de movimentações | Lista de alertas (E-41) e consulta da auditoria (E-40); os alertas e a trilha já são gravados |
+| Entradas com nota, lista, detalhe e estorno da nota, requisições abertas e recebimentos incorretos | Relatórios e exportação (E-42 a E-45), visão da rede (E-46 a E-49) e visão orçamentária (RF-43 a RF-45) |
+| Painel, permissões editáveis, parâmetros, `/me/permissions` | Rotas internas (E-55, E-56) e consumidores V-02 a V-05 |
+| Autenticação pelo token do IAM (os cabeçalhos `x-dev-*` valem só em desenvolvimento), matriz de permissões, isolamento por clínica, bloqueio de usuário inativo e de clínica inativa | Integrações reais com Organização, Atendimento, Solicitações, Notificações e Arquivos (hoje adaptadores simulados) |
+| Esquema do banco e 3 migrations, erros RFC 9457, observabilidade, `Idempotency-Key` obrigatório, CI, geração do contrato e do cliente | |
+
+No web, todas as telas funcionam sobre a API, menos Relatórios ("Em construção"). Notificações e Visão orçamentária podem mostrar dados de demonstração, avisados na tela, enquanto a caixa de entrada da plataforma e as rotas orçamentárias não existem.
 
 ## Decisões adotadas
 
@@ -91,7 +95,7 @@ Texto completo na seção 9 do contrato (versão 0.12).
 | Tema | Decisão |
 | --- | --- |
 | Autenticação | Token JWT do IAM no cabeçalho `Authorization`, com as claims `sub`, `profile` e `clinic_ids` (contrato, seção 2). Enquanto o IAM não emitir o token para o módulo, valem os cabeçalhos `x-dev-*`, só em desenvolvimento; a API recusa subir com eles em produção. |
-| Saldo e FEFO | O livro de movimentações é a fonte da verdade. O saldo do lote é atualizado na mesma transação que grava a movimentação. Saídas travam os lotes envolvidos (`SELECT ... FOR UPDATE`, em ordem de id). |
+| Saldo e FEFO | O livro de movimentações é a fonte da verdade. O saldo do lote é atualizado na mesma transação que grava a movimentação. Saídas travam os lotes envolvidos com `SELECT ... FOR UPDATE` na ordem FEFO (validade, sem validade por último, e depois id); o estorno da nota trava na mesma ordem, para que os dois nunca se esperem em ciclo. Entradas, devoluções e estornos de nota travam antes a linha da clínica com `FOR NO KEY UPDATE` (`catalogTransaction`), que não conflita com a trava compartilhada da chave estrangeira pedida pela retirada. |
 | Quantidades | `Decimal` no domínio e no banco, string decimal na API. O domínio já usa `Decimal` (decimal.js); o arredondamento da string da API é de três casas. |
 | Prefixo das rotas | O módulo responde em `/api/v1`, que o shell encaminha em `/api/v1/supplies`; o gateway da plataforma o publica como `/stock/v1`. |
 | Idioma dos campos | Inglês em toda a API (contrato 0.12). |

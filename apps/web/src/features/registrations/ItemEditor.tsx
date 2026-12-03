@@ -1,7 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { ApiError } from '@/lib/api-client/custom-fetch';
-import type { CreateItemDto } from '@/lib/api-client/models';
 import {
   catalogErrorMessage,
   catalogFieldErrors,
@@ -12,6 +11,7 @@ import {
   type ItemDetail,
 } from './api';
 import { CatalogDialog, catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './CatalogDialog';
+import { initialItemValues, toItemPayload, validateItemForm } from './item-form';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -59,14 +59,7 @@ function ExistingItemEditor(props: ItemEditorProps & { itemId: string }) {
         </div>
       </CatalogDialog>
     );
-  return (
-    <ItemForm
-      key={detail.dataUpdatedAt}
-      {...props}
-      detail={detail.data}
-      onReload={() => void detail.refetch()}
-    />
-  );
+  return <ItemForm key={detail.dataUpdatedAt} {...props} detail={detail.data} onReload={() => void detail.refetch()} />;
 }
 
 function ItemForm({
@@ -81,22 +74,11 @@ function ItemForm({
   const id = useId();
   const units = useCatalogUnits();
   const mutation = useCatalogChange(clinicId);
-  const [values, setValues] = useState({
-    name: item?.name ?? '',
-    categoryId: item?.categoryId ?? '',
-    unit: item?.unit ?? '',
-    estimatedLeadTimeDays: String(item?.estimatedLeadTimeDays ?? 7),
-    expiryAlertLeadDays: String(item?.expiryAlertLeadDays ?? 30),
-    tracksLotAndExpiry: item?.tracksLotAndExpiry ?? true,
-    recordsTemperature: item?.recordsTemperature ?? false,
-    temperatureRange: item?.temperatureRange ?? '',
-  });
+  const [values, setValues] = useState(() => initialItemValues(item));
   const [validation, setValidation] = useState<Record<string, string>>({});
   const errors = { ...catalogFieldErrors(mutation.error), ...validation };
   const conflict = mutation.error instanceof ApiError && mutation.error.status === 412;
-  const availableCategories = categories.filter(
-    (category) => category.active || category.id === item?.categoryId,
-  );
+  const availableCategories = categories.filter((category) => category.active || category.id === item?.categoryId);
   const availableUnits = [...new Set([...(units.data ?? []), ...(item?.unit ? [item.unit] : [])])];
   const attributes = (name: string) => ({
     id: `${id}-${name}`,
@@ -117,39 +99,17 @@ function ItemForm({
     event.preventDefault();
     if (mutation.isPending) return;
     mutation.reset();
-    const invalid: Record<string, string> = {};
-    if (!values.name.trim()) invalid.name = 'Informe o nome do insumo.';
-    if (!availableCategories.some((category) => category.id === values.categoryId))
-      invalid.categoryId = 'Selecione uma categoria da clínica.';
-    if (!values.unit) invalid.unit = 'Selecione a unidade de medida.';
-    if (
-      !/^\d+$/.test(values.estimatedLeadTimeDays) ||
-      !Number.isSafeInteger(Number(values.estimatedLeadTimeDays))
-    )
-      invalid.estimatedLeadTimeDays = 'Informe um número inteiro de dias, a partir de zero.';
-    if (
-      values.tracksLotAndExpiry &&
-      (!/^\d+$/.test(values.expiryAlertLeadDays) || !Number.isSafeInteger(Number(values.expiryAlertLeadDays)))
-    )
-      invalid.expiryAlertLeadDays = 'Informe um número inteiro de dias, a partir de zero.';
-    if (values.recordsTemperature && !values.temperatureRange.trim())
-      invalid.temperatureRange = 'Informe a temperatura de armazenamento.';
+    const invalid = validateItemForm(
+      values,
+      availableCategories.map((category) => category.id),
+    );
     setValidation(invalid);
     if (Object.keys(invalid).length) {
       const first = event.currentTarget.elements.namedItem(Object.keys(invalid)[0]);
       if (first instanceof HTMLElement) first.focus();
       return;
     }
-    const payload: CreateItemDto = {
-      name: values.name.trim(),
-      categoryId: values.categoryId,
-      unit: values.unit,
-      tracksLotAndExpiry: values.tracksLotAndExpiry,
-      estimatedLeadTimeDays: Number(values.estimatedLeadTimeDays),
-      expiryAlertLeadDays: values.tracksLotAndExpiry ? Number(values.expiryAlertLeadDays) : 0,
-      recordsTemperature: values.recordsTemperature,
-      ...(values.recordsTemperature ? { temperatureRange: values.temperatureRange.trim() } : {}),
-    };
+    const payload = toItemPayload(values);
     try {
       await mutation.mutateAsync({
         kind: 'save-item',
@@ -167,9 +127,7 @@ function ItemForm({
     <CatalogDialog title={item ? 'Editar insumo' : 'Novo insumo'} busy={mutation.isPending} onClose={onClose}>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <div className="space-y-5 p-5 sm:p-6">
-          {mutation.isError && (
-            <ErrorState title="Insumo não salvo" message={catalogErrorMessage(mutation.error)} />
-          )}
+          {mutation.isError && <ErrorState title="Insumo não salvo" message={catalogErrorMessage(mutation.error)} />}
           {Object.keys(validation).length > 0 && (
             <p role="alert" className="text-sm text-danger-text">
               Revise os campos indicados.
@@ -222,9 +180,7 @@ function ItemForm({
                   required
                   disabled={units.isPending || units.isError}
                 >
-                  <option value="">
-                    {units.isPending ? 'Carregando unidades...' : 'Selecione a unidade'}
-                  </option>
+                  <option value="">{units.isPending ? 'Carregando unidades...' : 'Selecione a unidade'}</option>
                   {availableUnits.map((unit) => (
                     <option key={unit} value={unit}>
                       {unit}
@@ -320,12 +276,7 @@ function ItemForm({
           )}
         </div>
         <div className="flex flex-wrap justify-end gap-3 border-t border-line px-5 py-4">
-          <button
-            type="button"
-            className={catalogButtonClass}
-            onClick={onClose}
-            disabled={mutation.isPending}
-          >
+          <button type="button" className={catalogButtonClass} onClick={onClose} disabled={mutation.isPending}>
             Cancelar
           </button>
           {conflict && (
@@ -336,13 +287,7 @@ function ItemForm({
           <button
             type="submit"
             className={catalogPrimaryClass}
-            disabled={
-              mutation.isPending ||
-              units.isPending ||
-              units.isError ||
-              !availableCategories.length ||
-              conflict
-            }
+            disabled={mutation.isPending || units.isPending || units.isError || !availableCategories.length || conflict}
           >
             {mutation.isPending ? 'Salvando...' : 'Salvar insumo'}
           </button>

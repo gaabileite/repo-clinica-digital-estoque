@@ -32,9 +32,9 @@ describe('loadAppConfig (IAM settings)', () => {
   });
 
   it('refuses to start in production without an audience', () => {
-    expect(() =>
-      loadAppConfig({ NODE_ENV: 'production', IAM_ISSUER: 'https://iam.example/realms/clinic' }),
-    ).toThrow(/IAM_AUDIENCE/);
+    expect(() => loadAppConfig({ NODE_ENV: 'production', IAM_ISSUER: 'https://iam.example/realms/clinic' })).toThrow(
+      /IAM_AUDIENCE/,
+    );
   });
 
   it('still refuses dev auth in production', () => {

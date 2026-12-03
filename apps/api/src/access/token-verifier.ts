@@ -4,23 +4,23 @@ import type { AuthContext } from './auth-context';
 import { authContextFromClaims } from './token-claims';
 
 /**
- * Only asymmetric algorithms: the IAM signs with its private key and we check with its public one.
- * Keycloak uses RS256 by default. Never add 'none' or an HS* algorithm here.
+ * Só algoritmos assimétricos: o IAM assina com a chave privada e nós conferimos com a pública.
+ * O Keycloak usa RS256 por padrão. Nunca acrescente 'none' nem um algoritmo HS* aqui.
  */
 const ACCEPTED_ALGORITHMS = ['RS256'];
 
 export interface TokenVerifierOptions {
-  /** Who must have signed the token (`iss` claim). */
+  /** Quem precisa ter assinado o token (claim `iss`). */
   issuer: string;
-  /** Who the token must be meant for (`aud` claim). Not checked when undefined. */
+  /** Para quem o token precisa ter sido emitido (claim `aud`). Sem valor, não é conferido. */
   audience?: string;
-  /** Finds the public key that matches the token header (the IAM key set). */
+  /** Acha a chave pública que corresponde ao cabeçalho do token (o conjunto de chaves do IAM). */
   getKey: JWTVerifyGetKey;
 }
 
 /**
- * Checks an IAM access token (signature, issuer, audience, expiry) and turns its claims
- * into the AuthContext. Without options (IAM not configured) it accepts nothing.
+ * Confere um token de acesso do IAM (assinatura, emissor, audiência e validade) e converte as claims
+ * no AuthContext. Sem opções (IAM não configurado), não aceita nada.
  */
 export class TokenVerifier {
   constructor(private readonly options?: TokenVerifierOptions) {}
@@ -32,17 +32,17 @@ export class TokenVerifier {
         issuer: this.options.issuer,
         audience: this.options.audience,
         algorithms: ACCEPTED_ALGORITHMS,
-        clockTolerance: 5, // seconds of difference allowed between the two clocks
+        clockTolerance: 5, // segundos de diferença tolerados entre os dois relógios
       });
       return authContextFromClaims(payload);
     } catch {
-      // Bad signature, expired, wrong issuer or audience, malformed token... all mean "not authenticated".
+      // Assinatura ruim, vencido, emissor ou audiência errados, token malformado... tudo significa "não autenticado".
       return undefined;
     }
   }
 }
 
-/** Builds the verifier from the configuration. The keys are downloaded on first use and cached by jose. */
+/** Monta o verificador a partir da configuração. As chaves são baixadas no primeiro uso e guardadas pelo jose. */
 export function createTokenVerifier(config: AppConfig): TokenVerifier {
   if (!config.iamIssuer || !config.iamJwksUrl) return new TokenVerifier();
   return new TokenVerifier({

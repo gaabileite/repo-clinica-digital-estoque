@@ -14,10 +14,15 @@ export function NotificationsPage() {
     <>
       <PageHeader title="Notificações" />
       {!inbox ? (
-        <EmptyState title="Caixa de entrada indisponível" description="A conexão com o serviço de Notificações da plataforma ainda não está disponível." />
+        <EmptyState
+          title="Caixa de entrada indisponível"
+          description="A conexão com o serviço de Notificações da plataforma ainda não está disponível."
+        />
       ) : (
         <>
-          {inbox.demonstration && <p className="mb-4 text-sm text-muted">Dados de demonstração. As mudanças valem até recarregar a página.</p>}
+          {inbox.demonstration && (
+            <p className="mb-4 text-sm text-muted">Dados de demonstração. As mudanças valem até recarregar a página.</p>
+          )}
           {query.isPending && <LoadingState message="Carregando notificações..." />}
           {query.isError && (
             <ErrorState
@@ -41,9 +46,13 @@ function NotificationList({ inbox, items }: { inbox: NotificationInbox; items: I
 
   return (
     <>
-      <p role="status" className="mb-3 text-sm text-muted">Não lidas: {unread}</p>
+      <p role="status" className="mb-3 text-sm text-muted">
+        Não lidas: {unread}
+      </p>
       {mark.isError && (
-        <p role="alert" className="mb-3 text-sm text-danger-text">Não foi possível alterar a notificação. Tente novamente.</p>
+        <p role="alert" className="mb-3 text-sm text-danger-text">
+          Não foi possível alterar a notificação. Tente novamente.
+        </p>
       )}
       <ul aria-label="Alertas de estoque" className="space-y-3">
         {items.map((item) => (
@@ -54,7 +63,8 @@ function NotificationList({ inbox, items }: { inbox: NotificationInbox; items: I
                 <p className="mt-1 text-sm text-body">{item.message}</p>
                 <p className="mt-2 text-xs text-muted">
                   <time dateTime={item.createdAt}>{dateTime.format(new Date(item.createdAt))}</time>
-                  {' · '}{item.read ? 'Lida' : 'Não lida'}
+                  {' · '}
+                  {item.read ? 'Lida' : 'Não lida'}
                 </p>
               </div>
               <button

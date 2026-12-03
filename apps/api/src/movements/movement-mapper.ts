@@ -17,7 +17,13 @@ export function toMovementDto(row: MovementRow, userName: string | null): Moveme
     id: row.id,
     occurredAt: row.occurredAt.toISOString(),
     kind: kindFromDb(row.kind),
-    item: { id: row.item.id, code: row.item.code, name: row.item.name, unit: row.item.unit, categoryName: row.item.category.name },
+    item: {
+      id: row.item.id,
+      code: row.item.code,
+      name: row.item.name,
+      unit: row.item.unit,
+      categoryName: row.item.category.name,
+    },
     lot: row.lotId ? { id: row.lotId, lotCode: row.lotCode ?? '', expiresOn: dateColumnToCivil(row.expiresOn) } : null,
     // Com sinal: o livro guarda a saída como negativa (contrato, seção 2: string decimal).
     quantity: toQuantityString(row.quantity),

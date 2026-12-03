@@ -42,7 +42,9 @@ describe('IncorporateIncorrectReceiptDto and DiscardIncorrectReceiptDto', () => 
   it('requires the item code to incorporate, and lets lot, expiry and justification be optional', async () => {
     expect(await invalidFields(IncorporateIncorrectReceiptDto, { itemCode: 'INS-0001' })).toEqual([]);
     expect(await invalidFields(IncorporateIncorrectReceiptDto, {})).toContain('itemCode');
-    expect(await invalidFields(IncorporateIncorrectReceiptDto, { itemCode: 'INS-0001', expiresOn: '01/12/2027' })).toContain('expiresOn');
+    expect(
+      await invalidFields(IncorporateIncorrectReceiptDto, { itemCode: 'INS-0001', expiresOn: '01/12/2027' }),
+    ).toContain('expiresOn');
   });
 
   it('lets a missing justification through the pipe: the service answers 422 with the contract code', async () => {

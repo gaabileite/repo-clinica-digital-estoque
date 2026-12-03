@@ -3,7 +3,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { PROFILES } from './profile';
 import { UserCacheService } from './user-cache.service';
 
-/** A fake Prisma with just the three methods the service uses. */
+/** Um Prisma falso só com os três métodos que o serviço usa. */
 function fakeClient() {
   return { userCache: { upsert: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn() } };
 }
@@ -39,10 +39,17 @@ describe('UserCacheService', () => {
   it('reads a user back with our profile format', async () => {
     const client = fakeClient();
     client.userCache.findUnique.mockResolvedValue({
-      id: 'u1', name: 'Maria', profile: 'WAREHOUSE', active: true, updatedAt: new Date(),
+      id: 'u1',
+      name: 'Maria',
+      profile: 'WAREHOUSE',
+      active: true,
+      updatedAt: new Date(),
     });
     expect(await serviceWith(client).find('u1')).toEqual({
-      id: 'u1', name: 'Maria', profile: 'warehouse', active: true,
+      id: 'u1',
+      name: 'Maria',
+      profile: 'warehouse',
+      active: true,
     });
   });
 
@@ -66,7 +73,11 @@ describe('UserCacheService', () => {
       await serviceWith(client).upsert({ id: 'u1', name: 'Maria', profile });
       const saved = client.userCache.upsert.mock.calls[0][0] as { create: { profile: string } };
       client.userCache.findUnique.mockResolvedValue({
-        id: 'u1', name: 'Maria', profile: saved.create.profile, active: true, updatedAt: new Date(),
+        id: 'u1',
+        name: 'Maria',
+        profile: saved.create.profile,
+        active: true,
+        updatedAt: new Date(),
       });
       expect((await serviceWith(client).find('u1'))?.profile).toBe(profile);
     }

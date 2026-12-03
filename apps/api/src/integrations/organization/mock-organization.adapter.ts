@@ -3,12 +3,30 @@ import { MOCK_CLINIC_DENTISTRY_ID, MOCK_CLINIC_INACTIVE_ID, MOCK_CLINIC_PHYSIO_I
 import type { OrgClinic, OrganizationAdapter } from './organization.adapter';
 
 const CLINICS: OrgClinic[] = [
-  { id: MOCK_CLINIC_DENTISTRY_ID, name: 'Clínica-Escola de Odontologia', address: 'Mock address 1', manager: 'Mock Manager 1', active: true },
-  { id: MOCK_CLINIC_PHYSIO_ID, name: 'Clínica-Escola de Fisioterapia', address: 'Mock address 2', manager: 'Mock Manager 2', active: true },
-  { id: MOCK_CLINIC_INACTIVE_ID, name: 'Mock Closed Clinic', address: 'Mock address 3', manager: 'Mock Manager 3', active: false },
+  {
+    id: MOCK_CLINIC_DENTISTRY_ID,
+    name: 'Clínica-Escola de Odontologia',
+    address: 'Mock address 1',
+    manager: 'Mock Manager 1',
+    active: true,
+  },
+  {
+    id: MOCK_CLINIC_PHYSIO_ID,
+    name: 'Clínica-Escola de Fisioterapia',
+    address: 'Mock address 2',
+    manager: 'Mock Manager 2',
+    active: true,
+  },
+  {
+    id: MOCK_CLINIC_INACTIVE_ID,
+    name: 'Mock Closed Clinic',
+    address: 'Mock address 3',
+    manager: 'Mock Manager 3',
+    active: false,
+  },
 ];
 
-/** Fake Organization module with three clinics, one of them inactive. */
+/** Módulo de Organização simulado, com três clínicas, uma delas inativa. */
 @Injectable()
 export class MockOrganizationAdapter implements OrganizationAdapter {
   async listActiveClinics() {

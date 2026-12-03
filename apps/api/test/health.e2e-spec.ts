@@ -8,7 +8,7 @@ describe('health (e2e)', () => {
   it('GET /health/live responde sem autenticação', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({ rolePermission: { findMany: async () => [] } })
+      .useValue({ rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } })
       .compile();
     const app = moduleRef.createNestApplication();
     await app.init();
@@ -19,7 +19,7 @@ describe('health (e2e)', () => {
   it('rota de negócio sem autenticação devolve 401', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({ rolePermission: { findMany: async () => [] } })
+      .useValue({ rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } })
       .compile();
     const app = moduleRef.createNestApplication();
     await app.init();
@@ -32,7 +32,9 @@ describe('health (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     const app = moduleRef.createNestApplication();
     await app.init();
-    await request(app.getHttpServer()).get('/health/ready').expect(200, { status: 'ready', checks: { database: 'up' } });
+    await request(app.getHttpServer())
+      .get('/health/ready')
+      .expect(200, { status: 'ready', checks: { database: 'up' } });
     await app.close();
   });
 });

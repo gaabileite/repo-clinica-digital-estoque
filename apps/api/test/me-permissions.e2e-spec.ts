@@ -23,7 +23,7 @@ describe('GET /me/permissions (e2e)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({ rolePermission: { findMany: async () => [] } })
+      .useValue({ rolePermission: { findMany: async () => [] }, userCache: { findUnique: async () => null } })
       .overrideProvider(TokenVerifier)
       .useValue(fakeVerifier)
       .compile();
@@ -35,19 +35,22 @@ describe('GET /me/permissions (e2e)', () => {
     await app.close();
   });
 
-  // Includes the budget controller: the route must not require stock:read.
-  it.each(Object.keys(USERS) as Token[])('answers 200 with the profile, permissions and clinics for %s', async (token) => {
-    const user = USERS[token];
-    const response = await request(app.getHttpServer())
-      .get('/me/permissions')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-    expect(response.body).toEqual({
-      profile: user.profile,
-      permissions: [...permissionsOf(user.profile)],
-      clinics: user.clinicIds,
-    });
-  });
+  // Inclui o controlador orçamentário: a rota não pode exigir stock:read.
+  it.each(Object.keys(USERS) as Token[])(
+    'answers 200 with the profile, permissions and clinics for %s',
+    async (token) => {
+      const user = USERS[token];
+      const response = await request(app.getHttpServer())
+        .get('/me/permissions')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(response.body).toEqual({
+        profile: user.profile,
+        permissions: [...permissionsOf(user.profile)],
+        clinics: user.clinicIds,
+      });
+    },
+  );
 
   it('answers 401 without credentials', async () => {
     await request(app.getHttpServer()).get('/me/permissions').expect(401);

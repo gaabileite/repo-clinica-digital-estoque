@@ -827,6 +827,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "includeEmpty",
+            "required": false,
+            "in": "query",
+            "description": "Inclui os lotes zerados, depois dos lotes com saldo, nunca utilizáveis nem sugeridos (usado na devolução ao lote original).",
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -841,7 +855,7 @@
             }
           }
         },
-        "summary": "Lotes com saldo em ordem de validade (FEFO) (E-13)",
+        "summary": "Lotes com saldo em ordem de validade (FEFO); com includeEmpty, também os zerados (E-13)",
         "tags": [
           "stock"
         ]
@@ -3871,7 +3885,8 @@
         "properties": {
           "code": {
             "type": "string",
-            "example": "INS-0001"
+            "example": "INS-0001",
+            "maxLength": 40
           },
           "quantity": {
             "type": "string",
@@ -3882,7 +3897,8 @@
             "description": "Lote existente. Sem ele, informe newLotCode e newLotExpiresOn."
           },
           "newLotCode": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 60
           },
           "newLotExpiresOn": {
             "type": "string",
@@ -3890,10 +3906,12 @@
           },
           "returnedBy": {
             "type": "string",
-            "description": "Quem retirou e devolveu."
+            "description": "Quem retirou e devolveu.",
+            "maxLength": 200
           },
           "note": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [

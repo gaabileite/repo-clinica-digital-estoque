@@ -1,13 +1,13 @@
-import { ConflictException, HttpException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { HttpException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { assertClinicActive } from '../common/catalog-transaction';
 import { storageKey } from '../common/idempotency/idempotency';
-import { averageDailyConsumption, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString } from '../domain';
+import { translateLedgerConflict } from '../common/idempotency/ledger-conflict';
+import { averageDailyConsumption, DAY_MS, DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER, dec, toQuantityString } from '../domain';
 import { raiseUsageAlert } from '../alerts/usage-alerts';
 import { netConsumption, numberSetting } from '../stock/consumption-query';
 import { EventPublisher } from '../events/event-publisher.service';
 import { movementInclude, toMovementDto } from '../movements/movement-mapper';
 import { kindToDb } from '../movements/movement-kinds';
-import { notImplemented } from '../common/not-implemented';
 import { PrismaService } from '../prisma/prisma.service';
 import { civilToday, civilToIso, dateColumnToCivil } from '../stock/civil-date';
 import { CreateWithdrawalDto } from './dto/create-withdrawal.dto';
@@ -34,19 +34,31 @@ export class WithdrawalsService {
    * quantidade (a baixa pode passar por mais de um lote), baixa o saldo, grava um lançamento por lote
    * no livro e o evento no outbox. Se qualquer passo falha, nada é gravado.
    */
-  async create(clinicId: string, userId: string, idempotencyKey: string, body: CreateWithdrawalDto): Promise<WithdrawalDto> {
+  async create(
+    clinicId: string,
+    userId: string,
+    idempotencyKey: string,
+    body: CreateWithdrawalDto,
+  ): Promise<WithdrawalDto> {
     const today = civilToIso(civilToday());
     // Mesmo escopo do guarda de respostas: por usuário. Um lançamento por lote usa o sufixo #n.
     const ledgerKey = storageKey(userId, idempotencyKey);
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Só lê a clínica, sem trava: a retirada não disputa a linha da clínica com as entradas.
+        await assertClinicActive(tx, clinicId);
         const item = await tx.item.findFirst({
           where: { clinicId, code: { equals: body.code.trim(), mode: 'insensitive' } },
           select: { id: true, code: true, name: true, unit: true, active: true },
         });
-        if (!item) throw new NotFoundException({ code: 'STOCK_CODE_NOT_FOUND', detail: `Não há insumo com o código ${body.code} nesta clínica.` });
-        if (!item.active) throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo.' });
+        if (!item)
+          throw new NotFoundException({
+            code: 'STOCK_CODE_NOT_FOUND',
+            detail: `Não há insumo com o código ${body.code} nesta clínica.`,
+          });
+        if (!item.active)
+          throw new UnprocessableEntityException({ code: 'STOCK_ITEM_INACTIVE', detail: 'O insumo está inativo.' });
 
         // Travamento: duas retiradas do mesmo insumo não leem o mesmo saldo ao mesmo tempo.
         const locked = await tx.$queryRaw<LockedLot[]>`
@@ -80,7 +92,7 @@ export class WithdrawalsService {
         let warnings: ReturnType<typeof buildWithdrawalWarnings> = [];
         if (body.kind !== 'expiry-loss') {
           const now = new Date();
-          const net30 = await netConsumption(tx, clinicId, item.id, new Date(now.getTime() - 30 * 864e5), now);
+          const net30 = await netConsumption(tx, clinicId, item.id, new Date(now.getTime() - 30 * DAY_MS), now);
           warnings = buildWithdrawalWarnings({
             quantity: body.quantity,
             unit: item.unit,
@@ -88,7 +100,11 @@ export class WithdrawalsService {
             chosenLot: lots.find((l) => l.id === body.lotId) ?? null,
             suggestedLot: lots.find((l) => l.id === plan.suggestedLotId) ?? null,
             avgDailyConsumption: averageDailyConsumption(net30),
-            highWithdrawalMultiplier: await numberSetting(tx, 'highWithdrawalMultiplier', DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER),
+            highWithdrawalMultiplier: await numberSetting(
+              tx,
+              'highWithdrawalMultiplier',
+              DEFAULT_HIGH_WITHDRAWAL_MULTIPLIER,
+            ),
           });
         }
 
@@ -96,7 +112,10 @@ export class WithdrawalsService {
         const created = [];
         for (const [index, allocation] of plan.allocations.entries()) {
           const lot = byId.get(allocation.lotId) as LockedLot;
-          await tx.lot.update({ where: { id: lot.id }, data: { quantity: { decrement: allocation.quantity.toFixed(3) } } });
+          await tx.lot.update({
+            where: { id: lot.id },
+            data: { quantity: { decrement: allocation.quantity.toFixed(3) } },
+          });
           const movement = await tx.movement.create({
             data: {
               clinicId,
@@ -147,7 +166,8 @@ export class WithdrawalsService {
           });
         }
 
-        const userName = (await tx.userCache.findUnique({ where: { id: userId }, select: { name: true } }))?.name ?? null;
+        const userName =
+          (await tx.userCache.findUnique({ where: { id: userId }, select: { name: true } }))?.name ?? null;
         return {
           item: { id: item.id, code: item.code, name: item.name, unit: item.unit },
           kind: body.kind,
@@ -158,18 +178,7 @@ export class WithdrawalsService {
         };
       });
     } catch (error) {
-      // Mesma chave já gravada no livro: reenvio simultâneo ou chave reaproveitada depois das 72 h.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_IN_PROGRESS',
-          detail: 'Já existe uma retirada com esta Idempotency-Key. Se ela ainda está em andamento, aguarde; senão, use uma chave nova.',
-        });
-      }
-      throw error;
+      throw translateLedgerConflict(error, 'uma retirada');
     }
-  }
-
-  writeOffExpiredLots(_clinicId: string, _body: Record<string, unknown>): Promise<never> {
-    return notImplemented('E-23', 'Baixa lotes vencidos como perda por validade');
   }
 }

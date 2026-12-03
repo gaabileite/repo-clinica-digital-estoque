@@ -8,12 +8,14 @@ export class WrittenOffLotDto {
   @ApiProperty({ example: 'INS-0005' }) itemCode!: string;
   @ApiProperty() itemName!: string;
   @ApiProperty({ example: 'cx' }) unit!: string;
-  @ApiProperty({ example: '2.000', description: 'Quantidade baixada (era o saldo do lote), positiva.' }) quantity!: string;
+  @ApiProperty({ example: '2.000', description: 'Quantidade baixada (era o saldo do lote), positiva.' })
+  quantity!: string;
   @ApiProperty({ description: 'Id da movimentação EXPIRY_LOSS gerada.' }) movementId!: string;
 }
 
-/** Result of E-23: one entry per lot written off. */
+/** Resultado da E-23: uma linha por lote baixado. */
 export class WriteOffDto {
-  @ApiProperty({ example: 1, description: 'Quantos lotes foram baixados (0 quando não havia lote vencido).' }) count!: number;
+  @ApiProperty({ example: 1, description: 'Quantos lotes foram baixados (0 quando não havia lote vencido).' })
+  count!: number;
   @ApiProperty({ type: () => [WrittenOffLotDto] }) lots!: WrittenOffLotDto[];
 }

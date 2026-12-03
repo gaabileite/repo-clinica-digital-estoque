@@ -11,9 +11,12 @@ describe('CreateAdjustmentDto', () => {
     expect(await invalidFields({ countedQuantity, justification: 'x' })).toEqual([]);
   });
 
-  it.each(['', '-1', '1.2345', 'abc', '1,5', ' 2', '123456789012'])('rejects countedQuantity %j', async (countedQuantity) => {
-    expect(await invalidFields({ countedQuantity, justification: 'x' })).toContain('countedQuantity');
-  });
+  it.each(['', '-1', '1.2345', 'abc', '1,5', ' 2', '123456789012'])(
+    'rejects countedQuantity %j',
+    async (countedQuantity) => {
+      expect(await invalidFields({ countedQuantity, justification: 'x' })).toContain('countedQuantity');
+    },
+  );
 
   it('rejects a missing countedQuantity', async () => {
     expect(await invalidFields({ justification: 'x' })).toContain('countedQuantity');

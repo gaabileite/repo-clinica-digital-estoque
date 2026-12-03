@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** Catalog data of the item a request asks for, when the item exists in this clinic. */
+/** Dados de catálogo do insumo pedido na requisição, quando o insumo existe nesta clínica. */
 export class PendingRequestItemInfoDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'INS-0001' }) code!: string;
@@ -23,11 +23,14 @@ export class PendingRequestItemDto {
   item!: PendingRequestItemInfoDto | null;
 }
 
-/** An open supply request that can be imported into a receipt (E-32, requirement RF-21). */
+/** Uma requisição de suprimento em aberto que pode ser importada numa entrada (E-32, requisito RF-21). */
 export class PendingRequestDto {
   @ApiProperty() id!: string;
   @ApiProperty({ example: 'REQ-0001' }) number!: string;
-  @ApiProperty({ example: '2026-10-28', description: 'Data civil do pedido, usada como data do pedido na entrada (RN-03).' })
+  @ApiProperty({
+    example: '2026-10-28',
+    description: 'Data civil do pedido, usada como data do pedido na entrada (RN-03).',
+  })
   requestedOn!: string;
 
   @ApiProperty({ type: () => [PendingRequestItemDto] }) items!: PendingRequestItemDto[];

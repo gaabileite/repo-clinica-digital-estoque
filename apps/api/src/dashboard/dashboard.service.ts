@@ -17,7 +17,7 @@ import type { DashboardDto, WeeklyConsumptionDto } from './dto/dashboard-respons
 import { DEFAULT_WEEKS, type WeeklyConsumptionQueryDto } from './dto/weekly-consumption-query.dto';
 
 const RECENT_MOVEMENTS = 10;
-/** Requirement RF-37: the warehouse profile sees no recent movements. */
+/** Requisito RF-37: o perfil de almoxarifado não vê as últimas movimentações. */
 const SEES_MOVEMENTS: readonly Profile[] = ['admin', 'superuser'];
 
 @Injectable()
@@ -27,7 +27,7 @@ export class DashboardService {
     private readonly stock: StockService,
   ) {}
 
-  /** E-16: the dashboard of the clinic, in items (RF-37). Reuses the balance calculation of the stock module. */
+  /** E-16: o painel da clínica, em itens (RF-37). Reaproveita o cálculo de saldo do módulo de estoque. */
   async summary(clinicId: string, auth: AuthContext): Promise<DashboardDto> {
     const clinic = await this.prisma.clinic.findUnique({ where: { id: clinicId }, select: { id: true } });
     if (!clinic) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Clínica não encontrada.' });
@@ -62,10 +62,10 @@ export class DashboardService {
     });
   }
 
-  /** E-17: net consumption per week of one item (consumption minus returns, reversed ones do not count). */
+  /** E-17: consumo líquido por semana de um insumo (consumo menos devoluções; os estornados não contam). */
   async weeklyConsumption(clinicId: string, query: WeeklyConsumptionQueryDto): Promise<WeeklyConsumptionDto> {
     const item = await this.prisma.item.findFirst({
-      where: { clinicId, code: query.itemCode },
+      where: { clinicId, code: { equals: query.itemCode.trim(), mode: 'insensitive' } },
       select: { id: true, code: true, name: true, unit: true },
     });
     if (!item) throw new NotFoundException({ code: 'NOT_FOUND', detail: 'Insumo não encontrado nesta clínica.' });
@@ -73,7 +73,7 @@ export class DashboardService {
     const weeks = query.weeks ?? DEFAULT_WEEKS;
     const todayIso = civilToIso(civilToday());
     const firstWeek = weeklyWindow(todayIso, weeks)[0];
-    // One day of margin before the first Monday: the exact week is decided below, by civil date in Recife.
+    // Um dia de folga antes da primeira segunda-feira: a semana exata é decidida abaixo, pela data civil em Recife.
     const since = new Date(`${addDays(firstWeek, -1)}T00:00:00Z`);
 
     const rows = await this.prisma.movement.findMany({
@@ -86,8 +86,12 @@ export class DashboardService {
       },
       select: { quantity: true, occurredAt: true },
     });
-    // The ledger stores consumption as negative and returns as positive, so net consumption is minus the quantity.
-    const entries = rows.map((row) => ({ civilDate: civilDateOf(row.occurredAt), quantity: dec(row.quantity).negated() }));
+    // O livro guarda o consumo como negativo e a devolução como positiva, então o consumo líquido é a quantidade com o
+    // sinal trocado.
+    const entries = rows.map((row) => ({
+      civilDate: civilDateOf(row.occurredAt),
+      quantity: dec(row.quantity).negated(),
+    }));
 
     return { item, weeks: buildWeeklySeries(entries, todayIso, weeks) };
   }

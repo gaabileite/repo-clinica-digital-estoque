@@ -40,10 +40,7 @@ function ModuleContent({ standalone = false, permissions }: AppProps) {
     retry: false,
   });
 
-  const isBudgetController =
-    permissions === undefined &&
-    query.isSuccess &&
-    query.data.profile === 'budget-controller';
+  const isBudgetController = permissions === undefined && query.isSuccess && query.data.profile === 'budget-controller';
 
   const requestedPage = pageById(page);
   const shouldOpenBudget = isBudgetController && requestedPage.id === '';
@@ -94,18 +91,20 @@ function ModuleContent({ standalone = false, permissions }: AppProps) {
   );
 
   const canShowNotifications =
-    !isBudgetController && current.id !== 'budget' &&
-    hasPermission(grantedPermissions, 'stock:read');
-  const canAccess = current.id === 'notifications'
-    ? canShowNotifications
-    : (current.id !== 'settings' || canOpenSettings) && hasPermission(grantedPermissions, current.permission);
+    !isBudgetController && current.id !== 'budget' && hasPermission(grantedPermissions, 'stock:read');
+  const canAccess =
+    current.id === 'notifications'
+      ? canShowNotifications
+      : (current.id !== 'settings' || canOpenSettings) && hasPermission(grantedPermissions, current.permission);
 
   return (
-    <ModuleSessionContext.Provider value={{
-      profile: query.data?.profile ?? '',
-      permissions: [...grantedPermissions],
-      clinics: query.data?.clinics ?? [],
-    }}>
+    <ModuleSessionContext.Provider
+      value={{
+        profile: query.data?.profile ?? '',
+        permissions: [...grantedPermissions],
+        clinics: query.data?.clinics ?? [],
+      }}
+    >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <ModuleNav pages={nav} current={current.id} onGo={go} />

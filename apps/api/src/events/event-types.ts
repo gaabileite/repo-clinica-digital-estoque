@@ -8,11 +8,16 @@ export const CONSUMED_EVENTS = {
 } as const;
 
 export const PUBLISHED_EVENTS = [
-  'stock.item.created', 'stock.item.updated', 'stock.item.deactivated', // P-01
+  'stock.item.created',
+  'stock.item.updated',
+  'stock.item.deactivated', // P-01
   'stock.movement.recorded', // P-02
-  'stock.consumption.confirmed', 'stock.consumption.rejected', // P-03
-  'stock.receipt.completed', 'stock.receipt.reversed', // P-04
-  'stock.alert.raised', 'stock.alert.cleared', // P-05
+  'stock.consumption.confirmed',
+  'stock.consumption.rejected', // P-03
+  'stock.receipt.completed',
+  'stock.receipt.reversed', // P-04
+  'stock.alert.raised',
+  'stock.alert.cleared', // P-05
   'stock.incorrect-receipt.overdue', // P-06
 ] as const;
 export type PublishedEvent = (typeof PUBLISHED_EVENTS)[number];

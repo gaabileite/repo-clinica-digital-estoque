@@ -8,17 +8,17 @@ import { IDEMPOTENCY_RETENTION_MS, Idempotent } from '../src/common/idempotency/
 import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
- * Idempotency-Key against the real database (contract, section 2).
- * Runs only with TEST_DATABASE_URL. A tiny controller stands in for the POSTs that change the balance,
- * so the guard is tested on its own; its records are removed at the end.
+ * Idempotency-Key contra o banco de verdade (contrato, seção 2).
+ * Roda só com TEST_DATABASE_URL. Um controller mínimo faz o papel dos POSTs que mudam o saldo, para o
+ * interceptor ser testado sozinho; os registros dele são removidos no fim.
  */
 const url = process.env.TEST_DATABASE_URL;
 let executions = 0;
 let failCalls = 0;
 
 /**
- * The test files are not compiled with decorator support (tsconfig only covers src), so the probe
- * applies the Nest decorators by hand instead of with the `@` syntax.
+ * Os arquivos de teste não são compilados com suporte a decorators (o tsconfig só cobre src), então o controller
+ * de teste aplica os decorators do Nest à mão, em vez da sintaxe com `@`.
  */
 class ProbeController {
   create(body: { quantity: string }) {
@@ -26,7 +26,7 @@ class ProbeController {
     return { execution: executions, quantity: body.quantity };
   }
 
-  /** Fails on the first call and works on the second. */
+  /** Falha na primeira chamada e funciona na segunda. */
   fails() {
     failCalls += 1;
     if (failCalls === 1) throw new Error('boom');

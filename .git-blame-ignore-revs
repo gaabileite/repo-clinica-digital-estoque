@@ -1,0 +1,5 @@
+# Commits só de formatação: o git blame os pula (git config blame.ignoreRevsFile .git-blame-ignore-revs).
+# O GitHub lê este arquivo sozinho.
+
+# style: formata o código com o Prettier
+98a6eff84e0ca0cf05edeb12e687dc39639b1301

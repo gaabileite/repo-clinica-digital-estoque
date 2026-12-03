@@ -32,7 +32,8 @@ export function useSettings() {
   return useQuery({
     queryKey: settingsKey,
     // E-53/E-54 ainda não descrevem o corpo no OpenAPI.
-    queryFn: async ({ signal }) => (await customFetch<{ data: Settings }>(getSettingsControllerGetUrl(), { signal })).data,
+    queryFn: async ({ signal }) =>
+      (await customFetch<{ data: Settings }>(getSettingsControllerGetUrl(), { signal })).data,
     retry: false,
   });
 }
@@ -40,11 +41,14 @@ export function useSettings() {
 export function useSaveSettings() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: Partial<Settings>) => (await customFetch<{ data: Settings }>(getSettingsControllerUpdateUrl(), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(changes),
-    })).data,
+    mutationFn: async (changes: Partial<Settings>) =>
+      (
+        await customFetch<{ data: Settings }>(getSettingsControllerUpdateUrl(), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(changes),
+        })
+      ).data,
     onSuccess: (data) => {
       client.setQueryData(settingsKey, data);
       void client.invalidateQueries({ queryKey: ['stock', 'balances'] });
@@ -63,10 +67,17 @@ export function useRoles() {
 export function useSaveRole() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ role, permissions }: { role: RolePermissionsDto['role']; permissions: ReplaceRolePermissionsDto['permissions'] }) =>
-      (await permissionsControllerReplace(role, { permissions })).data,
+    mutationFn: async ({
+      role,
+      permissions,
+    }: {
+      role: RolePermissionsDto['role'];
+      permissions: ReplaceRolePermissionsDto['permissions'];
+    }) => (await permissionsControllerReplace(role, { permissions })).data,
     onSuccess: (saved) => {
-      client.setQueryData<RolePermissionsDto[]>(rolesKey, (roles) => roles?.map((role) => role.role === saved.role ? saved : role));
+      client.setQueryData<RolePermissionsDto[]>(rolesKey, (roles) =>
+        roles?.map((role) => (role.role === saved.role ? saved : role)),
+      );
       void client.invalidateQueries({ queryKey: ['me', 'permissions'] });
     },
   });

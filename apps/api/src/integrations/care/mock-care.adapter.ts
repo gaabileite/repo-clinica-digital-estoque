@@ -9,11 +9,23 @@ const PROCEDURES: CareProcedure[] = [
 ];
 
 const EXECUTIONS: CareProcedureExecution[] = [
-  { id: 'mock-execution-1', clinicId: MOCK_CLINIC_DENTISTRY_ID, procedureId: 'mock-procedure-restoration', status: 'completed', occurredAt: '2026-11-05T14:00:00.000Z' },
-  { id: 'mock-execution-2', clinicId: MOCK_CLINIC_DENTISTRY_ID, procedureId: 'mock-procedure-cleaning', status: 'cancelled', occurredAt: '2026-11-06T09:30:00.000Z' },
+  {
+    id: 'mock-execution-1',
+    clinicId: MOCK_CLINIC_DENTISTRY_ID,
+    procedureId: 'mock-procedure-restoration',
+    status: 'completed',
+    occurredAt: '2026-11-05T14:00:00.000Z',
+  },
+  {
+    id: 'mock-execution-2',
+    clinicId: MOCK_CLINIC_DENTISTRY_ID,
+    procedureId: 'mock-procedure-cleaning',
+    status: 'cancelled',
+    occurredAt: '2026-11-06T09:30:00.000Z',
+  },
 ];
 
-/** Fake Care module with a few procedures and two executions (one completed, one cancelled). */
+/** Módulo de Atendimento simulado, com alguns procedimentos e duas execuções (uma concluída, uma cancelada). */
 @Injectable()
 export class MockCareAdapter implements CareAdapter {
   async listProcedures(clinicId: string) {

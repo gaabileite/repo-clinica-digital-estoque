@@ -1,6 +1,6 @@
 export const ORGANIZATION_ADAPTER = Symbol('ORGANIZATION_ADAPTER');
 
-/** A clinic as the Organization module describes it. */
+/** Uma clínica como o módulo de Organização a descreve. */
 export interface OrgClinic {
   id: string;
   name: string;
@@ -10,9 +10,9 @@ export interface OrgClinic {
 }
 
 export interface OrganizationAdapter {
-  /** D-06: every active clinic of the network (used by the superuser). */
+  /** D-06: todas as clínicas ativas da rede (usado pelo superuser). */
   listActiveClinics(): Promise<OrgClinic[]>;
 
-  /** D-07: one clinic (active or not), or null when the id does not exist. */
+  /** D-07: uma clínica (ativa ou não), ou nula quando o id não existe. */
   getClinic(clinicId: string): Promise<OrgClinic | null>;
 }
