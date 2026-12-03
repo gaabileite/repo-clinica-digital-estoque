@@ -4,9 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
 const demoUrl = '/reports?demo-relatorios=1';
 
 async function reportSession(page: Page, profile = 'admin', permissions = ['stock:reports']) {
-  await page.route('**/api/v1/me/permissions', (route) => route.fulfill({
-    json: { profile, permissions, clinics: ['clinic-test'] },
-  }));
+  await page.route('**/api/v1/me/permissions', (route) =>
+    route.fulfill({
+      json: { profile, permissions, clinics: ['clinic-test'] },
+    }),
+  );
 }
 
 test('exibe consumo líquido e exige um insumo para agrupar por clínica ou semana', async ({ page }) => {
@@ -38,8 +40,11 @@ test('filtra perdas pelo período e calcula a classe ABC por unidade', async ({ 
   await page.getByRole('radio', { name: 'Curva ABC' }).check();
   const gloves = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Luvas de procedimento' }) });
   await expect(gloves.getByRole('cell', { name: '100%', exact: true })).toBeVisible();
+  await expect(gloves.getByRole('cell', { name: 'C', exact: true })).toBeVisible();
+  const bandage = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Atadura' }) });
+  await expect(bandage.getByRole('cell', { name: 'B', exact: true })).toBeVisible();
   const compress = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Compressa' }) });
-  await expect(compress.getByRole('cell', { name: 'B', exact: true })).toBeVisible();
+  await expect(compress.getByRole('cell', { name: 'C', exact: true })).toBeVisible();
 });
 
 test('só mostra exemplos na execução isolada com a demonstração habilitada e acesso permitido', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { recifeCivilDate } from '@/lib/civil-date';
 import type { ReportItem, ReportMovement } from './preview-data';
 
 const gloves: ReportItem = { code: 'INS-0001', name: 'Luvas de procedimento', category: 'EPI', unit: 'caixa' };
@@ -28,14 +29,11 @@ const records: Array<{
   { daysAgo: 17, clinic: fisioterapia, item: compress, kind: 'damage-discard', quantity: 2, lot: 'COM-17' },
 ];
 
-const civilDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife', year: 'numeric', month: '2-digit', day: '2-digit' });
-const oneDay = 86_400_000;
-
 export function createReportsDemo(): ReportMovement[] {
   const today = Date.now();
   return records.map(({ daysAgo, ...entry }, index) => ({
     ...entry,
     id: String(index + 1),
-    date: civilDate.format(today - oneDay * daysAgo),
+    date: recifeCivilDate(daysAgo, today),
   }));
 }

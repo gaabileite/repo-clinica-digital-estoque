@@ -32,6 +32,8 @@ Os três passos do banco também saem de uma vez com `pnpm run setup` (com `run`
 
 Abra http://localhost:5175. Sem shell e sem IAM, o módulo entra com uma **sessão de desenvolvimento**: o Administrador nas clínicas ativas do banco local. O seletor "Perfil de desenvolvimento", no topo da página, troca para Almoxarife, Controlador orçamentário ou Superuser, mantendo as clínicas. A sessão vira os cabeçalhos `x-dev-*`, que a API só aceita com `DEV_AUTH_ENABLED=true` (o padrão do `.env.example`, recusado em produção). Os parâmetros `?demo-notificacoes=1` e `?demo-orcamento=1` mostram dados de demonstração nessas telas.
 
+A prévia de Relatórios está em [`/reports?demo-relatorios=1`](http://localhost:5175/reports?demo-relatorios=1), na execução isolada, para Administrador ou Superuser com permissão de relatórios. Ela mostra consumo, perdas e Curva ABC com dados fictícios. A consulta com dados reais e a exportação dependem da implementação da API.
+
 Swagger da API: http://localhost:3002/api/v1/docs.
 
 Com o shell em `:5173`, o módulo aparece em `/supplies` (o shell já tem a rota e o remote configurados).
