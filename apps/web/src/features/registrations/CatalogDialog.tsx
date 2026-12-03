@@ -33,6 +33,9 @@ export const catalogInputClass =
   'min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body disabled:opacity-60';
 export const catalogButtonClass =
   'min-h-11 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-heading hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50';
+/** Ação que tira algo de uso (inativar): contorno vermelho, longe do botão de salvar. */
+export const catalogDangerClass =
+  'min-h-11 rounded-lg border border-danger-line bg-surface px-4 py-2 text-sm font-medium text-danger-text hover:bg-danger-subtle disabled:cursor-not-allowed disabled:opacity-50';
 export const catalogPrimaryClass =
   'min-h-11 rounded-lg border border-brand-primary bg-brand-primary px-4 py-2 text-sm font-semibold text-on-brand hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50';
 

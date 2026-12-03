@@ -7,13 +7,9 @@ import { catalogErrorMessage, useCatalogCategories, useCatalogItems, type ItemCa
 import { catalogButtonClass, catalogInputClass, catalogPrimaryClass } from './CatalogDialog';
 import { CategoryEditor } from './CategoryEditor';
 import { ItemEditor } from './ItemEditor';
-import { StatusDialog, type StatusTarget } from './StatusDialog';
 import { clinicLabel } from '@/lib/dev-session';
 
-type Editor =
-  | { kind: 'item'; id?: string }
-  | { kind: 'category'; category?: ItemCategory }
-  | { kind: 'status'; target: StatusTarget };
+type Editor = { kind: 'item'; id?: string } | { kind: 'category'; category?: ItemCategory };
 
 function ActiveStatus({ active }: { active: boolean }) {
   return (
@@ -307,19 +303,6 @@ function CatalogContent({ clinicId }: { clinicId: string }) {
                               >
                                 Editar
                               </button>
-                              <button
-                                type="button"
-                                className={rowActionClass}
-                                aria-label={`${item.active ? 'Inativar' : 'Reativar'} ${item.name}`}
-                                onClick={() =>
-                                  setEditor({
-                                    kind: 'status',
-                                    target: { kind: 'item', value: item },
-                                  })
-                                }
-                              >
-                                {item.active ? 'Inativar' : 'Reativar'}
-                              </button>
                             </td>
                           </tr>
                         ))}
@@ -383,23 +366,10 @@ function CatalogContent({ clinicId }: { clinicId: string }) {
                             <button
                               type="button"
                               className={rowActionClass}
-                              aria-label={`Renomear ${entry.name}`}
+                              aria-label={`Editar ${entry.name}`}
                               onClick={() => setEditor({ kind: 'category', category: entry })}
                             >
-                              Renomear
-                            </button>
-                            <button
-                              type="button"
-                              className={rowActionClass}
-                              aria-label={`${entry.active ? 'Inativar' : 'Reativar'} ${entry.name}`}
-                              onClick={() =>
-                                setEditor({
-                                  kind: 'status',
-                                  target: { kind: 'category', value: entry },
-                                })
-                              }
-                            >
-                              {entry.active ? 'Inativar' : 'Reativar'}
+                              Editar
                             </button>
                           </td>
                         </tr>
@@ -419,6 +389,7 @@ function CatalogContent({ clinicId }: { clinicId: string }) {
           itemId={editor.id}
           onClose={close}
           onSaved={() => saved('Insumo salvo.')}
+          onStatusChanged={() => saved('Situação atualizada.')}
         />
       )}
       {editor?.kind === 'category' && (
@@ -428,14 +399,7 @@ function CatalogContent({ clinicId }: { clinicId: string }) {
           category={editor.category}
           onClose={close}
           onSaved={() => saved('Categoria salva.')}
-        />
-      )}
-      {editor?.kind === 'status' && (
-        <StatusDialog
-          clinicId={clinicId}
-          target={editor.target}
-          onClose={close}
-          onSaved={() => saved('Situação atualizada.')}
+          onStatusChanged={() => saved('Situação atualizada.')}
         />
       )}
     </>
